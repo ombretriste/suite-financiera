@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auditoría · peticiones</title>
+<style>
+/* formulario para los responsables: mismo estilo que la app, mucho más sencillo */
+:root{
+  --bg:#f5f5f5;--panel:#fff;--ink:#242424;--muted:#616161;--line:#e0e0e0;--line2:#c7c7c7;
+  --accent:#0f6cbd;--accent-d:#115ea3;--accent-soft:#ebf3fc;--accent-bd:#b4d6fa;--neg:#c50f1f;--pos:#107c10;--pos-soft:#f1faf1;--warn:#bc4b09;--warn-soft:#fff4ec;
+  --head:#fafafa;--input:#fff;--sec:#f0f0f0;--appbar:#0c3b5e;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1f1f1f;--panel:#292929;--ink:#f0f0f0;--muted:#adadad;--line:#3d3d3d;--line2:#5c5c5c;
+  --accent:#479ef5;--accent-d:#62abf5;--accent-soft:#082338;--accent-bd:#0e4775;--neg:#ff6b78;--pos:#54b054;--pos-soft:#052505;--warn:#f4a266;--warn-soft:#3b2416;
+  --head:#2e2e2e;--input:#1f1f1f;--sec:#333;--appbar:#141414;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+b{font-weight:600}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.appbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px 6px 18px;background:var(--appbar);color:#fff}
+.brand{font-weight:600;font-size:15px}
+.sub{color:rgba(255,255,255,.75);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grow{flex:1}
+.appbar button{border:0;background:transparent;color:#fff;height:32px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:600;cursor:pointer}
+.appbar button:hover{background:rgba(255,255,255,.12)}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px;font-weight:600;margin:4px 0 6px}
+.intro{color:var(--muted);margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card .hd .ref{font-weight:600;color:var(--accent)}
+.card .hd .area{color:var(--muted)}
+.card .hd .sp{flex:1}
+.card .bd{padding:14px 16px}
+.desc{white-space:pre-wrap;margin:0 0 10px;font-size:15px}
+.st{display:inline-block;font-size:12px;padding:0 9px;line-height:20px;border-radius:10px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.st-pend{background:var(--sec);color:var(--muted);border-color:var(--line)}
+.st-curso{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-bd)}
+.st-parcial{background:var(--warn-soft);color:var(--warn);border-color:#fdcfb4}
+.st-ok,.st-val{background:var(--pos-soft);color:var(--pos);border-color:#9fd89f}
+.due{font-size:12px;color:var(--muted)}.due.late{color:var(--neg);font-weight:600}.due.soon{color:var(--warn);font-weight:600}
+details{margin:6px 0 12px}
+details summary{cursor:pointer;color:var(--muted);font-weight:600}
+.com{border-left:3px solid var(--accent-bd);padding:6px 10px;margin:8px 0;background:var(--head);border-radius:0 4px 4px 0}
+.com .who{font-size:12px;color:var(--muted)}
+.com .t{white-space:pre-wrap}
+.fl{font-size:13px;color:var(--muted);margin:6px 0}
+.drop{border:1.5px dashed var(--line2);border-radius:6px;padding:16px;text-align:center;color:var(--muted);cursor:pointer}
+.drop:hover,.drop.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.files{margin:8px 0 0;padding:0;list-style:none}
+.files li{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;margin-top:6px}
+.files li .sp{flex:1}
+.files li .sz{color:var(--muted);font-size:12px}
+textarea{font:inherit;color:var(--ink);background:var(--input);border:1px solid var(--line2);border-radius:4px;padding:8px 10px;width:100%;min-height:80px;resize:vertical;margin-top:12px}
+textarea:focus,input:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 -1px 0 var(--accent)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.opt{display:flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:4px;padding:7px 11px;cursor:pointer;background:var(--panel)}
+.opt.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.opt input[type=radio]{accent-color:var(--accent);margin:0}
+.opt input.pct{width:58px;font:inherit;padding:2px 6px;border:1px solid var(--line2);border-radius:4px;background:var(--input);color:var(--ink);text-align:right}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row .sp{flex:1}
+button.btn{font:inherit;cursor:pointer;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:6px 14px;border-radius:4px}
+button.btn:hover{background:var(--sec)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:var(--accent-d)}
+button:disabled{opacity:.5;cursor:default}
+button.x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px}
+.muted{color:var(--muted)}
+.note{background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:4px;padding:10px 12px;margin:0 0 16px}
+.err{background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:4px;padding:14px 16px;margin:30px 0}
+.done{opacity:.85}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#242424;color:#fff;padding:10px 18px;border-radius:4px;z-index:20;box-shadow:0 8px 16px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.empty{text-align:center;color:var(--muted);padding:40px}
+</style>
+</head>
+<body>
+<div class="appbar"><div class="brand" id="brand"></div><div class="sub" id="sub"></div><span class="grow"></span>
+  <button id="bLang"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg><span id="langLbl">ES</span></button></div>
+<main id="main"><p class="empty">…</p></main>
+<div id="toast" class="toast" hidden></div>
+<input type="file" id="fileIn" multiple hidden>
+<script>
+/* @@dialogs-start */
+/* ---------- ventanas de aviso propias (suite/store/dialogs.js, copiado en cada app por apply_dialogs.py) ----------
+   En lugar de alert/confirm/prompt del navegador, que dentro de Google salen como «Una página insertada en
+   n-…googleusercontent.com dice…» (y en local «localhost dice…»). uiAlert(texto) avisa; await uiConfirm(texto) → true/false;
+   await uiPrompt(texto, valor) → texto o null. Usan los colores de la app (variables --panel, --ink, --accent…). */
+function uiDlg(o){
+  const lang = (document.documentElement.lang || 'es').slice(0, 2);
+  const T = (es, en) => lang === 'es' ? es : (window.__suiteT ? window.__suiteT(en) : en);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  if (!document.getElementById('ui-dlg-css')){
+    const st = document.createElement('style'); st.id = 'ui-dlg-css';
+    st.textContent = `.ui-dlg{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.34);display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px;overflow:auto}
+.ui-dlg .box{background:var(--panel,#fff);color:var(--ink,#242424);border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,.3);width:min(480px,100%);padding:18px 20px;font:13.5px/1.5 "Segoe UI",-apple-system,BlinkMacSystemFont,Arial,sans-serif;animation:uidlg .14s ease-out}
+@keyframes uidlg{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ui-dlg h2{margin:0 0 10px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ui-dlg h2 i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 13px/1 inherit;font-style:normal;color:#fff;background:var(--accent,#0f6cbd);flex:none}
+.ui-dlg h2 i.w{background:#c27c0e}.ui-dlg h2 i.d{background:var(--neg,#c50f1f)}
+.ui-dlg .tx{white-space:pre-line;word-break:break-word;margin:0 0 14px;max-height:50vh;overflow:auto}
+.ui-dlg input{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:var(--input,var(--panel,#fff));border:1px solid var(--line2,#d1d1d1);border-radius:4px;padding:6px 9px;margin:0 0 14px}
+.ui-dlg input:focus{outline:none;border-color:var(--accent,#0f6cbd)}
+.ui-dlg .ft{display:flex;justify-content:flex-end;gap:8px}
+.ui-dlg button{font:inherit;cursor:pointer;border:1px solid var(--line2,#d1d1d1);background:var(--panel,#fff);color:inherit;border-radius:4px;padding:6px 14px;min-width:84px}
+.ui-dlg button:hover{background:var(--hover,#f5f5f5)}
+.ui-dlg button.ok{background:var(--accent,#0f6cbd);border-color:var(--accent,#0f6cbd);color:#fff}
+.ui-dlg button.ok.d{background:var(--neg,#c50f1f);border-color:var(--neg,#c50f1f)}
+.ui-dlg button.ok:hover{filter:brightness(1.08)}`;
+    document.head.appendChild(st);
+  }
+  const text = String(o.text == null ? '' : o.text);
+  // confirmaciones que borran o sustituyen algo: botón rojo
+  const danger = o.kind === 'confirm' && /eliminar|borrar|quitar|vaciar|sustitu|sobrescrib|descartar|delete|remove|clear|replace|overwrite|discard/i.test(text);
+  const title = o.title || (o.kind === 'alert' ? T('Aviso', 'Notice') : o.kind === 'prompt' ? T('Escribe', 'Enter') : T('¿Seguro?', 'Are you sure?'));
+  const icon = o.kind === 'alert' ? '<i>i</i>' : danger ? '<i class="d">!</i>' : '<i class="w">?</i>';
+  return new Promise(res => {
+    const prev = document.activeElement;
+    const m = document.createElement('div'); m.className = 'ui-dlg';
+    m.innerHTML = `<div class="box" role="${o.kind === 'alert' ? 'alertdialog' : 'dialog'}" aria-modal="true"><h2>${icon}${esc(title)}</h2>
+      <div class="tx">${esc(text)}</div>${o.kind === 'prompt' ? `<input type="text" value="${esc(o.value)}">` : ''}
+      <div class="ft">${o.kind === 'alert' ? '' : `<button type="button" data-k="no">${esc(T('Cancelar', 'Cancel'))}</button>`}<button type="button" class="ok${danger ? ' d' : ''}" data-k="ok">${esc(o.kind === 'alert' ? T('Entendido', 'OK') : T('Aceptar', 'OK'))}</button></div></div>`;
+    const done = ok => { m.remove(); try{ if (prev && prev.focus) prev.focus(); }catch(e){}
+      res(o.kind === 'prompt' ? (ok ? m.querySelector('input').value : null) : o.kind === 'alert' ? undefined : !!ok); };
+    m.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (b) done(b.dataset.k === 'ok'); });
+    m.addEventListener('mousedown', ev => { if (ev.target === m && o.kind === 'alert') done(true); });
+    m.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); done(o.kind === 'alert'); }
+      else if (ev.key === 'Enter' && (o.kind !== 'confirm' || ev.target.tagName !== 'BUTTON')){ ev.preventDefault(); ev.stopPropagation(); done(true); }
+    });
+    document.body.appendChild(m);
+    const i = m.querySelector('input'); if (i){ i.focus(); i.select(); } else m.querySelector('[data-k=ok]').focus();
+  });
+}
+function uiAlert(text, title){ return uiDlg({kind:'alert', text, title}); }
+function uiConfirm(text, title){ return uiDlg({kind:'confirm', text, title}); }
+function uiPrompt(text, value, title){ return uiDlg({kind:'prompt', text, value:value == null ? '' : value, title}); }
+/* @@dialogs-end */
+(() => {
+'use strict';
+// formulario de un responsable: ve sus peticiones, adjunta archivos, comenta e indica si la entrega es completa o parcial.
+// En Google Apps Script llega con ?f=<archivo de la auditoría>&t=<clave de la persona>; fuera de Google muestra una vista previa con datos de ejemplo.
+const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
+let DEMO = null;   // funciones de ejemplo para la vista previa fuera de Google
+const gas = (fn, ...args) => GAS ? new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args))
+  : new Promise(res => setTimeout(() => res(DEMO[fn](...args)), 300));
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const utc = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+const daysTo = iso => Math.round((utc(iso) - utc(today())) / 864e5);
+const dLabel = d => d ? `${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}` : '';
+const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+let P = {f:'', t:''}, D = null, lang = 'es', busy = '';
+const drafts = {};   // por petición: {com, files:[File], kind:'' | 'parcial' | 'ok', pct}
+const L = (es, en) => lang === 'en' ? en : es;
+const ST = {es:{pend:'Pendiente', curso:'En curso', parcial:'Entregada parcialmente', ok:'Completada', val:'Validada por auditor'}, en:{pend:'Pending', curso:'In progress', parcial:'Partially delivered', ok:'Completed', val:'Validated by auditor'}};
+const OPEN = st => st === 'pend' || st === 'curso' || st === 'parcial';
+const dtLabel = iso => iso ? new Date(iso).toLocaleString(lang === 'en' ? 'en-GB' : 'es-ES', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+const draft = id => drafts[id] || (drafts[id] = {com:'', files:[], kind:'', pct:50});
+let toastT;
+function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4000); }
+function dueChip(r){
+  if (!OPEN(r.st) || !r.due) return r.due ? `<span class="due">${L('límite', 'due')} ${dLabel(r.due)}</span>` : '';
+  const d = daysTo(r.due), t = d < 0 ? L(`vencida hace ${-d} días`, `${-d} days overdue`) : d === 0 ? L('vence hoy', 'due today') : L(`vence en ${d} días`, `due in ${d} days`);
+  return `<span class="due ${d <= 0 ? 'late' : d <= 7 ? 'soon' : ''}">${L('límite', 'due')} ${dLabel(r.due)} · ${t}</span>`;
+}
+function card(r){
+  const d = draft(r.id), open = OPEN(r.st), hist = r.com.length + r.att.length;
+  return `<div class="card${open ? '' : ' done'}" data-id="${r.id}"><div class="hd"><span class="ref">${esc(r.ref)}</span><span class="area">${esc(r.area)}</span><span class="sp"></span>${dueChip(r)}<span class="st st-${r.st}">${ST[lang][r.st] || ''}${r.st === 'parcial' ? ` · ${r.pct} %` : ''}</span></div>
+  <div class="bd"><p class="desc">${esc(r.desc)}</p>
+    ${hist ? `<details><summary>${L(`Historial: ${r.com.length} comentarios · ${r.att.length} archivos`, `History: ${r.com.length} comments · ${r.att.length} files`)}</summary>
+      ${r.att.length ? `<div class="fl">${L('Archivos entregados', 'Delivered files')}: ${r.att.map(a => `<b>${esc(a.name)}</b> <span class="muted">(${esc(a.by || '')}, ${dLabel((a.d || '').slice(0, 10))})</span>`).join(' · ')}</div>` : ''}
+      ${r.com.map(c => `<div class="com"><div class="who"><b>${esc(c.by)}</b> · ${dtLabel(c.d)}</div><div class="t">${esc(c.t)}</div></div>`).join('')}</details>` : ''}
+    <div class="drop" data-drop="${r.id}">${L('Arrastra aquí los archivos o pulsa para elegirlos', 'Drag files here or click to choose them')}</div>
+    ${d.files.length ? `<ul class="files">${d.files.map((f, i) => `<li>📄 <span>${esc(f.name)}</span><span class="sz">${fmtSize(f.size)}</span><span class="sp"></span><button class="x" data-rmf="${r.id}" data-i="${i}" title="${L('Quitar', 'Remove')}">×</button></li>`).join('')}</ul>` : ''}
+    <textarea data-com="${r.id}" placeholder="${L('Comentario para el equipo de auditoría (opcional)', 'Comment for the audit team (optional)')}">${esc(d.com)}</textarea>
+    <div class="opts">
+      <label class="opt ${d.kind === '' ? 'on' : ''}"><input type="radio" name="k-${r.id}" data-kind="${r.id}" value="" ${d.kind === '' ? 'checked' : ''}>${L('Sin cambiar el estado', 'Keep the status')}</label>
+      <label class="opt ${d.kind === 'parcial' ? 'on' : ''}"><input type="radio" name="k-${r.id}" data-kind="${r.id}" value="parcial" ${d.kind === 'parcial' ? 'checked' : ''}>${L('Entrega parcial', 'Partial delivery')}${d.kind === 'parcial' ? ` <input class="pct" data-pct="${r.id}" value="${d.pct}"> %` : ''}</label>
+      <label class="opt ${d.kind === 'ok' ? 'on' : ''}"><input type="radio" name="k-${r.id}" data-kind="${r.id}" value="ok" ${d.kind === 'ok' ? 'checked' : ''}>${L('Entrega completa', 'Complete delivery')}</label>
+    </div>
+    <div class="row"><span class="muted">${busy === r.id ? esc(busyMsg) : ''}</span><span class="sp"></span><button class="btn primary" data-send="${r.id}" ${busy ? 'disabled' : ''}>${L('Enviar', 'Send')}</button></div>
+  </div></div>`;
+}
+let busyMsg = '';
+function render(){
+  document.documentElement.lang = lang;
+  $('#langLbl').textContent = lang === 'en' ? 'EN' : 'ES'; $('#bLang').title = L('Cambiar a inglés', 'Switch to Spanish');
+  if (!D) return;
+  const A = D.audit, au = [A.entity, A.year].filter(Boolean).join(' ');
+  $('#brand').textContent = L('Auditoría', 'Audit') + (au ? ' · ' + au : ''); $('#sub').textContent = A.firm || '';
+  document.title = $('#brand').textContent;
+  const O = D.reqs.filter(r => OPEN(r.st)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')), C = D.reqs.filter(r => !OPEN(r.st));
+  $('#main').innerHTML = `${D.demo ? `<div class="note">${L('Vista previa con datos de ejemplo: el formulario funciona en la versión de Google (Apps Script), con el enlace que recibe cada responsable.', 'Preview with sample data: the form works in the Google (Apps Script) version, with the link each assignee receives.')}</div>` : ''}
+    <h1>${L('Hola', 'Hello')} ${esc((D.me.name || '').split(' ')[0])}</h1>
+    <p class="intro">${L('Estas son las peticiones de los auditores que tienes asignadas. Adjunta la documentación y/o deja un comentario, e indica si con ello la entrega es parcial o completa. El equipo de auditoría recibirá un aviso.', 'These are the auditors\' requests assigned to you. Upload the documents and/or leave a comment, and say whether this makes the delivery partial or complete. The audit team will be notified.')}</p>
+    ${O.map(card).join('') || `<div class="card"><div class="bd empty">${L('No tienes peticiones abiertas. ¡Gracias!', 'You have no open requests. Thank you!')}</div></div>`}
+    ${C.length ? `<details style="margin-top:20px"><summary>${L(`Entregadas (${C.length})`, `Delivered (${C.length})`)}</summary><div style="margin-top:10px">${C.map(card).join('')}</div></details>` : ''}`;
+}
+const readB64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+async function send(id){
+  const d = draft(id), r = D.reqs.find(x => x.id === id); if (!r || busy) return;
+  const com = d.com.trim();
+  if (!com && !d.files.length && !d.kind) return uiAlert(L('Adjunta algún archivo, escribe un comentario o indica la entrega.', 'Attach a file, write a comment or mark the delivery.'));
+  if (d.kind === 'parcial'){ const p = Math.round(parseFloat(String(d.pct).replace(',', '.'))); if (!(p > 0 && p < 100)) return uiAlert(L('Indica el % entregado (entre 1 y 99).', 'Enter the % delivered (between 1 and 99).')); d.pct = p; }
+  busy = id;
+  try{
+    const names = [];
+    for (let i = 0; i < d.files.length; i++){ const f = d.files[i];
+      busyMsg = L(`Subiendo ${i + 1} de ${d.files.length}: ${f.name}…`, `Uploading ${i + 1} of ${d.files.length}: ${f.name}…`); render();
+      await gas('formUpload', P.f, P.t, id, f.name, f.type || 'application/octet-stream', await readB64(f)); names.push(f.name); d.files.splice(i--, 1); }
+    busyMsg = L('Enviando…', 'Sending…'); render();
+    D = await gas('formSubmit', P.f, P.t, id, {com, st:d.kind, pct:d.pct, files:names});
+    delete drafts[id]; busy = ''; render(); toast(L('Enviado. ¡Gracias!', 'Sent. Thank you!'));
+  }catch(e){ busy = ''; render(); uiAlert(L('No se pudo enviar: ', 'Could not send: ') + e.message); }
+}
+function addFiles(id, list){
+  const d = draft(id);
+  for (const f of list){ if (f.size > 40e6){ uiAlert(L(`«${f.name}» ocupa ${fmtSize(f.size)}; el máximo es 40 MB. Envía un enlace en el comentario.`, `«${f.name}» is ${fmtSize(f.size)}; the limit is 40 MB. Send a link in the comment instead.`)); continue; } d.files.push(f); }
+  render();
+}
+let pickFor = '';
+document.addEventListener('click', ev => {
+  const t = ev.target;
+  if (t.closest('#bLang')){ lang = lang === 'en' ? 'es' : 'en'; try{ localStorage.setItem('auditoria-form-lang', lang); }catch(e){} return render(); }
+  const z = t.closest('[data-drop]'); if (z){ pickFor = z.dataset.drop; return $('#fileIn').click(); }
+  const rm = t.closest('[data-rmf]'); if (rm){ draft(rm.dataset.rmf).files.splice(+rm.dataset.i, 1); return render(); }
+  const s = t.closest('[data-send]'); if (s) return send(s.dataset.send);
+});
+document.addEventListener('input', ev => { const t = ev.target;
+  if (t.dataset.com) draft(t.dataset.com).com = t.value;
+  if (t.dataset.pct) draft(t.dataset.pct).pct = t.value; });
+document.addEventListener('change', ev => { const t = ev.target; if (t.dataset.kind != null && t.type === 'radio'){ draft(t.dataset.kind).kind = t.value; render(); } });
+$('#fileIn').onchange = ev => { const fs = [...ev.target.files]; ev.target.value = ''; if (pickFor && fs.length) addFiles(pickFor, fs); };
+document.addEventListener('dragover', ev => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z){ ev.preventDefault(); z.classList.add('on'); } });
+document.addEventListener('dragleave', ev => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) z.classList.remove('on'); });
+document.addEventListener('drop', ev => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (!z) return; ev.preventDefault(); z.classList.remove('on'); addFiles(z.dataset.drop, [...(ev.dataTransfer.files || [])]); });
+window.addEventListener('beforeunload', ev => { if (Object.values(drafts).some(d => d.com.trim() || d.files.length)){ ev.preventDefault(); ev.returnValue = ''; } });
+
+function fail(msg){ $('#main').innerHTML = `<div class="err"><b>${L('No se puede abrir el formulario.', 'The form cannot be opened.')}</b><br>${esc(msg)}<br><br>${L('Pide al administrador de la auditoría un enlace nuevo.', 'Ask the audit administrator for a new link.')}</div>`; }
+try{ const l = localStorage.getItem('auditoria-form-lang'); if (l === 'es' || l === 'en') lang = l; }catch(e){}
+if (GAS){
+  google.script.url.getLocation(loc => { P.f = (loc.parameter && loc.parameter.f) || ''; P.t = (loc.parameter && loc.parameter.t) || '';
+    gas('formData', P.f, P.t).then(d => { D = d; let l = null; try{ l = localStorage.getItem('auditoria-form-lang'); }catch(e){} lang = l || d.me.lang || 'es'; render(); }, e => fail(e.message)); });
+} else {
+  // vista previa local con datos de ejemplo
+  const now = Date.now(), iso = k => new Date(now + k * 864e5).toISOString(), day = k => iso(k).slice(0, 10);
+  D = {demo:true, audit:{entity:'Industrias Ejemplo, S.A.', year:'2026', firm:'Auditores Asociados, S.L.P.'}, me:{name:'Laura Gómez', email:'laura.gomez@ejemplo.com', lang:'es'}, reqs:[
+    {id:'a', ref:'PBC-002', area:'Ventas y clientes', desc:'Antigüedad de saldos de clientes a cierre y análisis de la provisión por insolvencias', due:day(-5), st:'parcial', pct:60, com:[{by:'Elena Vidal', d:iso(-4), t:'Necesitamos también el detalle de los saldos dudosos de más de 180 días.'}], att:[{name:'antiguedad_saldos.xlsx', by:'Laura Gómez', d:iso(-2)}]},
+    {id:'b', ref:'PBC-003', area:'Ventas y clientes', desc:'Copia de los 10 principales contratos con clientes y sus modificaciones', due:day(4), st:'curso', pct:30, com:[], att:[]},
+    {id:'c', ref:'PBC-004', area:'Ventas y clientes', desc:'Notas de abono emitidas después del cierre', due:day(-2), st:'pend', pct:0, com:[], att:[]},
+    {id:'d', ref:'PBC-001', area:'Ventas y clientes', desc:'Detalle de ventas por cliente del ejercicio, conciliado con el mayor', due:day(-12), st:'ok', pct:100, com:[], att:[{name:'ventas_clientes.xlsx', by:'Laura Gómez', d:iso(-13)}]}]};
+  DEMO = {formUpload:() => null, formSubmit:(f, t, id, o) => { const r = D.reqs.find(x => x.id === id);
+    if (o.com) r.com.push({by:D.me.name, d:new Date().toISOString(), t:o.com}); (o.files || []).forEach(n => r.att.push({name:n, by:D.me.name, d:new Date().toISOString()}));
+    if (o.st === 'ok'){ r.st = 'ok'; r.pct = 100; } else if (o.st === 'parcial'){ r.st = 'parcial'; r.pct = o.pct; } else if (r.st === 'pend' && o.files.length) r.st = 'curso'; return D; }};
+  render();
+}
+})();
+</script>
+</body>
+</html>

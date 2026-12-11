@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><base target="_top"></head>
+<body>
+<script>
+// Puente entre las apps y el almacén: las apps abren esta página en una ventana invisible y le piden cosas con
+// postMessage ({t:'suite-store-req', id, fn, args}); aquí se llama al servidor (google.script.run, que se ejecuta con la
+// cuenta de quien implementó el almacén y sabe quién está conectado) y se contesta ({t:'suite-store-res', id, ok, result|error}).
+(function () {
+  var FNS = ['whoami', 'list', 'listAll', 'create', 'open', 'save', 'rename', 'share', 'transfer', 'remove', 'versions', 'version', 'ping'];
+  // solo páginas de Apps Script (la suite y las apps se sirven desde n-…-0lu-script.googleusercontent.com)
+  var okOrigin = function (o) { return /^https:\/\/([a-z0-9-]+[-.])?script\.googleusercontent\.com$/i.test(o) || o === 'https://script.google.com'; };
+  window.addEventListener('message', function (ev) {
+    var d = ev.data; if (!d || d.t !== 'suite-store-req') return;
+    var src = ev.source, reply = function (m) { m.t = 'suite-store-res'; m.id = d.id; try { src.postMessage(m, ev.origin); } catch (e) {} };
+    if (!okOrigin(ev.origin)) return reply({ok: false, error: 'Página no permitida por el almacén: ' + ev.origin});
+    if (FNS.indexOf(d.fn) < 0) return reply({ok: false, error: 'Función no permitida: ' + d.fn});
+    // todo pasa por call(fn, args, pase): el pase (firmado por la app) identifica a quien entra con una cuenta de Gmail ajena
+    google.script.run.withSuccessHandler(function (x) { reply({ok: true, result: x}); })
+      .withFailureHandler(function (e) { reply({ok: false, error: (e && e.message) || String(e)}); })
+      .call(d.fn, d.args || [], String(d.tk || ''));
+  });
+  // aviso de «listo» a las ventanas superiores (la app que ha abierto esta ventana está entre ellas)
+  var w = window, n = 0;
+  while (w.parent && w.parent !== w && n++ < 8) { w = w.parent; try { w.postMessage({t: 'suite-store-ready'}, '*'); } catch (e) {} }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1630 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intereses de Demora</title>
+<style>
+/* estilo Microsoft / Fluent, como el modelo contable (Consolidación), Escalación de Pagos y Cuadros y Gráficos */
+:root{
+  --bg:#f5f5f5;--panel:#fff;--ink:#242424;--muted:#616161;--line:#e0e0e0;--line2:#c7c7c7;
+  --accent:#0f6cbd;--accent-d:#115ea3;--accent-soft:#ebf3fc;--accent-bd:#b4d6fa;--neg:#c50f1f;--pos:#107c10;--pos-soft:#f1faf1;--warn:#bc4b09;--warn-soft:#fff4ec;
+  --head:#fafafa;--input:#fff;--sec:#f0f0f0;--total:#f7f7f7;--hover:#f0f0f0;--rowhov:#f5f9fe;
+  --appbar:#0c3b5e;--appink:#fff;--status:#f0f0f0;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1f1f1f;--panel:#292929;--ink:#f0f0f0;--muted:#adadad;--line:#3d3d3d;--line2:#5c5c5c;
+  --accent:#479ef5;--accent-d:#62abf5;--accent-soft:#082338;--accent-bd:#0e4775;--neg:#ff6b78;--pos:#54b054;--pos-soft:#052505;--warn:#f4a266;--warn-soft:#3b2416;
+  --head:#2e2e2e;--input:#1f1f1f;--sec:#333;--total:#2e2e2e;--hover:#3a3a3a;--rowhov:#2f3540;
+  --appbar:#141414;--appink:#fff;--status:#242424;
+}}
+*{box-sizing:border-box}
+b,strong{font-weight:600}
+h1,h2,h3{font-weight:600}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 "Segoe UI","Segoe UI Web (West European)",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+/* barra de aplicación */
+.appbar{display:flex;align-items:center;gap:12px;height:44px;padding:0 10px 0 16px;background:var(--appbar);color:var(--appink)}
+.brand{font-weight:600;font-size:15px;white-space:nowrap;letter-spacing:.1px}
+/* logo de la empresa (menú ⋯): pensado para logos más anchos que altos, sobre fondo blanco para que se vea en la barra azul */
+.logo{display:inline-flex;align-items:center;height:34px;padding:3px 8px;background:#fff;border-radius:4px;flex:none;margin-right:6px}
+.logo[hidden]{display:none}
+.logo img{display:block;height:28px;max-width:200px;object-fit:contain}
+.asep{width:1px;height:20px;background:rgba(255,255,255,.3);flex:none}
+.progname{min-width:160px;max-width:420px;width:32ch;font:inherit;font-size:13.5px;border:1px solid transparent;background:transparent;color:var(--appink);padding:4px 8px;border-radius:4px}
+.progname::placeholder{color:rgba(255,255,255,.6)}
+.progname:hover{background:rgba(255,255,255,.1)}
+.progname:focus{background:#fff;color:#242424;outline:none}
+.savestate{font-size:13px;color:rgba(255,255,255,.75);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.savestate.dirty{color:#ffd08a}
+.grow{flex:1}
+.appbar>button,.appbar>.menuwrap>button{border:0;background:transparent;color:var(--appink);height:32px;min-width:32px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.appbar>button:hover,.appbar>.menuwrap>button:hover{background:rgba(255,255,255,.12)}
+.appbar>button:disabled{opacity:.4;background:transparent}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
+.iconbtn:disabled{opacity:.35;cursor:default}
+/* pestañas tipo cinta, con icono */
+nav.tabs{display:flex;gap:2px;padding:0 12px;align-items:stretch;height:40px;overflow-x:auto}
+nav.tabs button{position:relative;border:0;border-radius:0;background:transparent;padding:0 12px;white-space:nowrap;font-size:13px;color:var(--muted);font-weight:400;display:inline-flex;align-items:center;gap:7px}
+nav.tabs button svg.ic{color:var(--muted)}
+nav.tabs button.on svg.ic{color:var(--accent)}
+nav.tabs button:hover{color:var(--ink);background:var(--head)}
+nav.tabs button.on{color:var(--ink);font-weight:600}
+nav.tabs button.on::after{content:'';position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:2px 2px 0 0;background:var(--accent)}
+.vsep{width:1px;height:22px;background:var(--line);margin:0 6px;flex:none}
+.escchip{align-self:center;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:620px}
+.escchip b{color:var(--ink);font-weight:600}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;color:var(--ink);font-weight:400;top:calc(100% + 4px);z-index:50;min-width:330px;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 16px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);padding:4px;display:flex;flex-direction:column}
+.menu[hidden]{display:none}
+.menu button{border:0;background:transparent;text-align:left;padding:7px 10px;border-radius:4px;display:flex;align-items:center;gap:9px}
+.menu button[hidden]{display:none}
+.menu button svg.ic{color:var(--accent)}
+.menu button.danger{color:var(--neg)}
+button.lang{font-weight:600}
+.menu .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 10px}
+.menu .seg button{display:inline-block;padding:4px 10px;border-radius:0}
+.menu button:hover{background:var(--hover)}
+.menu .mlbl{font-size:13px;font-weight:600;color:var(--muted);padding:6px 10px 2px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:5px 12px;border-radius:4px;white-space:nowrap}
+button:hover,.btn:hover{background:var(--hover)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:var(--accent-d)}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:3px 7px}
+button.ghost:hover{color:var(--ink);background:var(--hover)}
+button.danger:hover{color:var(--neg);border-color:var(--neg)}
+/* hojas (escalaciones) bajo las pestañas, como en Excel; barra de estado abajo */
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:20}
+.potabs{display:flex;align-items:stretch;height:34px;padding-left:12px;background:var(--head);border-top:1px solid var(--line);overflow-x:auto}
+.potabs[hidden]{display:none}
+.potabs button{border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;color:var(--muted);padding:0 14px;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.potabs button:hover{background:var(--hover);color:var(--ink)}
+.potabs button.on{background:var(--panel);color:var(--accent);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.potabs button.add{color:var(--accent)}
+.potabs .cnt{font-size:12px;color:var(--muted);font-weight:400}
+.statusbar{display:flex;align-items:center;gap:18px;height:24px;padding:0 14px;background:var(--status);border-top:1px solid var(--line);font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.statusbar .ready{color:var(--pos)}
+/* título de la página */
+.crumb{display:flex;align-items:baseline;gap:10px;margin:2px 0 14px;flex-wrap:wrap}
+.crumb h1{font-size:20px;margin:0}
+.crumb span{color:var(--muted)}
+main{padding:16px 20px 50px;max-width:1900px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+/* cabecera de tarjeta con línea separadora */
+.card>h2:first-child,.card>.ehead:first-child{margin:-16px -16px 14px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:45px}
+.card>h2:first-child{padding:12px 16px}
+.card h2{font-size:14px;font-weight:600;margin:0 0 4px}
+.card .sub{color:var(--muted);margin:0 0 12px}
+.ehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ehead h2{margin:0}
+.ehead .sp{flex:1}
+.card>.ehead .progname{color:var(--ink);border-color:transparent;font-weight:600}
+.card>.ehead .progname:hover{background:var(--hover)}
+.card>.ehead .progname:focus{background:var(--input);border-color:var(--line2);border-bottom:2px solid var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi .v{font-size:22px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.grid2>.card{margin:0}
+/* proveedor: Condiciones y Tipo aplicado, mismo alto, separados de Facturas pendientes y minimizables juntos */
+.condgrid{align-items:stretch;margin-bottom:16px}
+.condgrid>.card{display:flex;flex-direction:column;min-width:0}
+.condgrid>.card>h2:first-child{display:flex;align-items:center;gap:10px}
+.condgrid>.card>h2 .minsum{display:none;flex:1;min-width:0;font-weight:400;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.condgrid>.card>h2 .sp{flex:1}
+.condgrid .tw{flex:1;overflow-x:auto}
+.condgrid table.narrow{width:100%;min-width:0}
+.condgrid table.narrow th,.condgrid table.narrow td{padding-left:12px;padding-right:12px}
+.condgrid.min>.card{padding-bottom:0}
+.condgrid.min>.card>h2:first-child{margin-bottom:0;border-bottom:0}
+.condgrid.min>.card>*:not(h2:first-child){display:none}
+.condgrid.min>.card>h2 .minsum{display:block}
+.condgrid.min>.card>h2 .sp{display:none}
+button.minb{border:0;background:transparent;color:var(--muted);width:28px;height:28px;padding:0;border-radius:4px;display:inline-grid;place-items:center;flex:none;margin:-4px -6px -4px 0}
+button.minb:hover{background:var(--hover);color:var(--ink)}
+button.minb svg{transition:transform .15s}
+.condgrid.min button.minb svg{transform:rotate(-90deg)}
+@media (max-width:1100px){.grid2{grid-template-columns:1fr}}
+.fgrid{display:grid;grid-template-columns:max-content 1fr;gap:8px 14px;align-items:center}
+.fgrid>label{color:var(--muted);font-size:13px;text-align:right}
+.fgrid .hint{grid-column:2;color:var(--muted);font-size:12px;margin-top:-4px}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.tw.tall{max-height:calc(100vh - 280px)}
+/* las tablas ocupan todo el ancho de la tarjeta */
+.card>.tw,.card>details>.tw{margin-left:-16px;margin-right:-16px;border-left:0;border-right:0;border-radius:0}
+.card table.narrow{width:auto;min-width:640px}
+.card table.narrow th,.card table.narrow td{padding-left:16px;padding-right:16px}
+.card>.tw:last-child,.card>details:last-child>.tw:last-child{margin-bottom:-16px;border-bottom:0}
+.card>.ehead:first-child+.tw,.card>.ehead:first-child+details>.tw:first-of-type{border-top:0}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;border-bottom:1px solid var(--sec);text-align:left;white-space:nowrap;vertical-align:middle;background:var(--panel)}
+thead th{position:sticky;top:0;z-index:2;background:var(--head);font-size:13px;font-weight:600;color:var(--muted);border-bottom-color:var(--line2)}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+/* cabecera de una columna de casillas: el texto queda encima del número escrito (relleno + borde de la casilla) */
+th.in{padding-right:15px}
+/* tabla de cobros y pagos compacta, para que quepa entera en pantalla */
+table.compact th,table.compact td{padding:3px 4px}
+table.compact th.in{padding-right:12px}
+table.compact input.cell,table.compact select.cell{padding:3px 5px}
+table.compact input.cell.d{width:116px;min-width:116px}
+table.compact td.wrap{white-space:normal;max-width:130px;font-size:12px;line-height:1.25}
+.w110c{width:110px!important;min-width:110px!important}.w200{width:200px!important;min-width:200px!important}
+tbody tr:hover td{background:var(--rowhov)}
+tfoot td{position:sticky;bottom:0;background:var(--total);font-weight:600;border-top:1px solid var(--line2)}
+tr.tot td{background:var(--total);font-weight:600}
+tr.base td{background:var(--accent-soft)}
+/* base de lecturas: la columna del trimestre queda fija al desplazarse en horizontal (y la fila de títulos arriba) */
+table.lectdb th:first-child,table.lectdb td:first-child{position:sticky;left:0;z-index:1;border-right:1px solid var(--line2)}
+table.lectdb thead th:first-child{z-index:3}
+/* lista de facturación: concepto acotado e importe junto a él; la columna de información ocupa el resto */
+table.flist td.fcon{max-width:280px;overflow:hidden;text-overflow:ellipsis}
+table.flist td.finfo{white-space:normal;width:100%;min-width:260px}
+.finfo .itxt{font-size:12px;line-height:1.35;color:var(--ink);white-space:pre-line;max-height:3.9em;overflow:hidden}
+.attchip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:0 6px;line-height:18px;border-radius:2px;background:var(--sec);border:1px solid var(--line);margin:2px 4px 0 0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attlist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.attlist .row{justify-content:space-between;border:1px solid var(--line);border-radius:4px;padding:4px 8px}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--ink)}
+input.cell,select.cell,textarea.cell{tab-size:4;font:inherit;color:var(--ink);background:var(--input);border:1px solid var(--line2);border-radius:4px;padding:4px 6px;width:100%;min-width:60px}
+input.cell:focus,select.cell:focus,textarea.cell:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 -1px 0 var(--accent);background:var(--panel)}
+td input.cell,td select.cell{border-color:transparent;background:transparent}
+td input.cell:hover,td select.cell:hover{border-color:var(--line2)}
+td input.cell:focus,td select.cell:focus{border-color:var(--accent);background:var(--panel)}
+input.cell.num{text-align:right;font-variant-numeric:tabular-nums}
+td:has(> input.cell.num){text-align:right}
+input.cell.d.dman{background:var(--warn-soft);border-color:var(--warn);font-weight:600}
+input.cell[readonly]{background:transparent;border-color:transparent}
+input.cell.d{width:128px;min-width:128px;padding:3px 4px}
+input.cell.warn{color:var(--warn)}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+tr.badrow td{background:var(--warn-soft)}
+.vchip{font:11.5px ui-monospace,Consolas,Menlo,monospace;padding:2px 7px;border-radius:2px;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-bd)}
+.vchip:hover{background:var(--accent-soft);border-color:var(--accent)}
+.mailprev{border:1px solid var(--line);border-radius:4px;padding:12px 14px;background:var(--panel);font-size:13px;box-shadow:inset 0 3px 0 var(--accent)}
+.mailprev hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.mailbody{white-space:pre-wrap;line-height:1.5}
+.mailbody mark{background:var(--warn-soft);color:var(--warn);border-radius:2px;padding:0 2px}
+.w60{width:60px!important;min-width:60px!important}.w180{width:180px!important;min-width:180px!important}.w120{width:120px!important;min-width:120px!important}.w220{width:220px!important;min-width:220px!important}.w80{width:80px!important;min-width:80px!important}.w110{width:110px!important;min-width:110px!important}.w140{width:140px!important;min-width:140px!important}.w280{width:280px!important;min-width:280px!important}
+.badge{display:inline-block;font-size:11px;padding:0 6px;line-height:18px;border-radius:2px;background:var(--head);color:var(--muted);font-weight:600;border:1px solid var(--line)}
+.badge.manual,.badge.mtab{background:var(--warn-soft);color:var(--warn);border-color:#fdcfb4}
+.badge.mprev,.badge.lectxp{background:var(--sec);color:var(--warn);font-style:italic}
+.badge.mproj{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-bd);font-style:italic}
+.badge.eurostat,.badge.lect,.badge.cli{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-bd)}
+.badge.lectx,.badge.prov,.badge.paid{background:var(--pos-soft);color:var(--pos);border-color:#9fd89f}
+.est{color:var(--warn);font-style:normal;margin-left:2px}
+.muted{color:var(--muted)}.neg{color:var(--neg)}.pos{color:var(--pos)}.warn{color:var(--warn)}
+.alert{background:var(--warn-soft);border-radius:4px;padding:9px 12px;margin:0 0 12px;border-left:3px solid var(--warn)}
+.alert b{color:var(--warn)}
+.note{background:var(--accent-soft);border-radius:4px;padding:10px 12px;margin:12px 0 0;border-left:3px solid var(--accent)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:5px 10px;background:var(--panel)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tag{font-size:12px;color:var(--muted)}
+.sumtbl{width:auto;min-width:380px}
+.sumtbl td,.sumtbl th{border:0;padding:4px 12px;background:transparent}
+.sumtbl tr.k td{font-weight:600;border-top:1px solid var(--line2)}
+/* diálogos */
+.mback{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:60px 20px;overflow:auto}
+.mback[hidden]{display:none}
+.modal{background:var(--panel);border-radius:4px;box-shadow:0 20px 50px rgba(0,0,0,.25);width:min(900px,100%);padding:18px 20px}
+.drvback{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding-top:80px}
+.drvbox{background:var(--panel);border-radius:4px;padding:18px 20px;width:min(760px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.drvroots{display:flex;gap:6px;margin:12px 0 8px}
+.drvroots button.on{background:var(--accent-soft);border-color:var(--accent-bd);color:var(--accent);font-weight:600}
+.drvpath{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-bottom:8px;min-height:28px}
+.drvpath button{padding:3px 6px}
+.drvbox tr.clickable{cursor:pointer}
+.drvbox tr.clickable:hover td{background:var(--rowhov)}
+.drvbox td svg.ic{vertical-align:-3px;margin-right:6px;color:var(--accent)}
+.drvfoot{margin-top:12px;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
+label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line2);border-radius:4px;background:var(--input);color:var(--ink);height:30px}
+.spacer{flex:1}
+.mhead{display:flex;align-items:center;gap:10px;margin:-18px -20px 14px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.mhead h2{margin:0;font-size:16px;font-weight:600}
+.mhead .sp{flex:1}
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#242424;color:#fff;padding:9px 16px;border-radius:4px;z-index:200;box-shadow:0 8px 16px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+details summary{cursor:pointer;color:var(--muted);font-weight:600;margin:6px 0}
+details summary:hover{color:var(--ink)}
+.drop{border:1.5px dashed var(--line2);border-radius:4px;padding:18px;text-align:center;color:var(--muted)}
+.drop.on{border-color:var(--accent);background:var(--accent-soft)}
+/* ---------- intereses de demora ---------- */
+.badge.conf{background:var(--pos-soft);color:var(--pos);border-color:#9fd89f}
+nav.tabs .escchip{display:inline-flex;align-items:center;gap:8px}
+nav.tabs .escchip select{font:inherit;font-weight:600;border:1px solid var(--line2);border-radius:4px;background:var(--input);color:var(--ink);padding:3px 6px}
+nav.tabs .escchip button{padding:3px 9px;color:var(--accent)}
+input.tabname{font:inherit;font-size:20px;font-weight:600;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:4px;padding:2px 6px;margin-left:-7px;width:34ch;max-width:100%}
+#bShare[hidden],#bClose[hidden]{display:none!important}
+.appbar .closedoc{margin-left:-2px;width:24px;height:24px;min-width:24px;padding:0;border-radius:50%;background:rgba(255,255,255,.14)}
+.appbar .closedoc:hover{background:rgba(255,255,255,.28)}
+input.tabname:hover{border-color:var(--line2)}
+@supports (field-sizing:content){input.tabname{field-sizing:content;width:auto;min-width:10ch;max-width:46ch}}
+input.tabname.tipo{font-size:15px;font-weight:500;color:var(--muted);width:20ch;margin-left:4px}
+input.tabname:focus{outline:none;border-color:var(--accent);background:var(--input)}
+main{padding-bottom:80px}
+.modal.wide{width:min(1320px,100%)}
+.modal h3{font-size:13px;margin:18px 0 6px;display:flex;align-items:center;gap:8px}
+table.inv th,table.inv td{padding:3px 2px}
+table.inv{font-size:12.5px}
+table.inv th{white-space:normal;line-height:1.2;vertical-align:bottom;font-size:12px}
+table.inv th.in{padding-right:5px}
+table.inv input.cell,table.inv select.cell{padding:3px 5px}
+table.inv input.cell.d{width:102px;min-width:102px;padding:3px 1px}
+table.inv td.calc{color:var(--muted)}
+table.inv tbody td:first-child{font-size:10.5px;padding:3px 1px}
+.paycell{display:flex;align-items:center;gap:2px}
+table.inv select.cell.pm{width:84px;min-width:84px;padding:3px 1px}
+.apad{display:inline-block;width:102px;padding:0 4px;font-weight:600;color:var(--accent);white-space:nowrap}
+.apad.warn{color:var(--warn)}
+.linkb{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline dotted;font-variant-numeric:tabular-nums}.linkb sup{font-size:9px;margin-left:1px}
+table.inv td.res{font-weight:600}
+table.inv tr.paid td{color:var(--muted)}
+table.inv tr.zero td.res{color:var(--muted);font-weight:400}
+.w70{width:70px!important;min-width:70px!important}.w56{width:56px!important;min-width:56px!important}.wcon{width:80px!important;min-width:80px!important}.w88{width:88px!important;min-width:88px!important}.w92{width:92px!important;min-width:92px!important}.w72{width:72px!important;min-width:72px!important}.w52{width:52px!important;min-width:52px!important}.w64{width:64px!important;min-width:64px!important}.w104{width:104px!important;min-width:104px!important}.w90{width:90px!important;min-width:90px!important}.w100{width:100px!important;min-width:100px!important}.w130{width:130px!important;min-width:130px!important}.w160{width:160px!important;min-width:160px!important}
+table.mon th.num,table.mon td.num{min-width:72px}
+main a{color:var(--accent);text-decoration:none;font-weight:600}
+main a:hover{text-decoration:underline}
+table.mon td:first-child,table.mon th:first-child{position:sticky;left:0;z-index:1;border-right:1px solid var(--line2);min-width:170px}
+table.mon thead th:first-child{z-index:3}
+table.mon tr.sub td{color:var(--muted);font-size:12px}
+table.mon tr.sub td:first-child{padding-left:22px}
+table.mon tr.acc td{color:var(--muted)}
+table.mon tr.gi td:first-child{padding-left:18px}
+table.mon tr.gt td{font-weight:600;border-top:1px solid var(--line2)}
+table.mon tr.prev td input.cell{min-width:70px}
+table.mon td.tcol,table.mon th.tcol{border-left:1px solid var(--line2);font-weight:600}
+table.mon td.neg{color:var(--neg)}
+.chart svg{display:block;width:100%;height:auto}
+.formula{font:12.5px ui-monospace,Consolas,Menlo,monospace;background:var(--head);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:6px 0 10px;white-space:pre-wrap}
+.steps{margin:0;padding-left:20px}.steps li{margin:4px 0}
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 14px}
+.mapgrid label.f select{font:inherit;padding:5px 6px;border:1px solid var(--line2);border-radius:4px;background:var(--input);color:var(--ink)}
+.pill{display:inline-block;font-size:11.5px;padding:0 7px;line-height:18px;border-radius:9px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-bd);font-weight:600}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  header,.bottombar,.noprint,tr.addrow,td.del,th.del{display:none!important}
+  .tw{overflow:visible!important;max-height:none!important}
+  .card{break-inside:avoid;box-shadow:none}
+  body{background:#fff}
+  input.cell,select.cell{border:0!important;background:transparent!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="appbar">
+    <span id="logo" class="logo" hidden><img alt="Logo"></span>
+    <div class="brand" data-en="Late Payment Interest">Intereses de Demora</div>
+    <span class="asep"></span>
+    <input id="planname" class="progname" placeholder="Nombre del cálculo" title="Nombre del cálculo">
+    <button id="bClose" class="iconbtn closedoc" hidden aria-label="Cerrar el archivo"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    <span id="savestate" class="savestate"></span>
+    <span class="grow"></span>
+    <button id="bSave" title="Guardar (Ctrl/Cmd+S)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h8l2 2v10H3z"/><path d="M5 2v4h6V2M5 14v-4h6v4"/></svg><span data-en="Save">Guardar</span></button>
+    <button data-m="saveAs"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14H3V2h8l2 2v3"/><path d="M5 2v4h5V2"/><path d="m9.5 14.5.4-2 4-4 1.6 1.6-4 4z"/></svg><span data-en="Save as…">Guardar como…</span></button>
+    <button data-m="open"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5V3h5l1.5 2H14v8H2z"/></svg><span class="lbl">Abrir</span></button>
+    <button id="bShare" hidden><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="5.5" r="2.3"/><path d="M1.5 13.5c.4-2.6 2-4 4-4s3.6 1.4 4 4"/><path d="M11.5 5v5M9 7.5h5"/></svg><span data-en="Share">Compartir</span></button>
+    <span class="asep"></span>
+    <button id="bUndo" class="iconbtn" disabled aria-label="Deshacer"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H7"/></svg></button>
+    <button id="bRedo" class="iconbtn" disabled aria-label="Rehacer"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m11 3 3 3-3 3"/><path d="M14 6H6.5a4 4 0 0 0 0 8H9"/></svg></button>
+    <span class="asep"></span>
+    <button id="bLang" class="lang"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg><span id="langLbl"></span></button>
+    <div class="menuwrap">
+      <button data-menu="menu" aria-haspopup="true" title="Más acciones" class="iconbtn"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></g></svg></button>
+      <div id="menu" class="menu" hidden>
+        <div class="mlbl" data-en="Cloud" id="mCloudL" hidden>Nube</div>
+        <button data-m="versions" id="mVers" hidden><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg><span data-en="Previous versions…">Versiones anteriores…</span></button>
+        <button data-m="dljson" id="mDl" hidden><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 11v3h12v-3"/></svg><span data-en="Download a copy (.json)">Descargar una copia (.json)</span></button>
+        <hr id="mCloudH" hidden>
+        <div class="mlbl" data-en="Import">Importar</div>
+        <button data-m="imp"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 11v3h12v-3"/></svg><span data-en="Invoices from Excel or CSV…">Facturas desde Excel o CSV…</span></button>
+        <button data-m="ecb"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13h12M3 13V8m3 5V5m3 8V7m3 6V3"/></svg><span data-en="Update ECB rates">Actualizar los tipos del BCE</span></button>
+        <hr>
+        <div class="mlbl" data-en="Export">Exportar</div>
+        <button data-m="xlsxTab"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M2 10h12M6 2v12"/></svg><span data-en="This tab to Excel (.xlsx)">Esta pestaña a Excel (.xlsx)</span></button>
+        <button data-m="xlsx"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M2 10h12M6 2v12"/></svg><span data-en="Full workbook to Excel (.xlsx)">Libro completo a Excel (.xlsx)</span></button>
+        <button data-m="sheets"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M2 10h12M6 2v12"/></svg><span data-en="Google Sheets">Hojas de cálculo de Google (Sheets)</span></button>
+        <button data-m="print"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6V2h8v4M4 12H2V6h12v6h-2"/><path d="M4 10h8v4H4z"/></svg><span data-en="Print this tab / PDF">Imprimir la pestaña / PDF</span></button>
+        <hr>
+        <div class="mrow"><span data-en="Decimals">Decimales</span><span class="seg" id="segDec"><button data-m="dec0">0</button><button data-m="dec2">2</button></span></div>
+        <div class="mrow"><span data-en="Thousands separator">Punto de miles</span><span class="seg" id="segThou"><button data-m="thou1" data-en="Yes">Sí</button><button data-m="thou0" data-en="No">No</button></span></div>
+        <button data-m="logo"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1"/><path d="m3.5 11 3-3.5 2.5 2.5 1.5-1.5 2 2.5"/><circle cx="11" cy="6" r=".9"/></svg><span data-en="Company logo…">Logo de la empresa…</span></button>
+        <button data-m="logoOff" id="mLogoOff" hidden><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg><span data-en="Remove the logo">Quitar el logo</span></button>
+        <hr>
+        <button data-m="guide"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M6.4 6.3a1.7 1.7 0 1 1 2.4 1.6c-.5.3-.8.6-.8 1.3M8 11.4v.2"/></svg><span data-en="How it is calculated">Cómo se calcula</span></button>
+        <button data-m="sample"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h10v12H3zM6 5h4M6 8h4M6 11h2"/></svg><span data-en="Load sample data">Cargar datos de ejemplo</span></button>
+        <button data-m="new" class="danger"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 10h5.6l.7-10"/></svg><span data-en="New calculation">Nuevo cálculo</span></button>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main id="main"></main>
+<div class="bottombar">
+  <div class="potabs" id="potabs" hidden></div>
+  <div class="statusbar"><span class="ready" id="stReady">Listo</span><span id="stInfo"></span><span class="grow"></span><span id="foot"></span></div>
+</div>
+<div id="mback" class="mback" hidden><div id="modal" class="modal"></div></div>
+<div id="toast" class="toast" hidden></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<input type="file" id="logoIn" accept="image/*" hidden>
+<input type="file" id="xlsIn" accept=".xlsx,.xlsm,.csv,.txt,.tsv" hidden>
+<script>
+// si algo falla al arrancar, se muestra en la página en vez de dejarla en blanco
+window.addEventListener('error', e => { const m = document.getElementById('main'); if (m && !m.children.length) m.innerHTML = '<div class="card alert"><b>La app no ha podido arrancar.</b> ' + String(e.message || e.error || '').replace(/[<&]/g, '') + (e.lineno ? ' (línea ' + e.lineno + ')' : '') + '</div>'; });
+</script>
+<script>
+/* @@dialogs-start */
+/* ---------- ventanas de aviso propias (suite/store/dialogs.js, copiado en cada app por apply_dialogs.py) ----------
+   En lugar de alert/confirm/prompt del navegador, que dentro de Google salen como «Una página insertada en
+   n-…googleusercontent.com dice…» (y en local «localhost dice…»). uiAlert(texto) avisa; await uiConfirm(texto) → true/false;
+   await uiPrompt(texto, valor) → texto o null. Usan los colores de la app (variables --panel, --ink, --accent…). */
+function uiDlg(o){
+  const lang = (document.documentElement.lang || 'es').slice(0, 2);
+  const T = (es, en) => lang === 'es' ? es : (window.__suiteT ? window.__suiteT(en) : en);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  if (!document.getElementById('ui-dlg-css')){
+    const st = document.createElement('style'); st.id = 'ui-dlg-css';
+    st.textContent = `.ui-dlg{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.34);display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px;overflow:auto}
+.ui-dlg .box{background:var(--panel,#fff);color:var(--ink,#242424);border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,.3);width:min(480px,100%);padding:18px 20px;font:13.5px/1.5 "Segoe UI",-apple-system,BlinkMacSystemFont,Arial,sans-serif;animation:uidlg .14s ease-out}
+@keyframes uidlg{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ui-dlg h2{margin:0 0 10px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ui-dlg h2 i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 13px/1 inherit;font-style:normal;color:#fff;background:var(--accent,#0f6cbd);flex:none}
+.ui-dlg h2 i.w{background:#c27c0e}.ui-dlg h2 i.d{background:var(--neg,#c50f1f)}
+.ui-dlg .tx{white-space:pre-line;word-break:break-word;margin:0 0 14px;max-height:50vh;overflow:auto}
+.ui-dlg input{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:var(--input,var(--panel,#fff));border:1px solid var(--line2,#d1d1d1);border-radius:4px;padding:6px 9px;margin:0 0 14px}
+.ui-dlg input:focus{outline:none;border-color:var(--accent,#0f6cbd)}
+.ui-dlg .ft{display:flex;justify-content:flex-end;gap:8px}
+.ui-dlg button{font:inherit;cursor:pointer;border:1px solid var(--line2,#d1d1d1);background:var(--panel,#fff);color:inherit;border-radius:4px;padding:6px 14px;min-width:84px}
+.ui-dlg button:hover{background:var(--hover,#f5f5f5)}
+.ui-dlg button.ok{background:var(--accent,#0f6cbd);border-color:var(--accent,#0f6cbd);color:#fff}
+.ui-dlg button.ok.d{background:var(--neg,#c50f1f);border-color:var(--neg,#c50f1f)}
+.ui-dlg button.ok:hover{filter:brightness(1.08)}`;
+    document.head.appendChild(st);
+  }
+  const text = String(o.text == null ? '' : o.text);
+  // confirmaciones que borran o sustituyen algo: botón rojo
+  const danger = o.kind === 'confirm' && /eliminar|borrar|quitar|vaciar|sustitu|sobrescrib|descartar|delete|remove|clear|replace|overwrite|discard/i.test(text);
+  const title = o.title || (o.kind === 'alert' ? T('Aviso', 'Notice') : o.kind === 'prompt' ? T('Escribe', 'Enter') : T('¿Seguro?', 'Are you sure?'));
+  const icon = o.kind === 'alert' ? '<i>i</i>' : danger ? '<i class="d">!</i>' : '<i class="w">?</i>';
+  return new Promise(res => {
+    const prev = document.activeElement;
+    const m = document.createElement('div'); m.className = 'ui-dlg';
+    m.innerHTML = `<div class="box" role="${o.kind === 'alert' ? 'alertdialog' : 'dialog'}" aria-modal="true"><h2>${icon}${esc(title)}</h2>
+      <div class="tx">${esc(text)}</div>${o.kind === 'prompt' ? `<input type="text" value="${esc(o.value)}">` : ''}
+      <div class="ft">${o.kind === 'alert' ? '' : `<button type="button" data-k="no">${esc(T('Cancelar', 'Cancel'))}</button>`}<button type="button" class="ok${danger ? ' d' : ''}" data-k="ok">${esc(o.kind === 'alert' ? T('Entendido', 'OK') : T('Aceptar', 'OK'))}</button></div></div>`;
+    const done = ok => { m.remove(); try{ if (prev && prev.focus) prev.focus(); }catch(e){}
+      res(o.kind === 'prompt' ? (ok ? m.querySelector('input').value : null) : o.kind === 'alert' ? undefined : !!ok); };
+    m.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (b) done(b.dataset.k === 'ok'); });
+    m.addEventListener('mousedown', ev => { if (ev.target === m && o.kind === 'alert') done(true); });
+    m.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); done(o.kind === 'alert'); }
+      else if (ev.key === 'Enter' && (o.kind !== 'confirm' || ev.target.tagName !== 'BUTTON')){ ev.preventDefault(); ev.stopPropagation(); done(true); }
+    });
+    document.body.appendChild(m);
+    const i = m.querySelector('input'); if (i){ i.focus(); i.select(); } else m.querySelector('[data-k=ok]').focus();
+  });
+}
+function uiAlert(text, title){ return uiDlg({kind:'alert', text, title}); }
+function uiConfirm(text, title){ return uiDlg({kind:'confirm', text, title}); }
+function uiPrompt(text, value, title){ return uiDlg({kind:'prompt', text, value:value == null ? '' : value, title}); }
+/* @@dialogs-end */
+// todo el código va en su propio ámbito: sin variables globales que choquen con las que añade Google Apps Script a la página
+(() => {
+'use strict';
+const APP_VERSION = '1.16.1';
+// dentro de Google Apps Script (aplicación web): los cálculos y las exportaciones se guardan en Google Drive
+const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
+const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
+const STORE_KEY = 'intereses-demora-v1';
+const APP_NAME = () => LG('Intereses de Demora', 'Late Payment Interest');
+const DRIVE_FOLDER = 'Intereses de Demora';   // nombre de la carpeta de Drive (Code.gs), igual en los dos idiomas
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const MONTHS = {es:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']};
+const MONTHS_L = {es:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'], en:['January','February','March','April','May','June','July','August','September','October','November','December']};
+const MON = () => MONTHS[ui.lang] || MONTHS.es;
+const MONL = () => MONTHS_L[ui.lang] || MONTHS_L.es;
+const sum = a => a.reduce((s, v) => s + (v || 0), 0);
+const move = (arr, i, d) => { const j = i + d; if (i < 0 || j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
+const N = v => typeof v === 'number' && isFinite(v) ? v : null;
+const arr12 = a => Array.from({length:12}, (_, i) => N(Array.isArray(a) ? a[i] : null));
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+
+/* ---------- fechas: se guardan como aaaa-mm-dd y se calculan como número de día (días desde 1970) ---------- */
+const DAY = 864e5;
+const dn = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / DAY : null; };
+const isoOf = n => { const d = new Date(n * DAY); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
+const serialIso = s => isoOf(Math.round(s) - 25569);   // número de serie de Excel (25569 = 1/1/1970)
+const fmtD = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+function toIso(v){
+  if (v == null || v === '') return ''; if (typeof v === 'number') return v > 20000 && v < 80000 ? serialIso(v) : '';
+  const s = String(v).trim(); let m;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
+  if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/.exec(s))){ let y = +m[3]; if (y < 100) y += 2000; return `${y}-${pad(+m[2])}-${pad(+m[1])}`; }
+  if (/^\d{5}(\.\d+)?$/.test(s)) return serialIso(+s);
+  return '';
+}
+
+/* ---------- estado ---------- */
+let ui = {lang:'es', tab:'sum', sup:'', year:0, fcat:'', fq:'', fint:false, sumCat:false, sort:{k:'inv', d:1}, condMin:false};
+try{ Object.assign(ui, JSON.parse(localStorage.getItem(STORE_KEY+'-ui') || '{}')); }catch(e){}
+function saveUi(){ try{ localStorage.setItem(STORE_KEY+'-ui', JSON.stringify(ui)); }catch(e){} }
+
+/* ---------- francés y alemán (traducción automática) ----------
+   La app está escrita en español e inglés. En francés o alemán trabaja en inglés y cada texto pasa por __suiteT, que lo
+   traduce con un diccionario guardado en el navegador; lo que aún falta se pide a Google (translateTexts en Code.gs, solo
+   en la versión de Apps Script) y se guarda también en Drive. Dentro de la Suite Financiera, __suiteT lo pone el portal. */
+if (['fr', 'de'].indexOf(ui.lang2) < 0) ui.lang2 = '';
+if (ui.lang2) ui.lang = 'en';
+const LANG_NAMES = [['es', 'Español'], ['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch']];
+const curLang = () => ui.lang2 || (ui.lang === 'en' ? 'en' : 'es');
+const LANG_LABEL = () => curLang().toUpperCase();
+const TRX = {fr:{}, de:{}};
+['fr', 'de'].forEach(g => { try{ Object.assign(TRX[g], JSON.parse(localStorage.getItem(STORE_KEY + '-tr-' + g) || '{}')); }catch(e){} });
+let trxQ = new Set(), trxAsked = new Set(), trxBusy = false, trxT = 0, trxWarned = false;
+function trxLocal(s){
+  const g = ui.lang2;
+  if (!g || !s || !/[A-Za-z]{2}/.test(s)) return s;
+  if (Object.prototype.hasOwnProperty.call(TRX[g], s)) return TRX[g][s];
+  if (GAS && !trxAsked.has(g + '|' + s)){ trxQ.add(s); clearTimeout(trxT); trxT = setTimeout(trxFlush, 300); }
+  return s;
+}
+async function trxFlush(){
+  const g = ui.lang2;
+  if (trxBusy || !g || !trxQ.size) return;
+  const list = [...trxQ].slice(0, 400);
+  list.forEach(x => { trxQ.delete(x); trxAsked.add(g + '|' + x); });
+  trxBusy = true;
+  try{
+    const r = await gas('translateTexts', g, list);
+    Object.assign(TRX[g], r || {});
+    try{ localStorage.setItem(STORE_KEY + '-tr-' + g, JSON.stringify(TRX[g])); }catch(e){}
+    render(); if (typeof applyLang === 'function') applyLang();
+  }catch(e){ langNote((g === 'fr' ? 'Traduction impossible : ' : 'Übersetzung nicht möglich: ') + (e && e.message || e)); }
+  trxBusy = false;
+  if (trxQ.size) trxFlush();
+}
+if (!window.__suiteT) window.__suiteT = trxLocal;
+function langNote(m){ try{ if (typeof toast === 'function') return toast(m); }catch(e){} try{ if (typeof statusMsg === 'function') return statusMsg(m); }catch(e){} uiAlert(m); }
+function setLang(k){
+  ui.lang = k === 'es' ? 'es' : 'en'; ui.lang2 = k === 'fr' || k === 'de' ? k : '';
+  saveUi(); render(); if (typeof applyLang === 'function') applyLang();
+  if (ui.lang2 && !GAS && !trxWarned){ trxWarned = true;
+    langNote(k === 'fr' ? 'Le français est traduit automatiquement dans la version Google Apps Script ; ici, l’application s’affiche en anglais.'
+      : 'Deutsch wird in der Google-Apps-Script-Version automatisch übersetzt; hier wird die App auf Englisch angezeigt.'); }
+}
+// menú de idioma bajo el botón ES/EN/FR/DE de la barra
+function langMenu(ev){
+  ev.stopPropagation();
+  const old = document.getElementById('langMenu'); if (old){ old.remove(); return; }
+  const r = ev.currentTarget.getBoundingClientRect(), m = document.createElement('div');
+  m.id = 'langMenu'; m.className = 'menu';
+  m.style.cssText = `position:fixed;top:${r.bottom + 4}px;right:${Math.max(8, innerWidth - r.right)}px;left:auto;min-width:170px;z-index:1000;display:flex;flex-direction:column`;
+  m.innerHTML = LANG_NAMES.map(([k, n]) => `<button type="button" data-lang="${k}"${k === curLang() ? ' style="font-weight:600"' : ''}><span style="display:inline-block;width:1.1em">${k === curLang() ? '✓' : ''}</span>${n}</button>`).join('');
+  m.addEventListener('click', e => { const t = e.target.closest('[data-lang]'); if (t){ m.remove(); setLang(t.dataset.lang); } });
+  document.body.appendChild(m);
+  setTimeout(() => document.addEventListener('click', function off(){ m.remove(); document.removeEventListener('click', off); }), 0);
+}
+/* ---------- idioma (botón ES/EN de la barra azul) ---------- */
+const EN = () => ui.lang === 'en';
+const LG = (es, en) => EN() ? (window.__suiteT ? __suiteT(en) : en) : es;
+const LOC = () => EN() ? 'en-GB' : 'es-ES';
+
+// tipos de referencia: los tres tipos oficiales del BCE (series del portal de datos del BCE) o un tipo fijo por proveedor
+const REFS = ['mro', 'dfr', 'mlf', 'fixed'], ECB_REFS = ['mro', 'dfr', 'mlf'];
+const ECB_KEY = {mro:'MRR_FR', dfr:'DFR', mlf:'MLFR'};
+const REF_NAME = k => ({mro:LG('BCE · operaciones principales de financiación (MRO)', 'ECB · main refinancing operations (MRO)'), dfr:LG('BCE · facilidad de depósito (DFR)', 'ECB · deposit facility (DFR)'), mlf:LG('BCE · facilidad marginal de crédito (MLF)', 'ECB · marginal lending facility (MLF)'), fixed:LG('Tipo fijo', 'Fixed rate')})[k];
+const REF_SHORT = k => ({mro:'MRO', dfr:'DFR', mlf:'MLF', fixed:LG('Fijo', 'Fixed')})[k];
+const defCats = () => [{id:'pp', name:LG('Producto principal', 'Main product'), ret:true}, {id:'ot', name:LG('Otros', 'Other'), ret:false}, {id:'pen', name:LG('Penalizaciones', 'Penalties'), ret:false}];
+const CFG0 = {base:360, conv:'excel', method:'month', pick:'first', floor:true};
+const blank = () => ({app:'intereses-demora', v:1, name:'', dec:2, thou:true, cfg:Object.assign({}, CFG0), cats:defCats(), years:[new Date().getFullYear()], rates:{}, prev:{}, sups:[]});
+function normalize(s){
+  s = Object.assign(blank(), s || {}); s.dec = [0, 2].includes(+s.dec) ? +s.dec : 2; s.thou = s.thou !== false;
+  s.cfg = Object.assign({}, CFG0, s.cfg || {}); s.cfg.base = +s.cfg.base === 365 ? 365 : 360; s.cfg.conv = s.cfg.conv === 'std' ? 'std' : 'excel'; s.cfg.method = s.cfg.method === 'avg' ? 'avg' : 'month';
+  s.cfg.pick = ['first', 'last', 'avg'].includes(s.cfg.pick) ? s.cfg.pick : 'first'; s.cfg.floor = s.cfg.floor !== false;
+  if (!Array.isArray(s.cats) || !s.cats.length) s.cats = defCats();
+  s.cats = s.cats.filter(c => c && typeof c === 'object'); s.cats.forEach(c => { c.id = c.id || uid(); c.name = c.name ?? ''; c.ret = !!c.ret; });
+  s.years = [...new Set((Array.isArray(s.years) ? s.years : []).map(Number).filter(y => y > 1990 && y < 2200))].sort((a, b) => a - b); if (!s.years.length) s.years = [new Date().getFullYear()];
+  if (!s.rates || typeof s.rates !== 'object') s.rates = {}; if (!s.prev || typeof s.prev !== 'object') s.prev = {};
+  s.years.forEach(y => { const r = s.rates[y] = s.rates[y] && typeof s.rates[y] === 'object' ? s.rates[y] : {}; ECB_REFS.forEach(k => r[k] = arr12(r[k])); r.at = r.at || ''; s.prev[y] = arr12(s.prev[y]); });
+  if (!Array.isArray(s.sups)) s.sups = [];
+  s.sups = s.sups.filter(p => p && typeof p === 'object');
+  s.sups.forEach(p => { p.id = p.id || uid(); p.name = p.name ?? ''; p.tipo = String(p.tipo ?? '').trim(); p.ref = REFS.includes(p.ref) ? p.ref : 'mro'; p.spread = N(p.spread) ?? 0; p.fixed = N(p.fixed); p.term = N(p.term) ?? 30; p.notes = p.notes ?? '';
+    if (!p.yrs || typeof p.yrs !== 'object') p.yrs = {}; Object.keys(p.yrs).forEach(y => { const o = p.yrs[y] || {}; p.yrs[y] = {apa:o.apa || '', po:o.po == null ? '' : String(o.po).trim()}; });
+    if (!Array.isArray(p.items)) p.items = []; p.items = p.items.filter(it => it && typeof it === 'object');
+    p.items.forEach(it => { it.id = it.id || uid(); if (it.cat !== '' && !s.cats.some(c => c.id === it.cat)) it.cat = s.cats[0].id; ['prod', 'ctr', 'doc', 'concept', 'note'].forEach(k => it[k] = it[k] == null ? '' : String(it[k])); ['amt', 'price', 'esc', 'ret'].forEach(k => it[k] = N(it[k])); it.inv = it.inv || ''; it.pays = Array.isArray(it.pays) ? it.pays.filter(x => x && x.d && isFinite(+x.a) && +x.a).map(x => ({d:String(x.d), a:+x.a})).sort((a, b) => a.d < b.d ? -1 : 1) : []; it.paid = it.paid || ''; it.pm = N(it.pm); }); });
+  return s;
+}
+function load(){ try{ const t = localStorage.getItem(STORE_KEY); if (t) return normalize(JSON.parse(t)); }catch(e){} return null; }
+let state = load() || normalize(blank());
+let dirty = false, fileHandle = null, fileName = '', lastSnap = JSON.stringify(state), undoStack = [], redoStack = [];
+// archivo de Drive abierto (solo en Apps Script): id, fecha de modificación conocida y carpeta
+let driveId = '', driveStamp = '', driveFolder = '', driveRO = false;   // driveRO: archivo de Drive compartido conmigo solo para ver
+try{ dirty = localStorage.getItem(STORE_KEY+'-dirty') === '1'; fileName = localStorage.getItem(STORE_KEY+'-fname') || '';
+  const dv = localStorage.getItem(STORE_KEY+'-drive') || ''; if (dv){ const o = JSON.parse(dv); driveId = o.id || ''; driveStamp = o.stamp || ''; driveFolder = o.folder || ''; driveRO = !!o.ro; } }catch(e){}
+function persist(){
+  try{ localStorage.setItem(STORE_KEY, lastSnap); localStorage.setItem(STORE_KEY+'-dirty', dirty ? '1' : '0'); localStorage.setItem(STORE_KEY+'-fname', fileName); localStorage.setItem(STORE_KEY+'-drive', JSON.stringify({id:driveId, stamp:driveStamp, folder:driveFolder, ro:driveRO})); }catch(e){}
+}
+// nube (solo en Apps Script, con el almacén de la suite configurado): suite/store/cloud.js pone window.SuiteCloud
+const CLOUD = () => !!(window.SuiteCloud && SuiteCloud.active());
+const cloudDoc = () => CLOUD() ? SuiteCloud.doc() : null;
+// cada cambio: guarda en el navegador, apila para deshacer y repinta (tras el foco, para no perder la casilla siguiente)
+function commit(){
+  const snap = JSON.stringify(state);
+  if (snap !== lastSnap){ undoStack.push(lastSnap); if (undoStack.length > 200) undoStack.shift(); redoStack = []; lastSnap = snap; dirty = true; persist(); if (cloudDoc()) SuiteCloud.changed(); }
+  setTimeout(render, 0);
+}
+function restoreSnap(snap){ lastSnap = snap; state = normalize(JSON.parse(snap)); dirty = true; persist(); if (cloudDoc()) SuiteCloud.changed(); render(); }
+function undo(){ if (!undoStack.length) return; redoStack.push(lastSnap); restoreSnap(undoStack.pop()); toast(LG('Cambio deshecho', 'Change undone')); }
+function redo(){ if (!redoStack.length) return; undoStack.push(lastSnap); restoreSnap(redoStack.pop()); toast(LG('Cambio rehecho', 'Change redone')); }
+
+/* ---------- consultas ---------- */
+const hasData = () => state.sups.length > 0;
+const curSup = () => state.sups.find(p => p.id === ui.sup);
+const sName = p => (p.name || LG('Proveedor sin nombre', 'Unnamed supplier')) + (p.tipo ? ' · ' + p.tipo : '');
+// resumen: los proveedores con el mismo nombre se agrupan (una fila por tipo + «Total <proveedor>»); los que no tienen nombre van sueltos
+const supGroups = list => { const m = new Map(); list.forEach(e => { const k = (e.p.name || '').trim().toLowerCase() || '\u0000' + e.p.id; if (!m.has(k)) m.set(k, []); m.get(k).push(e); }); return [...m.values()]; };
+const gRowName = (p, multi) => multi && !p.tipo ? sName(p) + ' · ' + LG('sin tipo', 'no type') : sName(p);
+const gTotName = g => 'Total ' + ((g[0].p.name || '').trim() || LG('Proveedor sin nombre', 'Unnamed supplier'));
+const addArr = (a, b) => a.map((v, i) => v + (b[i] || 0));
+const freshIds = new Set();   // facturas recién añadidas (al final de la lista hasta completarlas)
+const catOf = id => id === '' ? {id:'', name:LG('Sin categoría', 'No category'), ret:false} : state.cats.find(c => c.id === id) || state.cats[0];   // '' = factura nueva aún sin categoría
+const cName = c => c.name || LG('Sin nombre', 'Unnamed');
+const syr = (p, y) => p.yrs[y] || {apa:'', po:''};
+const syw = (p, y) => p.yrs[y] || (p.yrs[y] = {apa:'', po:''});
+const slug = () => (state.name || 'intereses-de-demora').replace(/[^\w.-]+/g, '_');
+const Y = () => ui.year;
+
+/* ---------- números ---------- */
+function parseNum(s){
+  if (typeof s === 'number') return isFinite(s) ? s : null;
+  let x = String(s ?? '').trim(); if (!x || x === '-' || x === '—') return null;
+  let neg = false; if (/^\(.*\)$/.test(x)){ neg = true; x = x.slice(1, -1); }
+  x = x.replace(/[\s €$£%']/g, '').replace(/−/g, '-');
+  const lc = x.lastIndexOf(','), ld = x.lastIndexOf('.'), many = ch => x.split(ch).length > 2;
+  if (lc >= 0 && ld >= 0) x = lc > ld ? x.replace(/\./g, '').replace(',', '.') : x.replace(/,/g, '');
+  else if (lc >= 0) x = many(',') || (EN() && /^-?\d{1,3},\d{3}$/.test(x)) ? x.replace(/,/g, '') : x.replace(',', '.');
+  else if (ld >= 0 && (many('.') || (!EN() && /^-?\d{1,3}\.\d{3}$/.test(x)))) x = x.replace(/\./g, '');
+  if (x === '' || !/^-?\d*\.?\d+(e-?\d+)?$/i.test(x)) return null;
+  const n = Number(x); return isFinite(n) ? (neg ? -n : n) : null;
+}
+const fmtN = (v, d) => v == null ? '' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString(LOC(), {minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:state.thou === false ? false : 'always'});
+// número con los decimales que tenga (hasta d): tasas, porcentajes, diferenciales
+const fmtX = (v, d) => v == null ? '' : v.toLocaleString(LOC(), {minimumFractionDigits:0, maximumFractionDigits:d, useGrouping:state.thou === false ? false : 'always'});
+const fmt = v => fmtN(v, state.dec);
+const fmtP = (v, d = 3) => v == null ? '—' : fmtX(v, d) + ' %';
+const XNF = d => (state.thou === false ? '0' : '#,##0') + (d ? '.' + '0'.repeat(d) : '');
+
+/* ---------- cálculo ----------
+   Retención (solo en categorías con retención, p. ej. producto principal) = precio contractual ec98 × tasa de escalación × % de retención
+   Importe neto = importe SAP − retención
+   Inicio del devengo = fecha de factura + plazo de pago (y, como mínimo, el 1 de enero del año calculado)
+   Fin = fecha de pago (libre o la del pago APA elegido) o el 31 de diciembre; sin fecha de pago la factura sigue devengando
+   Gasto financiero de cada mes = importe neto × días del mes con retraso × (tipo de referencia + diferencial) / base (360) */
+const refRate = (p, y, m) => p.ref === 'fixed' ? p.fixed : (state.rates[y] && state.rates[y][p.ref] ? state.rates[y][p.ref][m] : null);
+const rateOf = (p, y, m) => { const r = refRate(p, y, m); if (r == null) return null; const t = r + (p.spread || 0); return state.cfg.floor && t < 0 ? 0 : t; };
+const retOf = it => catOf(it.cat).ret && it.price != null && it.esc != null && it.ret != null ? it.price * it.esc * it.ret / 100 : 0;
+const dueOf = (p, it) => it.inv ? isoOf(dn(it.inv) + (p.term || 0)) : '';
+// fecha de pago: libre, o la del pago APA del año elegido en la factura (si esa fecha cambia, todo se recalcula)
+const paidOf = (p, it) => it.pm ? syr(p, it.pm).apa || '' : it.paid;
+const paidLabel = (p, it) => (it.pm ? `APA ${it.pm}${syr(p, it.pm).apa ? ' · ' + fmtD(syr(p, it.pm).apa) : ''}` : fmtD(it.paid)) + (it.pays && it.pays.length ? ` (${LG('pagos parciales', 'partial payments')}: ${it.pays.map(x => fmtD(x.d) + ' ' + fmtN(x.a, 2)).join('; ')})` : '');
+// pagos parciales: lo que queda del importe SAP después de ellos
+const paidPart = it => sum((it.pays || []).map(x => x.a)), restOf = it => (it.amt || 0) - paidPart(it);
+const monthStart = (y, m) => dn(`${y}-${pad(m + 1)}-01`), monthEnd = (y, m) => m === 11 ? dn(`${y}-12-31`) : monthStart(y, m + 1) - 1;
+function calcItem(p, it, y){
+  const out = {ret:retOf(it), net:0, months:Array(12).fill(0), days:0, total:0, a:null, e:null, miss:false};
+  out.net = (it.amt || 0) - out.ret;
+  const J = dn(it.inv); if (J == null) return out;
+  const Y0 = dn(`${y}-01-01`) - 1, YE = dn(`${y}-12-31`), T = p.term || 0, cfg = state.cfg;
+  // a = último día sin intereses (los intereses corren desde a+1 hasta e, ambos incluidos). Como el Excel: empieza en factura + plazo + 1 y no antes del 1 de enero
+  const A = cfg.conv === 'excel' ? Math.max(Y0 + 1, J + T + 1) : Math.max(Y0, J + T);
+  let E = YE; const pd = dn(paidOf(p, it)); if (pd != null) E = Math.min(E, pd);
+  out.a = A; out.e = E; out.days = Math.max(0, E - A);
+  if (!out.net) return out;
+  const rate = m => { const r = rateOf(p, y, m); if (r == null){ out.miss = true; return 0; } return r; };
+  // cada pago parcial deja de devengar en su fecha; lo que queda sigue hasta el pago total (o el 31/12). Los pagos se aplican primero contra el neto (la retención no devenga)
+  const acc = (net, Ei) => { if (Ei - A <= 0 || !net) return;
+    if (cfg.method === 'avg'){
+      // como el Excel: acumulado del año a cada cierre = neto × días hasta el cierre × media de los tipos de los meses del periodo; el mes es la diferencia entre cierres
+      const m0 = new Date((A + 1) * DAY).getUTCMonth(); let prev = 0;
+      for (let m = 0; m < 12; m++){ const end = Math.min(Ei, monthEnd(y, m)), D = end - A; let ytd = 0;
+        if (D > 0){ const m1 = new Date(end * DAY).getUTCMonth(); let s = 0; for (let k = m0; k <= m1; k++) s += rate(k); ytd = net * D * (s / (m1 - m0 + 1)) / 100 / cfg.base; }
+        out.months[m] += ytd - prev; prev = ytd; }
+    } else for (let m = 0; m < 12; m++){ const d = Math.max(0, Math.min(Ei, monthEnd(y, m)) - Math.max(A, monthStart(y, m) - 1)); if (d) out.months[m] += net * d * rate(m) / 100 / cfg.base; } };
+  let rest = out.net; const sg = Math.sign(out.net);
+  (it.pays || []).forEach(x => { const pn = sg * Math.min(Math.abs(x.a), Math.abs(rest)), d = dn(x.d); if (!pn || d == null) return; acc(pn, Math.min(E, d)); rest -= pn; });
+  acc(rest, E);
+  out.total = sum(out.months); return out;
+}
+let calcCache = new Map();
+function calcSup(p, y){
+  const key = p.id + '|' + y; if (calcCache.has(key)) return calcCache.get(key);
+  const rows = p.items.map(it => ({it, c:calcItem(p, it, y)})), months = Array(12).fill(0), byCat = {};
+  rows.forEach(({it, c}) => c.months.forEach((v, m) => { months[m] += v; (byCat[it.cat] = byCat[it.cat] || Array(12).fill(0))[m] += v; }));
+  const r = {rows, months, byCat, total:sum(months), miss:rows.some(x => x.c.miss), n:rows.filter(x => x.c.total).length};
+  calcCache.set(key, r); return r;
+}
+const cumOf = a => { let s = 0; return a.map(v => s += v); };
+const missRates = y => ECB_REFS.filter(k => state.sups.some(p => p.ref === k) && state.rates[y][k].some(v => v == null));
+
+/* ---------- pantalla ---------- */
+const main = $('#main'), mback = $('#mback');
+let MD = null;   // diálogo abierto
+const IC = {
+  sum:'<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5v-11M2.5 13.5h11"/><path d="M5.5 11V8M8.5 11V5M11.5 11V6.5"/></svg>',
+  sup:'<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1"/><path d="M2 6h12M6 6v7.5"/></svg>',
+  rates:'<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3"/><circle cx="4.5" cy="4.5" r="1.8"/><circle cx="11.5" cy="11.5" r="1.8"/></svg>',
+  cfg:'<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>'};
+const TABS = () => [['sum', LG('Resumen', 'Summary')], ['sup', LG('Proveedores', 'Suppliers')], ['rates', LG('Tipos BCE', 'ECB rates')], ['cfg', LG('Configuración', 'Settings')]];
+function render(){
+  const ae = document.activeElement, fk = ae && ae.dataset ? ae.dataset.k : null;
+  calcCache = new Map();
+  if (!state.years.includes(ui.year)){ const cy = new Date().getFullYear(); ui.year = state.years.includes(cy) ? cy : state.years[state.years.length - 1]; }
+  if (!state.sups.some(p => p.id === ui.sup)) ui.sup = state.sups[0] ? state.sups[0].id : '';
+  if (!TABS().some(t => t[0] === ui.tab)) ui.tab = 'sum';
+  $('#planname').value = state.name || '';
+  renderChrome();
+  $('#tabs').innerHTML = TABS().map(([k, n]) => `<button data-tab="${k}" class="${ui.tab === k ? 'on' : ''}">${IC[k]}${n}</button>`).join('')
+    + `<span class="grow"></span><span class="escchip">${LG('Año', 'Year')} <select data-f="year" title="${LG('Año calculado', 'Year calculated')}">${state.years.map(y => `<option${y === ui.year ? ' selected' : ''}>${y}</option>`).join('')}</select><button data-a="addYear" title="${LG('Añadir el año siguiente', 'Add the next year')}">+ ${LG('Año', 'Year')}</button></span>`;
+  const pt = $('#potabs'); pt.hidden = ui.tab !== 'sup';
+  if (!pt.hidden) pt.innerHTML = state.sups.map(p => `<button data-sup="${p.id}" class="${p.id === ui.sup ? 'on' : ''}">${esc(sName(p))}<span class="cnt">${p.items.length}</span></button>`).join('') + `<button class="add" data-a="addSup">+ ${LG('Proveedor', 'Supplier')}</button>`;
+  main.innerHTML = ({sum:viewSum, sup:viewSup, rates:viewRates, cfg:viewCfg})[ui.tab]();
+  const h = MD && MODALS[MD.k] ? MODALS[MD.k]() : '';
+  if (!h){ MD = null; mback.hidden = true; } else { const mo = $('#modal'); mo.className = 'modal' + (MD.wide ? ' wide' : ''); mo.innerHTML = h; mback.hidden = false; }
+  updateUndoUI(); updateSaveState();
+  const nI = state.sups.reduce((s, p) => s + p.items.length, 0);
+  $('#stInfo').textContent = LG(`${state.sups.length} proveedores · ${nI} facturas · años ${state.years.join(', ')}`, `${state.sups.length} suppliers · ${nI} invoices · years ${state.years.join(', ')}`);
+  $('#foot').textContent = `${APP_NAME()} · ${LG('versión', 'version')} ${APP_VERSION}`;
+  if (fk){ const el = document.querySelector(`[data-k="${CSS.escape(fk)}"]`); if (el){ el.focus(); if (el.select && el.type === 'text') el.select(); } }
+  if (!mback.hidden && !mback.contains(document.activeElement)){ const af = $('#modal [autofocus]'); if (af) af.focus(); }
+}
+// textos fijos de la barra azul y del menú ⋯ (los que llevan data-en guardan su español en data-es)
+function renderChrome(){
+  const cd = cloudDoc(); document.documentElement.lang = ui.lang; document.title = cd ? `${cd.name} · ${APP_NAME()}` : APP_NAME();
+  document.querySelectorAll('[data-en]').forEach(el => { if (el.dataset.es == null) el.dataset.es = el.textContent; el.textContent = EN() ? (window.__suiteT ? __suiteT(el.dataset.en) : el.dataset.en) : el.dataset.es; });
+  const ti = (sel, t) => { const el = $(sel); if (el) el.title = t; };
+  const pn = $('#planname'); pn.placeholder = pn.title = LG('Nombre del cálculo', 'Calculation name');
+  const cl = CLOUD();
+  ti('#bSave', cl ? (cd && cd.role === 'viewer' ? LG('Solo lectura: pulsa para hacer una copia tuya', 'Read-only: click to make your own copy') : LG('Se guarda solo en la nube; pulsa para guardar ya (Ctrl/Cmd+S)', 'Saved automatically to the cloud; click to save now (Ctrl/Cmd+S)')) : GAS ? LG('Guardar en Google Drive (Ctrl/Cmd+S)', 'Save to Google Drive (Ctrl/Cmd+S)') : LG('Guardar (Ctrl/Cmd+S)', 'Save (Ctrl/Cmd+S)'));
+  ti('[data-m=saveAs]', cl ? LG('Crea una copia en la nube con otro nombre', 'Creates a copy in the cloud under another name') : LG('Guardar con otro nombre o en otra carpeta', 'Save under another name or in another folder'));
+  ti('[data-m=open]', cl ? LG('Abrir un cálculo de la nube o un archivo .json', 'Open a calculation from the cloud or a .json file') : GAS ? LG('Abrir un cálculo de Google Drive', 'Open a calculation from Google Drive') : LG('Abrir un cálculo guardado', 'Open a saved calculation'));
+  $('[data-m=open] .lbl').textContent = cl ? LG('Abrir', 'Open') : GAS ? LG('Abrir de Drive', 'Open from Drive') : LG('Abrir', 'Open');
+  const sa = $('[data-m=saveAs] span'); if (sa){ sa.textContent = cl ? LG('Hacer una copia', 'Make a copy') : LG('Guardar como…', 'Save as…'); }
+  $('#bClose').hidden = !cd; ti('#bClose', LG('Cerrar el archivo (se guarda antes) y elegir otro', 'Close the file (it is saved first) and choose another')); $('#bClose').setAttribute('aria-label', LG('Cerrar el archivo', 'Close the file'));
+  $('#bShare').hidden = !cl; ti('#bShare', cd ? (cd.role === 'owner' ? LG('Compartir con otras personas (lectura o edición)', 'Share with other people (view or edit)') : LG('Ver con quién está compartido', 'See who it is shared with')) : LG('Guarda primero el cálculo en la nube', 'First save the calculation to the cloud'));
+  ['#mCloudL', '#mVers', '#mDl', '#mCloudH'].forEach(k => { const e = $(k); if (e) e.hidden = !cl; });
+  ti('[data-menu=menu]', LG('Más acciones', 'More actions'));
+  $('#langLbl').textContent = LANG_LABEL(); ti('#bLang', LG('Switch to English', 'Cambiar a español'));
+  $('#bUndo').setAttribute('aria-label', LG('Deshacer', 'Undo')); $('#bRedo').setAttribute('aria-label', LG('Rehacer', 'Redo'));
+  document.querySelectorAll('#segDec button').forEach(b => b.classList.toggle('on', b.dataset.m === 'dec' + state.dec));
+  document.querySelectorAll('#segThou button').forEach(b => b.classList.toggle('on', b.dataset.m === 'thou' + (state.thou === false ? 0 : 1)));
+}
+function updateUndoUI(){
+  const u = $('#bUndo'), r = $('#bRedo'); u.disabled = !undoStack.length; r.disabled = !redoStack.length;
+  u.title = `${LG('Deshacer (Ctrl/Cmd + Z)', 'Undo (Ctrl/Cmd + Z)')}${undoStack.length ? ' · ' + undoStack.length + LG(' cambio(s)', ' change(s)') : ''}`;
+  r.title = `${LG('Rehacer (Ctrl/Cmd + Mayús + Z)', 'Redo (Ctrl/Cmd + Shift + Z)')}${redoStack.length ? ' · ' + redoStack.length + LG(' cambio(s)', ' change(s)') : ''}`;
+}
+function updateSaveState(){
+  const el = $('#savestate');
+  if (CLOUD()){ const cd = cloudDoc(), pend = cd ? SuiteCloud.pending() || !!SuiteCloud.error() : dirty;
+    el.textContent = cd ? SuiteCloud.statusText() : LG('Sin archivo en la nube: «Guardar» lo crea', 'No file in the cloud: “Save” creates it');
+    el.title = cd ? `${cd.name} · ${LG('propietario', 'owner')}: ${cd.owner}` : ''; el.classList.toggle('dirty', !!pend);
+    const r = $('#stReady'); r.textContent = SuiteCloud.error() || (pend ? LG('Cambios sin guardar', 'Unsaved changes') : LG('Listo', 'Ready')); r.className = pend ? 'warn' : 'ready'; return; }
+  el.textContent = dirty ? (fileName ? LG(`Cambios sin guardar en ${fileName}`, `Unsaved changes in ${fileName}`) : LG('Sin guardar en archivo', 'Not saved to a file')) : (fileName ? `${LG('Guardado', 'Saved')} · ${fileName}` : LG('Guardado', 'Saved'));
+  if (driveId && driveRO){ el.textContent += ' · ' + LG('solo lectura', 'read-only'); el.title = LG('Este archivo de Drive está compartido contigo solo para ver: «Guardar» crea una copia en tu Drive', 'This Drive file is shared with you view-only: “Save” creates a copy in your Drive'); } else el.title = '';
+  if (window.SuiteCloud && SuiteCloud.connecting()){ el.textContent = LG('Conectando con la nube…', 'Connecting to the cloud…'); el.title = ''; }
+  else if (window.SuiteCloud && GAS && SuiteCloud.connError()){ el.title = LG('Nube no disponible, se guarda en Google Drive: ', 'Cloud not available, saving to Google Drive: ') + SuiteCloud.connError(); el.textContent += ' · ' + LG('sin nube', 'no cloud'); }
+  el.classList.toggle('dirty', dirty);
+  const r = $('#stReady'); r.textContent = dirty ? LG('Cambios sin guardar', 'Unsaved changes') : LG('Listo', 'Ready'); r.className = dirty ? 'warn' : 'ready';
+}
+let toastT;
+function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3200); }
+
+const numTd = (v, cls) => `<td class="num${cls ? ' ' + cls : ''}${v < 0 ? ' neg' : ''}">${v == null ? '' : fmt(v)}</td>`;
+const monHead = (first, extra) => `<thead><tr><th>${first}</th>${MON().map(m => `<th class="num">${m}-${String(Y()).slice(2)}</th>`).join('')}<th class="num tcol">Total</th>${extra || ''}</tr></thead>`;
+const noSup = () => `<div class="card empty"><p>${LG('Todavía no hay proveedores. Crea uno y mete sus facturas pendientes de pago (a mano, pegándolas de Excel o importando el Excel).', 'There are no suppliers yet. Create one and enter its unpaid invoices (by hand, pasting from Excel or importing the Excel file).')}</p>
+  <div class="row" style="justify-content:center;margin-top:14px"><button class="primary" data-a="addSup">+ ${LG('Crear el primer proveedor', 'Create the first supplier')}</button><button data-a="imp">${LG('Importar facturas de Excel…', 'Import invoices from Excel…')}</button><button data-a="sample">${LG('Cargar datos de ejemplo', 'Load sample data')}</button></div></div>`;
+const rateAlert = () => { const m = missRates(Y()); return m.length ? `<div class="alert"><b>${LG('Faltan tipos del BCE', 'ECB rates missing')}</b> ${LG(`de ${Y()} (${m.map(REF_SHORT).join(', ')}): los meses sin tipo cuentan como 0 %.`, `for ${Y()} (${m.map(REF_SHORT).join(', ')}): months without a rate count as 0 %.`)} <button class="ghost" data-a="ecb">${LG('Traer del BCE', 'Fetch from the ECB')}</button> <button class="ghost" data-tab="rates">${LG('Ver tipos', 'See rates')}</button></div>` : ''; };
+
+/* ---------- copiar un cuadro al portapapeles (HTML con formato para Excel + texto con tabuladores) ---------- */
+const IC_COPY = '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1"/><path d="M11 5V2H2v9h3"/></svg>';
+// rows: [{cells:[texto | número | null], b:negrita, fill, sub}] · la primera es la de títulos
+async function copyRows(rows){
+  const d = state.dec, plain = v => typeof v === 'number' ? String(v).replace('.', EN() ? '.' : ',') : String(v ?? '');   // el valor completo: Excel lo muestra con el formato que tenga la celda
+  const td = (v, r, i, head) => { const st = ['font-family:Calibri,Arial,sans-serif', 'font-size:10pt', 'border:.5pt solid #D9D9D9', head ? 'background:#1F4E79;color:#FFFFFF;font-weight:700' : r.fill ? `background:${r.fill}` : '', r.b && !head ? 'font-weight:700' : '', r.sub && i === 0 ? 'padding-left:14pt;color:#5B6676' : '', typeof v === 'number' || (head && i) ? 'text-align:right' : ''].filter(Boolean);
+    if (typeof v === 'number'){ st.push(`mso-number-format:"${(state.thou === false ? '0' : '#,##0') + (d ? '.' + '0'.repeat(d) : '')}"`); return `<td style='${st.join(';')}' x:num="${v}">${esc(fmt(v))}</td>`; }
+    st.push('mso-number-format:"\\@"');   // texto tal cual (que «ene-26» o un nº de pedido no se conviertan en fecha o número)
+    return `<${head ? 'th' : 'td'} style='${st.join(';')}'>${esc(v ?? '')}</${head ? 'th' : 'td'}>`; };
+  const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><body><table style="border-collapse:collapse">${rows.map((r, k) => `<tr>${r.cells.map((v, i) => td(v, r, i, k === 0)).join('')}</tr>`).join('')}</table></body></html>`;
+  const text = rows.map(r => r.cells.map(plain).join('\t')).join('\r\n'); let ok = false;
+  try{ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html], {type:'text/html'}), 'text/plain':new Blob([text], {type:'text/plain'})})]); ok = true; }
+  catch(e){ const dv = document.createElement('div'); dv.contentEditable = 'true'; dv.style.cssText = 'position:fixed;left:-9999px;top:0'; dv.innerHTML = html; document.body.appendChild(dv); const rg = document.createRange(); rg.selectNodeContents(dv); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); try{ ok = document.execCommand('copy'); }catch(e2){} sel.removeAllRanges(); dv.remove(); }
+  toast(ok ? LG('Cuadro copiado: pégalo en Excel con Ctrl/Cmd+V', 'Table copied: paste it into Excel with Ctrl/Cmd+V') : LG('El navegador no ha permitido copiar', 'The browser did not allow copying'));
+}
+function copySum(){
+  const y = Y(), S = state.sups.map(p => ({p, c:calcSup(p, y)})), months = Array(12).fill(0); S.forEach(({c}) => c.months.forEach((v, m) => months[m] += v));
+  const r2 = v => v, rows = [{cells:[LG('Proveedor', 'Supplier'), ...MON().map(m => `${m}-${String(y).slice(2)}`), 'Total', LG('Nº de pedido (PO)', 'Order no. (PO)')]}];
+  supGroups(S).forEach(g => { const multi = g.length > 1; let gm = Array(12).fill(0);
+    g.forEach(({p, c}) => { gm = addArr(gm, c.months); rows.push({cells:[gRowName(p, multi), ...c.months.map(r2), r2(c.total), syr(p, y).po || '']});
+      if (ui.sumCat) state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a && a.some(v => v)) rows.push({sub:true, cells:[cName(ct), ...a.map(r2), r2(sum(a)), '']}); }); });
+    if (multi) rows.push({b:true, cells:[gTotName(g), ...gm.map(r2), r2(sum(gm)), '']}); });
+  rows.push({b:true, fill:'#DDEBF7', cells:['Total', ...months.map(r2), r2(sum(months)), '']}, {cells:[LG('Acumulado', 'Cumulative'), ...cumOf(months).map(r2), r2(sum(months)), '']});
+  copyRows(rows);
+}
+
+/* ---------- resumen: todos los proveedores juntos, mes a mes ---------- */
+function viewSum(){
+  const y = Y();
+  if (!hasData()) return `<div class="crumb"><h1>${APP_NAME()}</h1><span>${LG('gasto financiero por facturas de proveedores pendientes de pago, con el tipo del Banco Central Europeo', 'financial expense on unpaid supplier invoices, at the European Central Bank rate')}</span></div>` + noSup();
+  const S = state.sups.map(p => ({p, c:calcSup(p, y)})), months = Array(12).fill(0); S.forEach(({c}) => c.months.forEach((v, m) => months[m] += v));
+  const tot = sum(months), cum = cumOf(months);
+  const now = new Date(), curM = now.getFullYear() === y ? now.getMonth() : now.getFullYear() > y ? 11 : -1;
+  const open = S.reduce((s, {c}) => s + c.rows.filter(r => r.c.total).length, 0);
+  let h = `<div class="crumb"><h1>${LG('Resumen', 'Summary')} ${y}</h1><span>${LG('gasto financiero devengado por proveedor y mes', 'financial expense accrued by supplier and month')}</span><span class="grow"></span>
+    <div class="row noprint"><button class="${ui.sumCat ? 'primary' : ''}" data-a="sumCat">${LG('Desglose por categoría', 'Breakdown by category')}</button></div></div>${rateAlert()}
+    <div class="kpis"><div class="kpi"><div class="l">${LG('Gasto financiero', 'Financial expense')} ${y}</div><div class="v">${fmt(tot)}</div><div class="s">${LG('todo el año', 'whole year')}</div></div>
+    ${curM >= 0 && curM < 11 ? `<div class="kpi"><div class="l">${LG('Acumulado a', 'Accrued to')} ${MONL()[curM]}</div><div class="v">${fmt(cum[curM])}</div><div class="s">${LG('hasta el cierre del mes', 'to month-end')}</div></div>` : ''}
+    
+    <div class="kpi"><div class="l">${LG('Proveedores', 'Suppliers')}</div><div class="v">${state.sups.length}</div><div class="s">${open} ${LG('facturas con intereses en', 'invoices with interest in')} ${y}</div></div></div>`;
+  const supRow = ({p, c}, multi) => { const po = syr(p, y).po;
+    let r = `<tr${multi ? ' class="gi"' : ''}><td><a href="#" data-sup="${p.id}" data-go="1">${esc(gRowName(p, multi))}</a>${c.miss ? ' <span class="badge manual" title="' + LG('faltan tipos', 'rates missing') + '">!</span>' : ''}</td>${c.months.map(v => numTd(v)).join('')}${numTd(c.total, 'tcol')}<td>${esc(po)}</td></tr>`;
+    if (ui.sumCat) state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a && a.some(v => v)) r += `<tr class="sub"><td>${esc(cName(ct))}</td>${a.map(v => numTd(v)).join('')}${numTd(sum(a), 'tcol')}<td></td></tr>`; });
+    return r; };
+  const supRows = supGroups(S).map(g => { const multi = g.length > 1, gm = g.reduce((a, {c}) => addArr(a, c.months), Array(12).fill(0));
+    return g.map(e => supRow(e, multi)).join('') + (multi ? `<tr class="gt"><td>${esc(gTotName(g))}</td>${gm.map(v => numTd(v)).join('')}${numTd(sum(gm), 'tcol')}<td></td></tr>` : ''); }).join('');
+  h += `<div class="card"><div class="ehead"><h2>${LG('Gasto financiero por proveedor', 'Financial expense by supplier')} · ${y}</h2><span class="sp"></span><button class="noprint" data-a="copySum" title="${LG('Copia el cuadro para pegarlo directamente en Excel', 'Copies the table to paste it straight into Excel')}">${IC_COPY}${LG('Copiar cuadro', 'Copy table')}</button></div><div class="tw"><table class="mon">${monHead(LG('Proveedor', 'Supplier'), `<th>${LG('Nº de pedido (PO)', 'Order no. (PO)')}</th>`)}<tbody>${supRows}
+    <tr class="tot"><td>Total</td>${months.map(v => numTd(v)).join('')}${numTd(tot, 'tcol')}<td></td></tr>
+    <tr class="acc"><td>${LG('Acumulado', 'Cumulative')}</td>${cum.map(v => numTd(v)).join('')}${numTd(tot, 'tcol')}<td></td></tr>
+    </tbody></table></div></div>`;
+  h += `<div class="grid2"><div class="card chart"><div class="ehead"><h2>${LG('Evolución mensual', 'Monthly trend')} · ${y}</h2><span class="sp"></span><span class="tag">${LG('barras: gasto del mes · línea: acumulado', 'bars: month expense · line: cumulative')}</span></div>${monthChart(months, cum)}</div>`;
+  // resumen por años
+  const yrs = state.years, Ty = yrs.map(yy => sum(state.sups.map(p => calcSup(p, yy).total)));
+  h += `<div class="card"><div class="ehead"><h2>${LG('Resumen por años', 'Summary by year')}</h2><span class="sp"></span><button class="ghost noprint" data-a="addYear">+ ${LG('Añadir', 'Add')} ${yrs[yrs.length - 1] + 1}</button></div><div class="tw"><table class="mon narrow"><thead><tr><th>${LG('Proveedor', 'Supplier')}</th>${yrs.map(yy => `<th class="num">${yy}</th>`).join('')}<th class="num tcol">Total</th></tr></thead><tbody>
+    ${supGroups(state.sups.map(p => ({p, t:yrs.map(yy => calcSup(p, yy).total)}))).map(g => { const multi = g.length > 1, gt = g.reduce((a, {t}) => addArr(a, t), yrs.map(() => 0));
+      return g.map(({p, t}) => `<tr${multi ? ' class="gi"' : ''}><td>${esc(gRowName(p, multi))}</td>${t.map(v => numTd(v)).join('')}${numTd(sum(t), 'tcol')}</tr>`).join('') + (multi ? `<tr class="gt"><td>${esc(gTotName(g))}</td>${gt.map(v => numTd(v)).join('')}${numTd(sum(gt), 'tcol')}</tr>` : ''); }).join('')}
+    <tr class="tot"><td>Total</td>${Ty.map(v => numTd(v)).join('')}${numTd(sum(Ty), 'tcol')}</tr></tbody></table></div></div></div>`;
+  return h;
+}
+// gráfico de columnas (gasto del mes) con línea del acumulado, en SVG
+function monthChart(months, cum){
+  const W = 640, H = 220, L = 62, R = 58, T = 12, B = 26, pw = W - L - R, ph = H - T - B, n = 12, bw = pw / n;
+  const mx = Math.max(1e-9, ...months.map(Math.abs)), mn = Math.min(0, ...months), cmx = Math.max(1e-9, ...cum.map(Math.abs));
+  const yB = v => T + ph * (1 - (v - mn) / (mx - mn || 1)), yC = v => T + ph * (1 - v / cmx);
+  const tk = [0, .25, .5, .75, 1].map(f => mn + (mx - mn) * f);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${LG('Gasto mensual y acumulado', 'Monthly and cumulative expense')}" style="font:11px Segoe UI,Arial,sans-serif">`;
+  tk.forEach(v => { s += `<line x1="${L}" x2="${W - R}" y1="${yB(v)}" y2="${yB(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${yB(v) + 4}" text-anchor="end" fill="var(--muted)">${fmtN(v, 0)}</text>`; });
+  [0, .5, 1].forEach(f => s += `<text x="${W - R + 6}" y="${yC(cmx * f) + 4}" fill="var(--warn)">${fmtN(cmx * f, 0)}</text>`);
+  months.forEach((v, i) => { const x = L + i * bw + bw * .18, y0 = yB(0), y1 = yB(v); s += `<rect x="${x}" y="${Math.min(y0, y1)}" width="${bw * .64}" height="${Math.max(0.5, Math.abs(y1 - y0))}" fill="var(--accent)" rx="2"><title>${MONL()[i]}: ${fmt(v)}</title></rect><text x="${L + i * bw + bw / 2}" y="${H - 10}" text-anchor="middle" fill="var(--muted)">${MON()[i]}</text>`; });
+  s += `<polyline fill="none" stroke="var(--warn)" stroke-width="2" points="${cum.map((v, i) => `${L + i * bw + bw / 2},${yC(v)}`).join(' ')}"/>` + cum.map((v, i) => `<circle cx="${L + i * bw + bw / 2}" cy="${yC(v)}" r="3" fill="var(--warn)"><title>${LG('Acumulado', 'Cumulative')} ${MONL()[i]}: ${fmt(v)}</title></circle>`).join('');
+  return s + '</svg>';
+}
+
+/* ---------- proveedor: condiciones, facturas y cálculo mensual ---------- */
+const SORT_KEYS = {cat:({it}) => state.cats.findIndex(c => c.id === it.cat), prod:({it}) => it.prod, ctr:({it}) => it.ctr, doc:({it}) => it.doc, concept:({it}) => it.concept, amt:({it}) => it.amt, price:({it}) => catOf(it.cat).ret ? it.price : null,
+  esc:({it}) => catOf(it.cat).ret ? it.esc : null, ret:({it}) => catOf(it.cat).ret ? it.ret : null, retv:({c}) => c.ret, net:({c}) => c.net, inv:({it}) => it.inv, due:({it}, p) => dueOf(p, it), paid:({it}, p) => paidOf(p, it), days:({c}) => c.days, total:({c}) => c.total};
+const inNum = (f, id, v, d, cls, x) => `<input class="cell num ${cls || ''}" data-f="${f}" data-i="${id}" data-k="${f}:${id}"${v == null ? '' : ` data-raw="${v}"`} value="${v == null ? '' : x ? fmtX(v, d) : fmtN(v, d)}">`;
+// facturas que se ven en la pestaña del proveedor: las que afectan al año, con los filtros y el orden elegidos (también para exportarlas)
+function supView(p, y, C){
+  const Y0 = dn(y + '-01-01'), YE = dn(y + '-12-31'), inYear = ({it, c}) => !it.inv || c.total || (dn(it.inv) <= YE && !(paidOf(p, it) && dn(paidOf(p, it)) < Y0));
+  const yrRows = C.rows.filter(r => freshIds.has(r.it.id) || inYear(r)), hidY = C.rows.length - yrRows.length;
+  const q = norm(ui.fq), rows = yrRows.filter(({it, c}) => freshIds.has(it.id) || ((!ui.fcat || it.cat === ui.fcat) && (!ui.fint || c.total) && (!q || norm([it.prod, it.ctr, it.doc, it.concept, it.note].join(' ')).includes(q))));
+  // orden: por fecha de factura salvo que se pulse otra columna (1.ª vez de menor a mayor, 2.ª al revés); los vacíos siempre al final
+  const so = ui.sort && SORT_KEYS[ui.sort.k] ? ui.sort : {k:'inv', d:1}, sv = SORT_KEYS[so.k], idx = new Map(C.rows.map((r, i) => [r, i]));
+  const empty = v => v == null || v === '' || (typeof v === 'number' && !isFinite(v));
+  rows.sort((A, B) => { const fa = freshIds.has(A.it.id), fb = freshIds.has(B.it.id); if (fa || fb) return fa && fb ? idx.get(A) - idx.get(B) : fa ? 1 : -1;   // las nuevas, al final hasta completarlas
+    const a = sv(A, p), b = sv(B, p); if (empty(a) !== empty(b)) return empty(a) ? 1 : -1;
+    const r = empty(a) ? 0 : typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), LOC(), {numeric:true, sensitivity:'base'});
+    return r * so.d || String(A.it.inv).localeCompare(String(B.it.inv)) || idx.get(A) - idx.get(B); });
+  return {rows, yrRows, hidY, so};
+}
+function viewSup(){
+  const p = curSup(), y = Y(); if (!p) return `<div class="crumb"><h1>${LG('Proveedores', 'Suppliers')}</h1></div>` + noSup();
+  const C = calcSup(p, y), sy = syr(p, y);
+  let h = `<div class="crumb"><input class="tabname" data-f="p.name" data-k="pname" value="${esc(p.name)}" placeholder="${LG('Nombre del proveedor', 'Supplier name')}" title="${LG('Nombre del proveedor', 'Supplier name')}"><input class="tabname tipo" data-f="p.tipo" data-k="ptipo" value="${esc(p.tipo)}" placeholder="${LG('Tipo (opcional)', 'Type (optional)')}" title="${LG('Tipo: los proveedores con el mismo nombre se suman por tipo en el resumen', 'Type: suppliers with the same name are added up by type in the summary')}"><span class="grow"></span>
+    <div class="row noprint"><button class="primary" data-a="addIt">+ ${LG('Factura', 'Invoice')}</button><button data-a="payReg" title="${LG('Pega una tabla de Excel con referencia, fecha y, si es parcial, importe: la fecha se pone en la factura que corresponda', 'Paste an Excel table with reference, date and, if partial, amount: the date goes into the matching invoice')}">${LG('Registrar pagos…', 'Record payments…')}</button><button data-a="imp" title="${LG('También puedes pegar celdas copiadas de Excel con Ctrl/Cmd+V', 'You can also paste cells copied from Excel with Ctrl/Cmd+V')}">${LG('Importar de Excel…', 'Import from Excel…')}</button>
+    <span class="vsep"></span><button class="ghost" data-a="supL" title="${LG('Mover a la izquierda', 'Move left')}">◀</button><button class="ghost" data-a="supR" title="${LG('Mover a la derecha', 'Move right')}">▶</button><button class="ghost danger" data-a="delSup">${LG('Eliminar proveedor', 'Delete supplier')}</button></div></div>${rateAlert()}`;
+  // condiciones
+  const rates = Array.from({length:12}, (_, m) => rateOf(p, y, m));
+  // botón para minimizar o desplegar a la vez Condiciones y Tipo aplicado (con un resumen cuando están minimizados)
+  const minB = `<button class="minb noprint" data-a="condMin" title="${ui.condMin ? LG('Desplegar condiciones y tipo aplicado', 'Expand conditions and applied rate') : LG('Minimizar condiciones y tipo aplicado', 'Collapse conditions and applied rate')}"><svg class="ic" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button>`;
+  const condSum = [p.ref === 'fixed' ? LG('Tipo fijo', 'Fixed rate') + (p.fixed != null ? ' ' + fmtX(p.fixed, 4) + ' %' : '') : REF_SHORT(p.ref) + (p.spread ? (p.spread > 0 ? ' + ' : ' − ') + fmtX(Math.abs(p.spread), 4) + ' %' : ''),
+    p.term != null ? fmtX(p.term, 0) + ' ' + LG('días', 'days') : '', sy.apa ? 'APA ' + fmtD(sy.apa) : ''].filter(Boolean).join(' · ');
+  h += `<div class="grid2 condgrid${ui.condMin ? ' min' : ''}"><div class="card"><h2>${LG('Condiciones', 'Conditions')}<span class="minsum">${esc(condSum)}</span><span class="sp"></span>${minB}</h2><div class="fgrid">
+    <label>${LG('Tipo de referencia', 'Reference rate')}</label><select class="cell" data-f="p.ref" data-k="pref">${REFS.map(k => `<option value="${k}"${p.ref === k ? ' selected' : ''}>${REF_NAME(k)}</option>`).join('')}</select>
+    ${p.ref === 'fixed' ? `<label>${LG('Tipo fijo (%)', 'Fixed rate (%)')}</label><input class="cell num w120" data-f="p.fixed" data-k="pfixed" value="${p.fixed == null ? '' : fmtX(p.fixed, 4)}">` : ''}
+    <label>${LG('Diferencial (%)', 'Spread (%)')}</label><input class="cell num w120" data-f="p.spread" data-k="pspread" value="${fmtX(p.spread, 4)}"><div class="hint">${LG('Se suma al tipo de referencia; en negativo resta. Ejemplo: tipo BCE − 0,05 % → −0,05', 'Added to the reference rate; negative subtracts. Example: ECB rate − 0.05 % → −0.05')}</div>
+    <label>${LG('Plazo de pago (días)', 'Payment term (days)')}</label><input class="cell num w120" data-f="p.term" data-k="pterm" value="${fmtX(p.term, 0)}"><div class="hint">${LG('Los intereses corren desde el día siguiente al vencimiento (fecha de factura + plazo)', 'Interest runs from the day after the due date (invoice date + term)')}</div>
+    <label>${LG('Pago APA', 'APA payment')} ${y}</label><input type="date" class="cell w160" data-f="py.apa" data-k="papa" value="${sy.apa}"><div class="hint">${LG(`Las facturas con fecha de pago «APA ${y}» se dan por pagadas en esta fecha; las que no tienen fecha de pago siguen devengando hasta que se paguen`, `Invoices with payment date “APA ${y}” are taken as paid on this date; invoices with no payment date keep accruing until paid`)}</div>
+    <label>${LG('Pago APA', 'APA payment')} ${y + 1}</label><input type="date" class="cell w160" data-f="py1.apa" data-k="papa1" value="${syr(p, y + 1).apa}"><div class="hint">${LG(`Las facturas con fecha de pago «APA ${y + 1}» se dan por pagadas en esta fecha`, `Invoices with payment date “APA ${y + 1}” are taken as paid on this date`)}</div>
+    <label>${LG('Nº de pedido (PO)', 'Order no. (PO)')} ${y}</label><input class="cell w160" data-f="py.po" data-k="ppo" value="${esc(sy.po)}"><div class="hint">${LG('Número del pedido en el sistema con el que se registra el gasto de este año', 'Number of the order in the system under which this year’s expense is booked')}</div>
+    <label>${LG('Notas', 'Notes')}</label><input class="cell" data-f="p.notes" data-k="pnotes" value="${esc(p.notes)}">
+    </div></div>
+    <div class="card"><h2>${LG('Tipo aplicado', 'Applied rate')} · ${y}<span class="minsum">${LG('Gasto del año', 'Year expense')}: <b>${fmt(C.total)}</b></span><span class="sp"></span>${minB}</h2><p class="sub">${p.ref === 'fixed' ? LG('Tipo fijo', 'Fixed rate') : REF_SHORT(p.ref)} ${p.spread ? (p.spread > 0 ? '+ ' : '− ') + fmtX(Math.abs(p.spread), 4) + ' %' : ''} · ${LG('base', 'basis')} ${LG('real', 'actual')}/${state.cfg.base}</p>
+    <div class="tw"><table class="narrow"><thead><tr><th>${LG('Mes', 'Month')}</th><th class="num">${LG('Referencia', 'Reference')}</th><th class="num">${LG('Aplicado', 'Applied')}</th><th class="num">${LG('Gasto del mes', 'Month expense')}</th></tr></thead><tbody>
+    ${rates.map((r, m) => `<tr><td>${MONL()[m]}</td><td class="num">${fmtP(refRate(p, y, m))}</td><td class="num"><b>${fmtP(r)}</b></td>${numTd(C.months[m])}</tr>`).join('')}
+    <tr class="tot"><td>Total</td><td></td><td></td>${numTd(C.total)}</tr></tbody></table></div></div></div>`;
+  // facturas
+  // solo las facturas que afectan al año: emitidas hasta el 31/12 y no pagadas antes del 1/1 (o con gasto en el año); las recién añadidas siempre
+  const {rows, yrRows, hidY, so} = supView(p, y, C);
+  const th = (k, t, cls) => `<th class="sort${cls ? ' ' + cls : ''}" data-a="sort" data-c="${k}" title="${LG('Ordenar por esta columna', 'Sort by this column')}">${t}${so.k === k ? ` <span class="pill">${so.d > 0 ? '▲' : '▼'}</span>` : ''}</th>`;
+  const catSel = it => `<select class="cell w92" data-f="it.cat" data-i="${it.id}" data-k="it.cat:${it.id}">${it.cat === '' ? `<option value="" selected></option>` : ''}${state.cats.map(c => `<option value="${c.id}"${c.id === it.cat ? ' selected' : ''}>${esc(cName(c))}</option>`).join('')}</select>`;
+  const txt = (f, it, w) => `<input class="cell ${w}" data-f="it.${f}" data-i="${it.id}" data-k="it.${f}:${it.id}" value="${esc(it[f])}">`;
+  const tr = ({it, c}, i) => { const ct = catOf(it.cat), dash = '<td class="calc num">—</td>', ttl = c.a != null && c.days > 0 ? LG(`Intereses del ${fmtD(isoOf(c.a + 1))} al ${fmtD(isoOf(c.e))}`, `Interest from ${fmtD(isoOf(c.a + 1))} to ${fmtD(isoOf(c.e))}`) : LG('Sin intereses en el año', 'No interest in the year');
+    return `<tr class="${paidOf(p, it) && dn(paidOf(p, it)) < dn(y + '-01-01') ? 'paid' : ''}${c.total ? '' : ' zero'}"><td class="muted num">${i + 1}</td><td>${catSel(it)}</td><td>${txt('prod', it, 'w64')}</td><td>${txt('ctr', it, 'w72')}</td><td>${txt('doc', it, 'w70')}</td><td>${txt('concept', it, 'wcon')}</td>
+      <td>${inNum('it.amt', it.id, it.amt, 2, 'w88')}</td>
+      ${ct.ret ? `<td>${inNum('it.price', it.id, it.price, 2, 'w88')}</td><td>${inNum('it.esc', it.id, it.esc, 4, 'w56')}</td><td>${inNum('it.ret', it.id, it.ret, 4, 'w52', 1)}</td>` : dash + dash + dash}
+      ${ct.ret ? numTd(c.ret, 'calc') : dash}${it.pays.length ? `<td class="num"><button class="linkb" data-a="itPays" data-i="${it.id}" title="${esc(LG(`Neto ${fmt(c.net)} · pagos parciales: ${it.pays.map(x => fmtD(x.d) + ' ' + fmt(x.a)).join(', ')} · queda ${fmt(restOf(it))} del importe SAP. Pulsa para verlos o cambiarlos.`, `Net ${fmt(c.net)} · partial payments: ${it.pays.map(x => fmtD(x.d) + ' ' + fmt(x.a)).join(', ')} · ${fmt(restOf(it))} of the SAP amount left. Click to see or change them.`))}">${fmt(c.net - Math.sign(c.net) * Math.min(Math.abs(paidPart(it)), Math.abs(c.net)))}</button></td>` : numTd(c.net, 'calc')}
+      <td><input type="date" class="cell d" data-f="it.inv" data-i="${it.id}" data-k="it.inv:${it.id}" value="${it.inv}"></td><td class="calc">${fmtD(dueOf(p, it))}</td>
+      <td><div class="paycell"><select class="cell pm" data-f="it.pm" data-i="${it.id}" data-k="it.pm:${it.id}" title="${LG('Fecha libre o la del pago APA', 'Free date or the APA payment date')}"><option value="">${LG('Fecha', 'Date')}</option>${[...new Set([y, y + 1, it.pm].filter(Boolean))].sort().map(yy => `<option value="${yy}"${it.pm === yy ? ' selected' : ''}>APA ${yy}</option>`).join('')}</select>${it.pm
+        ? (syr(p, it.pm).apa ? `<span class="apad" title="${LG(`Fecha del pago APA ${it.pm} (se cambia en Condiciones)`, `APA ${it.pm} payment date (change it in Conditions)`)}">${fmtD(syr(p, it.pm).apa)}</span>` : `<span class="apad warn" title="${LG(`Pon la fecha del pago APA ${it.pm} en Condiciones`, `Set the APA ${it.pm} payment date in Conditions`)}">${LG('sin fecha', 'no date')}</span>`)
+        : `<input type="date" class="cell d" data-f="it.paid" data-i="${it.id}" data-k="it.paid:${it.id}" value="${it.paid}" title="${LG('Vacío = sigue pendiente', 'Empty = still unpaid')}">`}</div></td>
+      <td class="num calc" title="${ttl}">${c.days || ''}</td>${numTd(c.total, 'res')}<td class="del"><button class="ghost danger" data-a="delIt" data-i="${it.id}" title="${LG('Eliminar la factura', 'Delete the invoice')}">✕</button></td></tr>`; };
+  const fsum = k => sum(rows.map(r => k === 'amt' ? r.it.amt || 0 : r.c[k]));
+  h += `<div class="card"><div class="ehead"><h2>${LG('Facturas pendientes', 'Unpaid invoices')}</h2><button class="ghost noprint" data-a="xlsxTab" title="${LG('Exportar a Excel las facturas que se ven (con los filtros y el orden actuales)', 'Export the invoices in view to Excel (with the current filters and order)')}"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 11v3h12v-3"/></svg>Excel</button><span class="tag" title="${hidY ? LG(`${hidY} facturas no afectan a ${y} (pagadas antes o emitidas después) y no se muestran`, `${hidY} invoices do not affect ${y} (paid before or issued after) and are hidden`) : ''}">${rows.length} / ${yrRows.length}</span>${hidY ? `<span class="muted" style="font-size:12px">${LG(`+${hidY} de otros años`, `+${hidY} from other years`)}</span>` : ''}<span class="sp"></span>
+    <select class="cell w180 noprint" data-f="fcat" title="${LG('Filtrar por categoría', 'Filter by category')}"><option value="">${LG('Todas las categorías', 'All categories')}</option>${state.cats.map(c => `<option value="${c.id}"${ui.fcat === c.id ? ' selected' : ''}>${esc(cName(c))}</option>`).join('')}</select>
+    <label class="row noprint" style="gap:5px"><input type="checkbox" data-f="fint"${ui.fint ? ' checked' : ''}>${LG('Solo con intereses en', 'Only with interest in')} ${y}</label>
+    <input class="cell w180 noprint" data-f="fq" data-k="fq" value="${esc(ui.fq)}" placeholder="${LG('Buscar nº, contrato, factura, concepto…', 'Search no., contract, invoice, description…')}">
+</div>
+    <div class="tw tall"><table class="inv"><thead><tr><th class="num">#</th>${th('cat', LG('Categoría', 'Category'))}${th('prod', LG('Nº producto', 'Product no.'))}${th('ctr', LG('Nº contractual', 'Contract no.'))}${th('doc', LG('Nº factura', 'Invoice no.'))}${th('concept', LG('Concepto', 'Description'))}
+      ${th('amt', LG('Importe SAP', 'SAP amount'), 'num in')}${th('price', LG('Precio contractual ec98', 'Contractual price ec98'), 'num in')}${th('esc', LG('Tasa de escalación', 'Escalation rate'), 'num in')}${th('ret', '% ' + LG('retención', 'retention'), 'num in')}${th('retv', LG('Retención contractual', 'Contractual retention'), 'num')}${th('net', LG('Importe neto', 'Net amount'), 'num')}
+      ${th('inv', LG('Fecha factura', 'Invoice date'))}${th('due', LG('Vencimiento', 'Due date'))}${th('paid', LG('Fecha de pago', 'Payment date'))}${th('days', LG('Días', 'Days') + ' ' + y, 'num')}${th('total', LG('Gasto financiero', 'Financial expense') + ' ' + y, 'num')}<th class="del"></th></tr></thead>
+    <tbody>${rows.map(tr).join('') || `<tr><td colspan="18" class="muted" style="padding:14px">${yrRows.length ? LG('Ninguna factura cumple el filtro.', 'No invoice matches the filter.') : LG('Sin facturas: añade una, pega celdas de Excel (Ctrl/Cmd+V) o importa un Excel.', 'No invoices: add one, paste Excel cells (Ctrl/Cmd+V) or import an Excel file.')}</td></tr>`}
+    <tr class="addrow"><td></td><td colspan="17"><button class="ghost" data-a="addIt">+ ${LG('Añadir factura', 'Add invoice')}</button></td></tr></tbody>
+    <tfoot><tr><td></td><td colspan="5">Total</td>${numTd(fsum('amt'))}<td></td><td></td><td></td>${numTd(fsum('ret'))}${numTd(fsum('net'))}<td></td><td></td><td></td><td></td>${numTd(fsum('total'))}<td class="del"></td></tr></tfoot></table></div></div>`;
+  // cálculo mensual por categoría
+  const cum = cumOf(C.months), po = sy.po;
+  h += `<div class="card"><div class="ehead"><h2>${LG('Cálculo mensual', 'Monthly calculation')} · ${y}</h2><span class="sp"></span>${po ? `<span class="tag">${LG('Pedido', 'Order')} (PO) <b>${esc(po)}</b></span>` : ''}</div>
+    <div class="tw"><table class="mon">${monHead(LG('Categoría', 'Category'))}<tbody>
+    ${state.cats.filter(ct => C.byCat[ct.id]).map(ct => { const a = C.byCat[ct.id]; return `<tr><td>${esc(cName(ct))}</td>${a.map(v => numTd(v)).join('')}${numTd(sum(a), 'tcol')}</tr>`; }).join('')}
+    <tr class="tot"><td>Total</td>${C.months.map(v => numTd(v)).join('')}${numTd(C.total, 'tcol')}</tr>
+    <tr class="acc"><td>${LG('Acumulado', 'Cumulative')}</td>${cum.map(v => numTd(v)).join('')}${numTd(C.total, 'tcol')}</tr></tbody></table></div>
+    <details${ui.det ? ' open' : ''} data-det="1"><summary>${LG('Detalle por factura', 'Detail by invoice')}</summary><div class="tw" style="max-height:420px"><table class="mon">${monHead(LG('Factura', 'Invoice'))}<tbody>
+    ${C.rows.filter(r => r.c.total).map(({it, c}) => `<tr><td>${esc([cName(catOf(it.cat)), it.prod, it.ctr, it.doc, it.concept].filter(x => x && x !== '-').join(' · '))} <span class="muted">${fmtD(it.inv)}</span></td>${c.months.map(v => numTd(v)).join('')}${numTd(c.total, 'tcol')}</tr>`).join('')}</tbody></table></div></details></div>`;
+  return h;
+}
+
+/* ---------- tipos del BCE por año y mes ---------- */
+function viewRates(){
+  const y = Y(), R = state.rates[y];
+  let h = `<div class="crumb"><h1>${LG('Tipos del BCE', 'ECB rates')} · ${y}</h1><span>${LG('tipos oficiales en % anual; se pueden escribir o pegar', 'official rates in % per year; you can type or paste them')}</span><span class="grow"></span>
+    <div class="row noprint"><label class="row" style="gap:6px">${LG('Tipo de cada mes', 'Rate of each month')} <select class="cell w220" data-f="cfg.pick">${[['first', LG('vigente el día 1', 'in force on the 1st')], ['last', LG('vigente el último día', 'in force on the last day')], ['avg', LG('media diaria del mes', 'daily average of the month')]].map(([k, n]) => `<option value="${k}"${state.cfg.pick === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <button class="primary" data-a="ecb">${LG('Traer del BCE', 'Fetch from the ECB')}</button></div></div>`;
+  h += `<div class="card"><div class="ehead"><h2>${LG('Tipos de referencia', 'Reference rates')}</h2><span class="sp"></span><span class="tag">${R.at ? LG(`Actualizados del BCE el ${fmtD(R.at)}`, `Updated from the ECB on ${fmtD(R.at)}`) : LG('Sin actualizar del BCE', 'Not updated from the ECB')}</span></div>
+    <div class="tw"><table class="narrow"><thead><tr><th>${LG('Mes', 'Month')}</th>${ECB_REFS.map(k => `<th class="num in" title="${esc(REF_NAME(k))}">${REF_SHORT(k)} %</th>`).join('')}${state.sups.map(p => `<th class="num" title="${esc(sName(p))}">${esc(sName(p).slice(0, 18))}</th>`).join('')}</tr></thead><tbody>
+    ${MONL().map((mn, m) => `<tr><td>${mn}</td>${ECB_REFS.map(k => `<td><input class="cell num w90" data-f="rate" data-r="${k}" data-m="${m}" data-k="rate${k}${m}" value="${R[k][m] == null ? '' : fmtX(R[k][m], 4)}"></td>`).join('')}${state.sups.map(p => `<td class="num">${fmtP(rateOf(p, y, m))}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div></div>
+    <div class="card"><h2>${LG('De dónde salen', 'Where they come from')}</h2><p class="sub">${LG('«Traer del BCE» descarga del portal de datos del Banco Central Europeo (data.ecb.europa.eu) las fechas en que cambió cada tipo oficial y calcula el de cada mes según la opción elegida. Los meses que aún no han llegado se rellenan con el tipo vigente hoy (si el BCE lo cambia, vuelve a traerlos). Las columnas de la derecha son el tipo que se aplica a cada proveedor (referencia + diferencial).', '“Fetch from the ECB” downloads from the European Central Bank data portal (data.ecb.europa.eu) the dates on which each official rate changed and works out the rate of each month with the chosen option. Months still to come are filled with today’s rate (fetch again if the ECB changes it). The columns on the right are the rate applied to each supplier (reference + spread).')}</p>
+    <ul class="steps"><li><b>MRO</b> · ${REF_NAME('mro')}</li><li><b>DFR</b> · ${REF_NAME('dfr')}</li><li><b>MLF</b> · ${REF_NAME('mlf')}</li></ul></div>`;
+  return h;
+}
+
+/* ---------- configuración: categorías, años y forma de cálculo ---------- */
+function viewCfg(){
+  const cfg = state.cfg, n = id => state.sups.reduce((s, p) => s + p.items.filter(it => it.cat === id).length, 0);
+  const seg = (k, opts) => `<span class="seg">${opts.map(([v, t]) => `<button data-a="cfg" data-c="${k}" data-v="${v}" class="${String(cfg[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</span>`;
+  let h = `<div class="crumb"><h1>${LG('Configuración', 'Settings')}</h1></div><div class="grid2">
+    <div class="card"><h2>${LG('Categorías de producto', 'Product categories')}</h2><p class="sub">${LG('En las categorías con retención (producto principal) una parte del saldo puede quedar sin pagar sin intereses: precio contractual ec98 × tasa de escalación × % de retención.', 'In categories with retention (main product) part of the balance can stay unpaid without interest: contractual price ec98 × escalation rate × retention %.')}</p>
+    <div class="tw"><table><thead><tr><th>${LG('Categoría', 'Category')}</th><th>${LG('Retención contractual', 'Contractual retention')}</th><th class="num">${LG('Facturas', 'Invoices')}</th><th></th></tr></thead><tbody>
+    ${state.cats.map(c => `<tr><td><input class="cell" data-f="cat.name" data-i="${c.id}" data-k="cat:${c.id}" value="${esc(c.name)}"></td><td><label class="row" style="gap:6px"><input type="checkbox" data-f="cat.ret" data-i="${c.id}"${c.ret ? ' checked' : ''}>${LG('aplica', 'applies')}</label></td><td class="num">${n(c.id)}</td><td class="num"><button class="ghost danger" data-a="delCat" data-i="${c.id}" ${n(c.id) || state.cats.length < 2 ? 'disabled' : ''} title="${LG('Solo se pueden eliminar categorías sin facturas', 'Only categories without invoices can be deleted')}">✕</button></td></tr>`).join('')}
+    <tr class="addrow"><td colspan="4"><button class="ghost" data-a="addCat">+ ${LG('Categoría', 'Category')}</button></td></tr></tbody></table></div></div>
+    <div class="card"><h2>${LG('Cálculo', 'Calculation')}</h2><div class="fgrid">
+      <label>${LG('Base de días', 'Day basis')}</label><div>${seg('base', [[360, LG('Real/360', 'Actual/360')], [365, LG('Real/365', 'Actual/365')]])}</div>
+      <label>${LG('Primer día de intereses', 'First interest day')}</label><div>${seg('conv', [['excel', LG('Como el Excel', 'As in the Excel')], ['std', LG('Día siguiente al vencimiento', 'Day after due date')]])}</div>
+      <div class="hint">${LG('«Como el Excel»: días = cierre − (factura + plazo + 1), sin contar antes del 1 de enero + 1 (el 1 de enero no cuenta). «Día siguiente al vencimiento»: días = cierre − (factura + plazo), desde el 1 de enero.', '“As in the Excel”: days = close − (invoice + term + 1), not before 1 January + 1 (1 January does not count). “Day after due date”: days = close − (invoice + term), from 1 January.')}</div>
+      <label>${LG('Tipo de interés', 'Interest rate')}</label><div>${seg('method', [['month', LG('El de cada mes', 'Each month’s rate')], ['avg', LG('Media del periodo (como el Excel)', 'Period average (as in the Excel)')]])}</div>
+      <div class="hint">${LG('«El de cada mes»: cada mes se calcula con su tipo. «Media del periodo»: el acumulado del año a cada cierre usa la media de los tipos de los meses con retraso y el mes es la diferencia con el cierre anterior. Con tipos iguales todo el año dan lo mismo.', '“Each month’s rate”: each month uses its own rate. “Period average”: the year-to-date at each close uses the average of the rates of the overdue months and the month is the difference with the previous close. With the same rate all year both give the same result.')}</div>
+      <label>${LG('Tipo negativo', 'Negative rate')}</label><label class="row" style="gap:6px"><input type="checkbox" data-f="cfg.floor"${cfg.floor ? ' checked' : ''}>${LG('nunca por debajo de 0 %', 'never below 0 %')}</label>
+    </div></div></div>
+    <div class="grid2"><div class="card"><h2>${LG('Años', 'Years')}</h2><p class="sub">${LG('El cálculo se hace por año natural. Las facturas son las mismas para todos los años: las que siguen pendientes generan intereses también el año siguiente.', 'The calculation is per calendar year. Invoices are shared by all years: those still unpaid also accrue interest the following year.')}</p>
+      <div class="tw"><table class="narrow"><thead><tr><th>${LG('Año', 'Year')}</th><th class="num">${LG('Gasto financiero', 'Financial expense')}</th><th></th></tr></thead><tbody>
+      ${state.years.map(yy => `<tr><td>${yy}</td>${numTd(sum(state.sups.map(p => calcSup(p, yy).total)))}<td class="num"><button class="ghost danger" data-a="delYear" data-y="${yy}" ${state.years.length < 2 ? 'disabled' : ''}>✕</button></td></tr>`).join('')}
+      <tr class="addrow"><td colspan="3"><button class="ghost" data-a="addYear">+ ${LG('Añadir', 'Add')} ${state.years[state.years.length - 1] + 1}</button> <button class="ghost" data-a="addYearPrev">+ ${LG('Añadir', 'Add')} ${state.years[0] - 1}</button></td></tr></tbody></table></div></div>
+    ${guideCard()}</div>`;
+  return h;
+}
+function guideCard(){
+  const b = state.cfg.base;
+  return `<div class="card" id="guide"><h2>${LG('Cómo se calcula', 'How it is calculated')}</h2>
+    <div class="formula">${LG(`Retención      = precio contractual ec98 × tasa de escalación × % retención   (solo categorías con retención)
+Importe neto   = importe SAP − retención
+Vencimiento    = fecha de factura + plazo de pago
+Fin            = fecha de pago (libre o «APA año») · si no hay, 31/12
+Gasto del mes  = importe neto × días con retraso en el mes × (tipo BCE + diferencial) / ${b}`, `Retention      = contractual price ec98 × escalation rate × retention %   (only categories with retention)
+Net amount     = SAP amount − retention
+Due date       = invoice date + payment term
+End            = payment date (free or “APA year”) · if none, 31/12
+Month expense  = net amount × overdue days in the month × (ECB rate + spread) / ${b}`)}</div>
+    <ol class="steps"><li>${LG('Crea un proveedor por cada entidad (o por cada tipo de contrato) y pon sus condiciones: tipo de referencia, diferencial y plazo.', 'Create one supplier per entity (or per contract type) and set its conditions: reference rate, spread and term.')}</li>
+    <li>${LG('Mete las facturas pendientes: a mano, pegándolas de Excel o con «Importar de Excel…» (lee también un Excel con varios bloques, uno por entidad). Para el cierre de cada mes, importa la nueva lista con «Conciliar a fecha de cierre»: las que ya no aparecen se dan por pagadas ese día.', 'Enter the unpaid invoices: by hand, pasting from Excel or with “Import from Excel…” (it also reads an Excel with several blocks, one per entity). For each month-end, import the new list with “Reconcile at closing date”: those no longer listed are taken as paid that day.')}</li>
+    <li>${LG('Trae los tipos del BCE del año en «Tipos BCE».', 'Fetch the year’s ECB rates in “ECB rates”.')}</li>
+    <li>${LG('El «Resumen» junta todos los proveedores mes a mes; con «+ Año» añades el año siguiente y las facturas pendientes siguen devengando.', 'The “Summary” puts all suppliers together month by month; “+ Year” adds the following year and unpaid invoices keep accruing.')}</li></ol></div>`;
+}
+
+/* ---------- diálogo de importación: Excel / CSV o celdas pegadas ---------- */
+const FIELDS = ['cat', 'prod', 'ctr', 'doc', 'concept', 'amt', 'price', 'esc', 'ret', 'inv', 'paid', 'note'];
+const FNAME = f => ({cat:LG('Categoría', 'Category'), prod:LG('Nº producto', 'Product no.'), ctr:LG('Nº contractual', 'Contract no.'), doc:LG('Nº factura', 'Invoice no.'), concept:LG('Concepto', 'Description'), amt:LG('Importe SAP', 'SAP amount'), price:LG('Precio contractual ec98', 'Contractual price ec98'), esc:LG('Tasa de escalación', 'Escalation rate'), ret:LG('% retención', 'Retention %'), inv:LG('Fecha factura', 'Invoice date'), paid:LG('Fecha de pago', 'Payment date'), note:LG('Nota', 'Note')})[f];
+const SYN = {ret:['% of retention', '% retencion', '% de retencion', 'retention %', '% retention', 'porcentaje de retencion', '% ret'], paid:['payment date', 'fecha de pago', 'fecha pago', 'fecha cobro', 'paid date'],
+  inv:['invoice date', 'fecha de factura', 'fecha factura', 'fecha emision', 'fecha'], price:['contractual price', 'precio contractual', 'ec98', 'precio'], esc:['escalation rate', 'tasa de escalacion', 'escalation', 'escalacion'],
+  amt:['sap amount', 'importe sap', 'saldo', 'importe', 'amount', 'pendiente'], prod:['numero producto', 'numero de producto', 'n producto', 'nº producto', 'no producto', 'product number', 'product no', 'producto'],
+  ctr:['numero contractual', 'n contractual', 'nº contractual', 'contractual number', 'contrato', 'contract'], doc:['documento', 'document', 'n factura', 'nº factura', 'numero factura', 'invoice number', 'invoice no', 'referencia', 'reference'],
+  concept:['concepto', 'concept', 'descripcion', 'description', 'texto', 'detalle'], cat:['categoria', 'category', 'tipo', 'type', 'clase'], note:['nota', 'notas', 'note', 'notes', 'comentario', 'observaciones']};
+const ORDER = ['ret', 'paid', 'inv', 'price', 'esc', 'amt', 'prod', 'ctr', 'doc', 'concept', 'cat', 'note'];
+function guessMap(hdr){
+  const used = new Set(), map = {};
+  ORDER.forEach(f => { for (const syn of SYN[f]){ const ci = hdr.findIndex((h, i) => h != null && typeof h === 'string' && !used.has(i) && (norm(h) === syn || (syn.length > 4 && norm(h).includes(syn)))); if (ci >= 0){ map[f] = ci; used.add(ci); break; } } });
+  return map;
+}
+const isHdr = r => { const m = guessMap(r || []); return m.amt != null && Object.keys(m).length >= 3 ? m : null; };
+const isData = (r, map) => r && (typeof r[map.amt] === 'number' || parseNum(r[map.amt]) != null);
+// bloques de facturas de una hoja: cada fila de títulos reconocible abre uno (su nombre es el texto de las filas de encima, p. ej. «Entity 2»)
+function findBlocks(rows){
+  const out = []; let i = 0;
+  while (i < rows.length){ const map = isHdr(rows[i]); if (!map){ i++; continue; }
+    let title = ''; for (let k = i - 1; k >= Math.max(0, i - 3) && !title; k--){ const t = (rows[k] || []).find(v => typeof v === 'string' && v.trim()); if (t && !isHdr(rows[k])) title = t.trim(); }
+    if (map.cat == null){ const first = Math.min(...Object.values(map)); if (first > 0) map.cat = first - 1; }   // sin título de categoría: la columna de la izquierda (como «Producto principal» en el Excel)
+    const data = []; let miss = 0, j = i + 1;
+    for (; j < rows.length; j++){ if (isHdr(rows[j])) break; if (isData(rows[j], map)){ data.push(rows[j]); miss = 0; } else if (++miss >= 2) break; }
+    out.push({title, hdr:rows[i].map(v => v == null ? '' : String(v)), map, rows:data, at:i}); i = j; }
+  return out;
+}
+// celdas sin fila de títulos: por posición, en el orden de la tabla de facturas
+const POS_ORDER = ['cat', 'prod', 'ctr', 'doc', 'concept', 'amt', 'price', 'esc', 'ret', 'inv', 'paid', 'note'];
+function headerless(rows){ const nc = Math.max(1, ...rows.map(r => (r || []).length)); return [{title:'', hdr:Array.from({length:nc}, (_, i) => LG('Columna ', 'Column ') + xcol(i)), map:Object.fromEntries(POS_ORDER.slice(0, nc).map((f, i) => [f, i])), rows:rows.filter(r => r && r.some(v => v != null)), at:-1}]; }
+function openImport(sheets, pasted){
+  const md = {k:'imp', wide:true, sheets, si:0, mode:'add', cut:today(), pasted:!!pasted};
+  // la última hoja con facturas reconocibles (en un Excel con una hoja por mes, la del último cierre)
+  sheets.forEach((s, i) => { if (findBlocks(s.rows).some(b => b.rows.length)) md.si = i; });
+  MD = md; prepSheet(); render();
+}
+function prepSheet(){
+  const sh = MD.sheets[MD.si], rows = sh.rows.map(r => r || []); let bl = findBlocks(rows); MD.noHdr = !bl.length; if (!bl.length) bl = headerless(rows);
+  MD.blocks = bl; MD.map = Object.assign({}, bl[0].map);
+  MD.dest = bl.map(b => { const m = b.title && state.sups.find(p => norm(p.name) === norm(b.title)); return m ? m.id : b.title || bl.length > 1 ? 'new' : (ui.tab === 'sup' && curSup() ? curSup().id : state.sups[0] ? state.sups[0].id : 'new'); });
+}
+// paso 1: elegir archivo (o arrastrarlo) o pegar celdas copiadas de Excel
+function startImport(){ MD = {k:'imp', sheets:null}; render(); setTimeout(() => { const t = $('#pasteArea'); if (t) t.focus(); }, 30); }
+const pasteRows = txt => parseCSV(txt, true).map(r => r.map(v => { const n = v != null && /^-?[\d.,]+$/.test(v) ? parseNum(v) : null; return n != null ? n : v; }));
+function usePasted(txt){ if (!String(txt || '').trim()) return toast(LG('No hay nada pegado', 'Nothing has been pasted')); openImport([{name:LG('Celdas pegadas', 'Pasted cells'), rows:pasteRows(txt)}], true); }
+function mImpStart(){
+  return `<div class="mhead"><h2>${LG('Importar facturas', 'Import invoices')}</h2><span class="sp"></span><button data-a="close">${LG('Cancelar', 'Cancel')}</button></div>
+    <div class="drop" id="drop"><p>${LG('Arrastra aquí un archivo Excel (.xlsx) o CSV, o', 'Drag an Excel (.xlsx) or CSV file here, or')}</p><button class="primary" data-a="impPick">${LG('Elegir archivo…', 'Choose file…')}</button>
+    <p style="margin-top:14px">${LG('o pega aquí celdas copiadas de Excel:', 'or paste cells copied from Excel here:')}</p><textarea class="cell" rows="6" id="pasteArea" placeholder="${LG('Copia el rango en Excel (con o sin la fila de títulos) y pégalo aquí', 'Copy the range in Excel (with or without the heading row) and paste it here')}"></textarea>
+    <div class="row" style="justify-content:center;margin-top:8px"><button data-a="impPaste">${LG('Usar lo pegado', 'Use the pasted cells')}</button></div></div>
+    <p class="tag">${LG('Columnas que se reconocen por su título: categoría, nº producto, nº contractual, documento, importe SAP, precio contractual ec98, tasa de escalación, % retención, fecha de factura y fecha de pago (en español o en inglés, como en el Excel). Sin fila de títulos se toman en ese orden y luego puedes cambiar cada columna. Un Excel con varios bloques (uno por entidad) crea un proveedor por bloque.', 'Columns recognised by their heading: category, product no., contract no., document, SAP amount, contractual price ec98, escalation rate, retention %, invoice date and payment date (Spanish or English, as in the Excel). Without a heading row they are taken in that order and you can then change each column. An Excel with several blocks (one per entity) creates one supplier per block.')}</p>`;
+}
+function mImp(){
+  if (!MD.sheets) return mImpStart();
+  const B = MD.blocks, hdr = B[0].hdr, n = B.reduce((s, b, i) => s + (MD.dest[i] ? b.rows.length : 0), 0);
+  const destSel = i => `<select class="cell w220" data-f="imp.dest" data-b="${i}"><option value="new"${MD.dest[i] === 'new' ? ' selected' : ''}>${LG('Nuevo proveedor', 'New supplier')}${B[i].title ? ' «' + esc(B[i].title) + '»' : ''}</option>${state.sups.map(p => `<option value="${p.id}"${MD.dest[i] === p.id ? ' selected' : ''}>${esc(sName(p))}</option>`).join('')}<option value=""${MD.dest[i] === '' ? ' selected' : ''}>${LG('No importar', 'Do not import')}</option></select>`;
+  const prev = B[0].rows.slice(0, 4).map(r => rowToItem(r, MD.map));
+  return `<div class="mhead"><h2>${LG('Importar facturas', 'Import invoices')}</h2><span class="sp"></span><button data-a="impBack">← ${LG('Volver', 'Back')}</button><button data-a="close">${LG('Cancelar', 'Cancel')}</button><button class="primary" data-a="doImp" ${n ? '' : 'disabled'}>${LG('Importar', 'Import')} ${n} ${LG('facturas', 'invoices')}</button></div>
+    ${MD.sheets.length > 1 ? `<label class="row" style="gap:8px">${LG('Hoja', 'Sheet')} <select class="cell w220" data-f="imp.sheet">${MD.sheets.map((s, i) => `<option value="${i}"${i === MD.si ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select><span class="muted">${LG('Si cada mes tienes una hoja, elige la del último cierre.', 'If you have one sheet per month, pick the latest close.')}</span></label>` : ''}
+    ${MD.noHdr ? `<div class="alert">${LG('No se han reconocido los títulos de las columnas: indica abajo qué columna es cada dato.', 'The column headings were not recognised: choose below which column holds each field.')}</div>` : ''}
+    <h3>${LG('Bloques encontrados', 'Blocks found')}</h3><div class="tw"><table class="narrow"><thead><tr><th>${LG('Bloque', 'Block')}</th><th class="num">${LG('Facturas', 'Invoices')}</th><th class="num">${LG('Importe SAP', 'SAP amount')}</th><th>${LG('Destino', 'Destination')}</th></tr></thead><tbody>
+    ${B.map((b, i) => `<tr><td>${esc(b.title || (MD.pasted ? LG('Celdas pegadas', 'Pasted cells') : MD.sheets[MD.si].name))}</td><td class="num">${b.rows.length}</td><td class="num">${fmt(sum(b.rows.map(r => rowToItem(r, MD.map).amt || 0)))}</td><td>${destSel(i)}</td></tr>`).join('')}</tbody></table></div>
+    <h3>${LG('Columnas', 'Columns')} <span class="muted" style="font-weight:400">${LG('(se aplican a todos los bloques)', '(applied to all blocks)')}</span></h3>
+    <div class="mapgrid">${FIELDS.map(f => `<label class="f">${FNAME(f)}<select data-f="imp.map" data-c="${f}"><option value="">—</option>${hdr.map((t, i) => `<option value="${i}"${MD.map[f] === i ? ' selected' : ''}>${xcol(i)} · ${esc(t || '')}</option>`).join('')}</select></label>`).join('')}</div>
+    <h3>${LG('Qué hacer con las facturas que ya hay', 'What to do with the existing invoices')}</h3>
+    <div class="row"><span class="seg">${[['add', LG('Añadir', 'Add')], ['replace', LG('Sustituir', 'Replace')], ['rec', LG('Conciliar a fecha de cierre', 'Reconcile at closing date')]].map(([k, t]) => `<button data-a="impMode" data-c="${k}" class="${MD.mode === k ? 'on' : ''}">${t}</button>`).join('')}</span>
+    ${MD.mode === 'rec' ? `<label class="row" style="gap:6px">${LG('Fecha de cierre', 'Closing date')} <input type="date" class="cell w160" data-f="imp.cut" value="${MD.cut}"></label>` : ''}</div>
+    <p class="muted" style="margin:6px 0 0">${({add:LG('Las facturas se añaden a las que ya tiene el proveedor.', 'Invoices are added to the supplier’s existing ones.'), replace:LG('Se borran las facturas del proveedor y se ponen estas.', 'The supplier’s invoices are deleted and replaced by these.'), rec:LG('Lista de partidas abiertas a la fecha de cierre: las que ya estaban se actualizan, las nuevas se añaden y las pendientes que ya no aparecen se dan por pagadas en esa fecha. Se reconocen por documento o, si no hay, por nº contractual + fecha de factura + importe.', 'Open-item list at the closing date: existing invoices are updated, new ones added and unpaid ones no longer listed are taken as paid on that date. They are matched by document or, if missing, by contract no. + invoice date + amount.')})[MD.mode]}</p>
+    <h3>${LG('Vista previa', 'Preview')}</h3><div class="tw"><table><thead><tr>${['cat', 'prod', 'ctr', 'amt', 'price', 'esc', 'ret', 'inv', 'paid'].map(f => `<th>${FNAME(f)}</th>`).join('')}</tr></thead><tbody>
+    ${prev.map(it => `<tr><td>${it._cat ? esc(it._cat) : `<span class="muted" title="${LG('El archivo no trae categoría: se deduce de los datos', 'The file has no category: it is inferred from the data')}">${esc(cName(autoCat(it)))} ·auto</span>`}</td><td>${esc(it.prod)}</td><td>${esc(it.ctr)}</td><td class="num">${fmt(it.amt)}</td><td class="num">${fmt(it.price)}</td><td class="num">${fmtN(it.esc, 4)}</td><td class="num">${it.ret == null ? '' : fmtX(it.ret, 4) + ' %'}</td><td>${fmtD(it.inv)}</td><td>${fmtD(it.paid)}</td></tr>`).join('') || `<tr><td colspan="9" class="muted">${LG('Sin filas con importe.', 'No rows with an amount.')}</td></tr>`}</tbody></table></div>`;
+}
+const strV = v => v == null ? '' : String(typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v).trim().replace(/^[-–—]$/, '');
+function rowToItem(r, map){
+  const g = f => map[f] != null ? r[map[f]] : null, num = v => typeof v === 'number' ? v : parseNum(v);
+  let ret = g('ret'); ret = typeof ret === 'number' ? (Math.abs(ret) <= 1 ? ret * 100 : ret) : parseNum(ret);   // 0,03 de Excel = 3 %
+  return {id:uid(), _cat:strV(g('cat')), prod:strV(g('prod')), ctr:strV(g('ctr')), doc:strV(g('doc')), concept:strV(g('concept')), amt:num(g('amt')), price:num(g('price')), esc:num(g('esc')), ret, inv:toIso(g('inv')), paid:toIso(g('paid')), note:strV(g('note')), pays:[]};
+}
+const CAT_SYN = {pp:['producto principal', 'main product', 'principal', 'pp'], ot:['otros', 'other', 'others', 'otro'], pen:['penalizaciones', 'penalizacion', 'penalties', 'penalty', 'penalidades']};
+// sin categoría en el archivo: con precio, escalación y % → la de retención (producto principal); importe negativo → penalizaciones; si no, otros
+function autoCat(it){ const pp = state.cats.find(c => c.ret), pen = state.cats.find(c => c.id === 'pen'), ot = state.cats.find(c => !c.ret && c.id !== 'pen');
+  return (it.price && it.esc && it.ret && pp) || ((it.amt || 0) < 0 && pen) || ot || state.cats[0]; }
+function catFor(name, it){
+  const n = norm(name);
+  if (!n) return autoCat(it).id;
+  let c = state.cats.find(x => norm(x.name) === n) || state.cats.find(x => (CAT_SYN[x.id] || []).includes(n));
+  if (!c){ c = {id:uid(), name:String(name).trim(), ret:false}; state.cats.push(c); }
+  return c.id;
+}
+const keyOf = it => it.doc ? 'd:' + norm(it.doc) : 'k:' + norm(it.ctr) + '|' + it.inv + '|' + Math.round((it.amt || 0) * 100);
+function doImport(){
+  const res = {add:0, upd:0, paid:0, sups:0}; let lastSup = '';
+  MD.blocks.forEach((b, i) => { const d = MD.dest[i]; if (!d) return;
+    let p = d === 'new' ? null : state.sups.find(x => x.id === d);
+    if (!p){ p = newSup(b.title || LG('Proveedor', 'Supplier') + ' ' + (state.sups.length + 1)); state.sups.push(p); res.sups++; }
+    lastSup = p.id;
+    const items = b.rows.map(r => rowToItem(r, MD.map)).filter(it => it.amt != null).map(it => { it.cat = catFor(it._cat, it); delete it._cat; return it; });
+    if (MD.mode === 'replace'){ p.items = items; res.add += items.length; return; }
+    if (MD.mode === 'add'){ p.items.push(...items); res.add += items.length; return; }
+    // facturas con la misma clave (p. ej. sin documento, mismo importe y fecha) se emparejan de una en una
+    const idx = new Map(); p.items.forEach(it => { const k = keyOf(it); if (!idx.has(k)) idx.set(k, []); idx.get(k).push(it); }); const seen = new Set();
+    items.forEach(it => { const k = keyOf(it), ex = (idx.get(k) || []).shift();
+      if (ex){ seen.add(ex); ['cat', 'prod', 'ctr', 'doc', 'concept', 'amt', 'price', 'esc', 'ret', 'inv'].forEach(f => { if (it[f] != null && it[f] !== '') ex[f] = it[f]; }); if (!ex.pm && ex.paid && dn(ex.paid) >= dn(MD.cut)) ex.paid = ''; res.upd++; }
+      else { p.items.push(it); seen.add(it); res.add++; } });
+    p.items.forEach(it => { if (!seen.has(it) && !paidOf(p, it) && it.inv && dn(it.inv) <= dn(MD.cut)){ it.paid = MD.cut; res.paid++; } }); });
+  MD = null; if (lastSup){ ui.sup = lastSup; ui.tab = 'sup'; ui.fcat = ''; ui.fq = ''; saveUi(); } commit();
+  toast(LG(`Importado: ${res.add} nuevas${res.upd ? `, ${res.upd} actualizadas` : ''}${res.paid ? `, ${res.paid} dadas por pagadas` : ''}${res.sups ? ` · ${res.sups} proveedor(es) nuevo(s)` : ''}`, `Imported: ${res.add} new${res.upd ? `, ${res.upd} updated` : ''}${res.paid ? `, ${res.paid} marked paid` : ''}${res.sups ? ` · ${res.sups} new supplier(s)` : ''}`));
+}
+/* ---------- registrar pagos: tabla de Excel con referencia · fecha · (importe) ---------- */
+const refKey = v => norm(String(v ?? '')).replace(/[^a-z0-9]/g, '').replace(/(^|[a-z])0+(?=\d)/g, '$1');   // sin espacios, guiones ni ceros a la izquierda: «F-0001» = «f1»
+function startPays(){ MD = {k:'pay', rows:null}; render(); setTimeout(() => { const t = $('#pasteArea'); if (t) t.focus(); }, 30); }
+// filas → pagos: con títulos (referencia/factura, fecha, importe) o, sin ellos, en el orden referencia, fecha, importe
+function payRows(rows){
+  rows = rows.map(r => r || []).filter(r => r.some(v => v != null && String(v).trim() !== ''));
+  const H = {ref:['referencia', 'reference', 'ref', 'n factura', 'nº factura', 'numero factura', 'factura', 'invoice', 'documento', 'document', 'contrato', 'producto'], d:['fecha de pago', 'fecha pago', 'fecha', 'payment date', 'date', 'pagado el'], a:['importe pagado', 'importe', 'amount', 'pago', 'pagado', 'paid']};
+  const find = (hdr, ks) => hdr.findIndex(h => typeof h === 'string' && ks.some(k => norm(h) === k || (k.length > 4 && norm(h).includes(k))));
+  let map = {ref:0, d:1, a:2}, start = 0;
+  if (rows[0] && !toIso(rows[0][1]) && rows[0].some(v => typeof v === 'string' && /[a-z]/i.test(v))){ const h = rows[0], m = {ref:find(h, H.ref), d:find(h, H.d), a:find(h, H.a)}; if (m.ref >= 0 && m.d >= 0) map = m; start = 1; }
+  return rows.slice(start).map(r => { const ref = strV(r[map.ref]), dv = r[map.d], av = map.a >= 0 ? r[map.a] : null; const a = av == null || av === '' ? null : typeof av === 'number' ? av : parseNum(av);
+    return {ref, d:typeof dv === 'number' && !(dv > 20000 && dv < 80000) ? '' : toIso(dv), a:a == null || !a ? null : a}; }).filter(x => x.ref || x.d);
+}
+function payCands(ref){
+  const k = refKey(ref); if (!k) return [];
+  for (const f of ['doc', 'ctr', 'prod']){ const out = []; state.sups.forEach(p => p.items.forEach(it => { if (refKey(it[f]) === k) out.push({p, it}); })); if (out.length) return out; }
+  return [];
+}
+function payUse(rows){
+  const list = payRows(rows); if (!list.length) return toast(LG('No se han encontrado pagos en lo pegado', 'No payments found in the pasted cells'));
+  list.forEach(x => { x.c = payCands(x.ref); const open = x.c.filter(({p, it}) => !paidOf(p, it));
+    let pick = (x.a != null && open.find(({it}) => Math.abs(restOf(it) - x.a) < 0.01)) || open.sort((A, B) => String(A.it.inv).localeCompare(String(B.it.inv)))[0] || x.c[0];
+    x.sel = pick ? pick.it.id : ''; });
+  MD = {k:'pay', rows:list}; render();
+}
+// simula los pagos en orden de fecha: total o parcial, y lo que queda
+function payPlan(){
+  const left = new Map(), res = MD.rows.map(() => null);
+  MD.rows.map((x, i) => [x, i]).sort((A, B) => String(A[0].d).localeCompare(String(B[0].d))).forEach(([x, i]) => {
+    if (!x.c.length){ res[i] = {st:'none'}; return; } if (!x.d){ res[i] = {st:'nodate'}; return; }
+    const hit = x.c.find(({it}) => it.id === x.sel); if (!hit){ res[i] = {st:'skip'}; return; }
+    const {p, it} = hit, r = left.has(it.id) ? left.get(it.id) : restOf(it);
+    if (x.a == null || Math.abs(x.a) >= Math.abs(r) - 0.005){ res[i] = {st:'full', p, it, was:paidOf(p, it)}; left.set(it.id, 0); }
+    else { res[i] = {st:'part', p, it, left:r - Math.sign(r || x.a) * Math.abs(x.a)}; left.set(it.id, res[i].left); } });
+  return res;
+}
+function mPay(){
+  const head = `<div class="mhead"><h2>${LG('Registrar pagos', 'Record payments')}</h2><span class="sp"></span>`;
+  if (!MD.rows) return head + `<button data-a="close">${LG('Cancelar', 'Cancel')}</button></div>
+    <div class="drop" id="drop"><p>${LG('Pega aquí una tabla copiada de Excel con los pagos del periodo:', 'Paste here a table copied from Excel with the period’s payments:')}</p><textarea class="cell" rows="7" id="pasteArea" placeholder="${LG('Referencia ⇥ Fecha    o    Referencia ⇥ Fecha ⇥ Importe', 'Reference ⇥ Date    or    Reference ⇥ Date ⇥ Amount')}"></textarea>
+    <div class="row" style="justify-content:center;margin-top:8px;gap:8px"><button class="primary" data-a="payPaste">${LG('Usar lo pegado', 'Use the pasted cells')}</button><button data-a="impPick">${LG('o elegir un archivo…', 'or choose a file…')}</button></div></div>
+    <p class="tag">${LG('Columnas: referencia (nº de factura; si no aparece, se busca por nº contractual y luego por nº de producto), fecha de pago y, si el pago es parcial, importe pagado. Con o sin fila de títulos. Se busca en todos los proveedores. Sin importe, o con un importe igual o mayor que lo pendiente, la factura queda pagada en esa fecha; con un importe menor, se apunta como pago parcial y el resto sigue devengando.', 'Columns: reference (invoice no.; if not found, contract no. and then product no.), payment date and, for a partial payment, amount paid. With or without a heading row. All suppliers are searched. With no amount, or an amount equal to or above what is outstanding, the invoice is paid on that date; with a smaller amount it is recorded as a partial payment and the rest keeps accruing.')}</p>`;
+  const plan = payPlan(), ok = plan.filter(r => r && (r.st === 'full' || r.st === 'part')).length, nf = plan.filter(r => r && r.st === 'none').length;
+  const desc = ({p, it}) => `${sName(p)} · ${it.doc || it.ctr || it.prod || '—'}${it.concept ? ' · ' + it.concept : ''} · ${fmtD(it.inv)} · ${fmtN(restOf(it), 2)}${paidOf(p, it) ? ' · ' + LG('pagada', 'paid') + ' ' + fmtD(paidOf(p, it)) : ''}`;
+  const stTxt = r => !r ? '' : r.st === 'none' ? `<span class="neg">${LG('No encontrada', 'Not found')}</span>` : r.st === 'nodate' ? `<span class="neg">${LG('Fecha no válida', 'Invalid date')}</span>` : r.st === 'skip' ? `<span class="muted">${LG('No se aplica', 'Not applied')}</span>`
+    : r.st === 'full' ? `<b>${LG('Pago total', 'Full payment')}</b>${r.was ? ` <span class="muted">(${LG('tenía', 'had')} ${fmtD(r.was)})</span>` : ''}` : `<b>${LG('Pago parcial', 'Partial payment')}</b> <span class="muted">· ${LG('queda', 'left')} ${fmtN(r.left, 2)}</span>`;
+  return head + `<button data-a="payBack">← ${LG('Volver', 'Back')}</button><button data-a="close">${LG('Cancelar', 'Cancel')}</button><button class="primary" data-a="payApply" ${ok ? '' : 'disabled'}>${LG('Aplicar', 'Apply')} ${ok} ${LG('pagos', 'payments')}</button></div>
+    <p class="sub">${MD.rows.length} ${LG('filas', 'rows')} · ${ok} ${LG('se aplican', 'to apply')}${nf ? ` · <span class="neg">${nf} ${LG('sin factura', 'without invoice')}</span>` : ''}</p>
+    <div class="tw" style="max-height:56vh"><table><thead><tr><th>${LG('Referencia', 'Reference')}</th><th>${LG('Fecha', 'Date')}</th><th class="num">${LG('Importe', 'Amount')}</th><th>${LG('Factura', 'Invoice')}</th><th>${LG('Resultado', 'Result')}</th></tr></thead><tbody>
+    ${MD.rows.map((x, i) => `<tr><td>${esc(x.ref)}</td><td>${fmtD(x.d)}</td><td class="num">${x.a == null ? `<span class="muted">${LG('total', 'full')}</span>` : fmtN(x.a, 2)}</td>
+      <td>${x.c.length > 1 ? `<select class="cell w280" data-f="pay.sel" data-r="${i}">${x.c.map(h => `<option value="${h.it.id}"${h.it.id === x.sel ? ' selected' : ''}>${esc(desc(h))}</option>`).join('')}<option value=""${x.sel ? '' : ' selected'}>${LG('No aplicar', 'Do not apply')}</option></select>` : x.c.length ? esc(desc(x.c[0])) : '<span class="muted">—</span>'}</td><td>${stTxt(plan[i])}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function payApply(){
+  const plan = payPlan(); let full = 0, part = 0;
+  MD.rows.map((x, i) => [x, plan[i]]).sort((A, B) => String(A[0].d).localeCompare(String(B[0].d))).forEach(([x, r]) => { if (!r) return;
+    if (r.st === 'full'){ r.it.pm = null; r.it.paid = x.d; freshIds.delete(r.it.id); full++; }
+    else if (r.st === 'part'){ r.it.pays.push({d:x.d, a:Math.sign(restOf(r.it) || x.a) * Math.abs(x.a)}); r.it.pays.sort((a, b) => a.d < b.d ? -1 : 1); part++; } });
+  MD = null; commit(); toast(LG(`Pagos registrados: ${full} totales, ${part} parciales`, `Payments recorded: ${full} full, ${part} partial`));
+}
+// pagos parciales de una factura
+function mItPays(){
+  const p = state.sups.find(x => x.items.some(it => it.id === MD.i)), it = p && p.items.find(x => x.id === MD.i); if (!it) return '';
+  return `<div class="mhead"><h2>${LG('Pagos parciales', 'Partial payments')}</h2><span class="sp"></span><button class="primary" data-a="close">${LG('Cerrar', 'Close')}</button></div>
+    <p class="sub">${esc(sName(p))} · ${esc(it.doc || it.ctr || it.prod || '—')} · ${LG('importe SAP', 'SAP amount')} ${fmtN(it.amt, 2)} · ${LG('queda', 'left')} <b>${fmtN(restOf(it), 2)}</b></p>
+    <div class="tw"><table class="narrow"><thead><tr><th>${LG('Fecha', 'Date')}</th><th class="num">${LG('Importe', 'Amount')}</th><th></th></tr></thead><tbody>
+    ${it.pays.map((x, k) => `<tr><td>${fmtD(x.d)}</td><td class="num">${fmtN(x.a, 2)}</td><td class="del"><button class="ghost danger" data-a="delPay" data-c="${k}" title="${LG('Quitar este pago', 'Remove this payment')}">✕</button></td></tr>`).join('') || `<tr><td colspan="3" class="muted">${LG('Sin pagos parciales', 'No partial payments')}</td></tr>`}
+    <tr><td><input type="date" class="cell d" id="npD"></td><td><input class="cell num w120" id="npA" placeholder="${LG('Importe', 'Amount')}"></td><td><button data-a="addPay">${LG('Añadir', 'Add')}</button></td></tr></tbody></table></div>
+    <p class="tag">${LG('Cada pago parcial deja de devengar intereses en su fecha; lo que queda sigue devengando hasta el pago total.', 'Each partial payment stops accruing interest on its date; the rest keeps accruing until paid in full.')}</p>`;
+}
+const MODALS = {imp:mImp, pay:mPay, itPays:mItPays};
+function closeModal(){ MD = null; mback.hidden = true; render(); }
+
+/* ---------- tipos del BCE: portal de datos (CORS abierto); en Apps Script, si el navegador no puede, lo descarga Code.gs ---------- */
+async function ecbSeries(k, from){
+  const url = `https://data-api.ecb.europa.eu/service/data/FM/B.U2.EUR.4F.KR.${ECB_KEY[k]}.LEV?format=csvdata&detail=dataonly&startPeriod=${from}`;
+  let txt = '';
+  try{ const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); txt = await r.text(); }
+  catch(e){ if (!GAS) throw e; txt = await gas('ecbCsv', ECB_KEY[k], from); }
+  const L = txt.trim().split(/\r?\n/).map(l => l.split(',')), h = L[0] || [], di = h.indexOf('TIME_PERIOD'), vi = h.indexOf('OBS_VALUE');
+  if (di < 0 || vi < 0) throw new Error(LG('respuesta del BCE no reconocida', 'unrecognised ECB response'));
+  return L.slice(1).map(r => [dn(r[di]), Number(r[vi])]).filter(([d, v]) => d != null && isFinite(v)).sort((a, b) => a[0] - b[0]);
+}
+async function fetchEcb(){
+  const ys = state.years, from = (Math.min(...ys) - 8) + '-01-01'; toast(LG('Consultando el BCE…', 'Querying the ECB…'));
+  try{
+    const S = {}; for (const k of ECB_REFS) S[k] = await ecbSeries(k, from);
+    const at = (ev, d) => { let v = null; for (const [dd, vv] of ev){ if (dd <= d) v = vv; else break; } return v; };
+    let n = 0;
+    ys.forEach(y => { const R = state.rates[y]; ECB_REFS.forEach(k => { const ev = S[k]; if (!ev.length) return;
+      for (let m = 0; m < 12; m++){ const a = monthStart(y, m), b = monthEnd(y, m); let v;
+        if (state.cfg.pick === 'last') v = at(ev, b); else if (state.cfg.pick === 'avg'){ let s = 0, c = 0; for (let d = a; d <= b; d++){ const x = at(ev, d); if (x != null){ s += x; c++; } } v = c ? Math.round(s / c * 10000) / 10000 : null; } else v = at(ev, a);
+        if (v != null){ R[k][m] = v; n++; } } }); R.at = today(); });
+    commit(); toast(n ? LG(`Tipos del BCE actualizados (${ys.join(', ')})`, `ECB rates updated (${ys.join(', ')})`) : LG('El BCE no ha devuelto datos', 'The ECB returned no data'));
+  }catch(e){ uiAlert(LG('No se han podido traer los tipos del BCE: ', 'Could not fetch the ECB rates: ') + (e.message || e) + LG('\n\nPuedes escribirlos o pegarlos en «Tipos BCE».', '\n\nYou can type or paste them in “ECB rates”.')); }
+}
+
+/* ---------- cambios ---------- */
+const newSup = (name, tipo) => ({id:uid(), name:name || '', tipo:tipo || '', ref:'mro', spread:-0.05, fixed:null, term:30, notes:'', yrs:{}, items:[]});
+function addYear(y){
+  if (state.years.includes(y)) return; state.years.push(y); state.years.sort((a, b) => a - b);
+  const src = state.rates[y - 1] || state.rates[y + 1]; state.rates[y] = {at:''}; ECB_REFS.forEach(k => { const last = src ? (y > Math.min(...state.years.filter(x => x !== y)) ? src[k][11] : src[k][0]) : null; state.rates[y][k] = Array(12).fill(last ?? null); });
+  state.prev[y] = Array(12).fill(null); ui.year = y; saveUi(); commit(); toast(LG(`Año ${y} añadido: revisa los tipos del BCE`, `Year ${y} added: check the ECB rates`));
+}
+function onChange(ev){
+  const t = ev.target, f = t.dataset.f; if (!f) return;
+  // fecha tecleada a mano: se guarda al salir de la casilla o con Intro (si no, cada dígito redibuja y el cursor vuelve al día)
+  if (t.type === 'date' && !ev.force && Date.now() - dateKeyT < 2000){ t._pend = true; setTimeout(() => { if (document.activeElement !== t) flushDate(t); }, 2100); return; }
+  if (t.type === 'date' && t.value && +t.value.slice(0, 4) < 1900){ t._pend = false; return render(); }
+  const val = t.type === 'checkbox' ? t.checked : t.value, y = Y();
+  if (f === 'year'){ ui.year = +val; saveUi(); return render(); }
+  if (f === 'fq'){ ui.fq = val; saveUi(); return render(); }
+  if (f === 'fcat'){ ui.fcat = val; saveUi(); return render(); }
+  if (f === 'fint'){ ui.fint = val; saveUi(); return render(); }
+  if (f === 'pay.sel'){ MD.rows[+t.dataset.r].sel = val; return render(); }
+  if (f.startsWith('imp.')){
+    if (f === 'imp.sheet'){ MD.si = +val; prepSheet(); }
+    else if (f === 'imp.dest') MD.dest[+t.dataset.b] = val;
+    else if (f === 'imp.map'){ if (val === '') delete MD.map[t.dataset.c]; else { const ci = +val; Object.keys(MD.map).forEach(k => { if (MD.map[k] === ci) delete MD.map[k]; }); MD.map[t.dataset.c] = ci; } }
+    else if (f === 'imp.cut') MD.cut = val || today();
+    return render(); }
+  if (f === 'planname') state.name = val;
+  else if (f === 'prev'){ state.prev[y][+t.dataset.m] = parseNum(val); }
+  else if (f === 'rate'){ state.rates[y][t.dataset.r][+t.dataset.m] = parseNum(val); }
+  else if (f === 'cfg.pick') state.cfg.pick = val;
+  else if (f === 'cfg.floor') state.cfg.floor = val;
+  else if (f === 'cat.name' || f === 'cat.ret'){ const c = state.cats.find(x => x.id === t.dataset.i); if (c){ if (f === 'cat.ret') c.ret = val; else c.name = val; } }
+  else if (f.startsWith('p.') || f.startsWith('py')){ const p = curSup(); if (!p) return; const k = f.split('.')[1];
+    if (f.startsWith('py1.')){ syw(p, y + 1).apa = val; }
+    else if (f.startsWith('py.')){ const o = syw(p, y); if (k === 'apa') o.apa = val; else o.po = String(val).trim(); }
+    else if (k === 'name' || k === 'notes' || k === 'ref') p[k] = val;
+    else if (k === 'tipo') p.tipo = String(val).trim();
+    else if (k === 'term') p.term = Math.max(0, Math.round(parseNum(val) || 0));
+    else p[k] = k === 'spread' ? parseNum(val) || 0 : parseNum(val); }
+  else if (f.startsWith('it.')){ const p = curSup(), it = p && p.items.find(x => x.id === t.dataset.i); if (!it) return; const k = f.slice(3);
+    if (['amt', 'price', 'esc', 'ret'].includes(k)) it[k] = parseNum(val); else if (k === 'pm'){ if (!val && it.pm && !it.paid) it.paid = syr(p, it.pm).apa || ''; it.pm = val ? +val : null; } else it[k] = val; }
+  else return;
+  commit();
+}
+async function onClick(ev){
+  const go = ev.target.closest('[data-tab],[data-sup]'); if (go && !ev.target.closest('header [data-m]')){ ev.preventDefault();
+    if (go.dataset.tab){ ui.tab = go.dataset.tab; } else { ui.sup = go.dataset.sup; ui.tab = 'sup'; ui.fq = ''; } saveUi(); MD = null; return render(); }
+  const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, p = curSup(), y = Y();
+  if (a === 'close') return closeModal();
+  if (a === 'xlsxTab') return exportTab(false);
+  if (a === 'condMin'){ ui.condMin = !ui.condMin; saveUi(); return render(); }
+  if (a === 'addSup'){ const s = newSup(LG('Proveedor', 'Supplier') + ' ' + (state.sups.length + 1)); state.sups.push(s); ui.sup = s.id; ui.tab = 'sup'; saveUi(); commit(); setTimeout(() => { const el = $('[data-k=pname]'); if (el){ el.focus(); el.select(); } }, 30); return; }
+  if (a === 'delSup' && p){ if (!await uiConfirm(LG(`¿Eliminar «${sName(p)}» y sus ${p.items.length} facturas?`, `Delete “${sName(p)}” and its ${p.items.length} invoices?`))) return; state.sups = state.sups.filter(x => x !== p); return commit(); }
+  if ((a === 'supL' || a === 'supR') && p){ move(state.sups, state.sups.indexOf(p), a === 'supL' ? -1 : 1); return commit(); }
+  if (a === 'addIt' && p){ const it = {id:uid(), cat:'', prod:'', ctr:'', doc:'', concept:'', amt:null, price:null, esc:null, ret:null, inv:'', paid:'', note:'', pays:[]}; p.items.push(it); freshIds.add(it.id); ui.fint = false; ui.fq = ''; saveUi(); commit(); setTimeout(() => { const el = document.querySelector(`[data-k="it.prod:${it.id}"]`); if (el){ el.focus(); el.scrollIntoView({block:'center'}); } }, 30); return; }
+  if (a === 'delIt' && p){ p.items = p.items.filter(x => x.id !== b.dataset.i); return commit(); }
+  if (a === 'sortIt' && p){ const ci = id => state.cats.findIndex(c => c.id === id); p.items.sort((x, z) => ci(x.cat) - ci(z.cat) || String(x.inv).localeCompare(String(z.inv))); return commit(); }
+  if (a === 'sort'){ const k = b.dataset.c; ui.sort = ui.sort && ui.sort.k === k ? {k, d:-ui.sort.d} : {k, d:1}; saveUi(); return render(); }
+  if (a === 'copySum') return copySum();
+  if (a === 'sumCat'){ ui.sumCat = !ui.sumCat; saveUi(); return render(); }
+  if (a === 'addYear') return addYear(Math.max(...state.years) + 1);
+  if (a === 'addYearPrev') return addYear(Math.min(...state.years) - 1);
+  if (a === 'delYear'){ const yy = +b.dataset.y; if (!await uiConfirm(LG(`¿Quitar el año ${yy}? Se borran sus tipos, PO y pagos APA (las facturas se quedan).`, `Remove year ${yy}? Its rates, POs and APA payments are deleted (invoices stay).`))) return;
+    state.years = state.years.filter(x => x !== yy); delete state.rates[yy]; delete state.prev[yy]; state.sups.forEach(s => delete s.yrs[yy]); return commit(); }
+  if (a === 'addCat'){ state.cats.push({id:uid(), name:LG('Nueva categoría', 'New category'), ret:false}); return commit(); }
+  if (a === 'delCat'){ state.cats = state.cats.filter(c => c.id !== b.dataset.i); return commit(); }
+  if (a === 'cfg'){ const k = b.dataset.c, v = b.dataset.v; state.cfg[k] = k === 'base' ? +v : v; return commit(); }
+  if (a === 'ecb') return fetchEcb();
+  if (a === 'imp') return startImport();
+  if (a === 'impPick') return $('#xlsIn').click();
+  if (a === 'impPaste') return usePasted(($('#pasteArea') || {}).value);
+  if (a === 'payReg') return startPays();
+  if (a === 'payPaste') return payUse(pasteRows(($('#pasteArea') || {}).value || ''));
+  if (a === 'payBack'){ MD = {k:'pay', rows:null}; return render(); }
+  if (a === 'payApply') return payApply();
+  if (a === 'itPays'){ MD = {k:'itPays', i:b.dataset.i}; return render(); }
+  if (a === 'delPay' || a === 'addPay'){ const it = state.sups.flatMap(x => x.items).find(x => x.id === MD.i); if (!it) return;
+    if (a === 'delPay') it.pays.splice(+b.dataset.c, 1);
+    else { const d = ($('#npD') || {}).value, v = parseNum(($('#npA') || {}).value); if (!d || !v) return toast(LG('Pon fecha e importe', 'Enter date and amount')); it.pays.push({d, a:v}); it.pays.sort((x, y) => x.d < y.d ? -1 : 1); }
+    if (!it.pays.length && MD) MD = null; return commit(); }
+  if (a === 'impBack'){ MD = {k:'imp', sheets:null}; return render(); }
+  if (a === 'sample') return loadSample();
+  if (a === 'impMode'){ MD.mode = b.dataset.c; return render(); }
+  if (a === 'doImp') return doImport();
+}
+let dateKeyT = 0;
+// facturas recién añadidas: quedan al final hasta tener categoría, importe y fecha y salir de su fila
+document.addEventListener('focusout', () => setTimeout(() => { if (!freshIds.size) return; const p = curSup(); if (!p) return; const ai = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : null; let ch = false;
+  freshIds.forEach(id => { const it = p.items.find(x => x.id === id); if (!it){ freshIds.delete(id); return; } if (id !== ai && it.cat && it.amt != null && it.inv){ freshIds.delete(id); ch = true; } }); if (ch) render(); }, 0));
+const flushDate = t => { if (t && t._pend){ t._pend = false; onChange({target:t, force:true}); } };
+document.addEventListener('keydown', ev => { const t = ev.target; if (t.type !== 'date') return; dateKeyT = Date.now(); if (ev.key === 'Enter') flushDate(t); }, true);
+document.addEventListener('focusout', ev => flushDate(ev.target), true);
+// casillas numéricas: al entrar se ve el valor con todos sus decimales; al salir sin cambiarlo, vuelve al formato
+document.addEventListener('focusin', ev => { const t = ev.target; if (t.dataset && t.dataset.raw != null && t.matches('input.num')){ t._shown = t.value; t.value = String(+t.dataset.raw).replace('.', EN() ? '.' : ','); t._full = t.value; } });
+document.addEventListener('focusout', ev => { const t = ev.target; if (t._full != null && t.value === t._full) t.value = t._shown; t._full = null; });
+main.addEventListener('change', onChange); mback.addEventListener('change', onChange); $('#tabs').addEventListener('change', onChange);
+document.addEventListener('click', ev => { if (ev.target.closest('main, #modal, #tabs, #potabs')) onClick(ev); });
+mback.addEventListener('mousedown', ev => { mback._down = ev.target === mback; });
+mback.addEventListener('click', ev => { if (ev.target === mback && mback._down) closeModal(); });
+main.addEventListener('toggle', ev => { if (ev.target.dataset && ev.target.dataset.det){ ui.det = ev.target.open; saveUi(); } }, true);
+$('#planname').addEventListener('change', ev => { state.name = ev.target.value; commit(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && MD) closeModal(); });
+
+/* ---------- importar de Excel / CSV y pegar ---------- */
+async function unzip(buf){
+  const dv = new DataView(buf); let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('no es un archivo .xlsx');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = {}, td = new TextDecoder();
+  for (let i = 0; i < n; i++){
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    files[td.decode(new Uint8Array(buf, p + 46, nl))] = {method, csize, lo}; p += 46 + nl + xl + cl;
+  }
+  return async name => { const f = files[name]; if (!f) return null;
+    const off = f.lo + 30 + dv.getUint16(f.lo + 26, true) + dv.getUint16(f.lo + 28, true), data = new Uint8Array(buf, off, f.csize);
+    if (f.method === 0) return td.decode(data);
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+}
+function parseCSV(text, tab){   // tab: viene del portapapeles (Excel separa con tabulador; la coma es el decimal, no un separador)
+  const first = text.split(/\r?\n/).slice(0, 40).join('\n'), del = tab || first.includes('\t') ? '\t' : ['\t', ';', ','].map(c => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++){ const ch = text[i];
+    if (q){ if (ch === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === del){ row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r'){ if (ch === '\r' && text[i+1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch; }
+  if (cur || row.length){ row.push(cur); rows.push(row); }
+  return rows.map(r => r.map(v => v.trim() === '' ? null : v.trim()));
+}
+// fecha de Excel (número de serie) o texto dd/mm/aaaa, aaaa-mm-dd
+// lector sencillo de .xlsx: valores de cada hoja (sin formatos)
+async function readXlsx(buf){
+  const get = await unzip(buf), P = s => new DOMParser().parseFromString(s, 'application/xml'), tags = (n, t) => [...n.getElementsByTagName(t)];
+  const wb = P(await get('xl/workbook.xml')), tg = {}; tags(P(await get('xl/_rels/workbook.xml.rels')), 'Relationship').forEach(r => tg[r.getAttribute('Id')] = r.getAttribute('Target'));
+  const ssx = await get('xl/sharedStrings.xml'), ss = ssx ? tags(P(ssx), 'si').map(si => tags(si, 't').map(t => t.textContent).join('')) : [], out = [];
+  for (const sh of tags(wb, 'sheet')){ let t = tg[sh.getAttribute('r:id')] || ''; t = t.startsWith('/') ? t.slice(1) : 'xl/' + t; const x = await get(t); if (!x) continue; const rows = [];
+    tags(P(x), 'c').forEach(c => { const m = (c.getAttribute('r') || '').match(/^([A-Z]+)(\d+)$/); if (!m) return; const ty = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0];
+      let val = null; if (ty === 's') val = v ? ss[+v.textContent] ?? null : null; else if (ty === 'inlineStr') val = is ? is.textContent : null; else if (ty === 'str') val = v ? v.textContent : null; else if (ty === 'e' || ty === 'b') val = null; else if (v && v.textContent !== '') val = +v.textContent;
+      if (val == null || val === '') return; let ci = 0; for (const ch of m[1]) ci = ci * 26 + ch.charCodeAt(0) - 64; const r = +m[2] - 1; (rows[r] = rows[r] || [])[ci - 1] = val; });
+    out.push({name:sh.getAttribute('name'), rows}); }
+  return out;
+}
+$('#xlsIn').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) readFile(f); };
+async function readFile(f){
+  try{ const buf = await f.arrayBuffer(); let sheets;
+    if (/\.(csv|txt|tsv)$/i.test(f.name)) sheets = [{name:f.name, rows:parseCSV(new TextDecoder().decode(buf))}];
+    else sheets = await readXlsx(buf);
+    sheets = sheets.filter(s => s.rows.some(r => r && r.length)); if (!sheets.length) throw new Error(LG('el archivo está vacío', 'the file is empty'));
+    const sh = sheets.map(s => ({name:s.name, rows:Array.from(s.rows, r => r ? Array.from(r, v => v ?? null) : [])}));
+    if (MD && MD.k === 'pay') return payUse(sh[0].rows);
+    openImport(sh);
+  }catch(e){ uiAlert(LG('No se pudo leer el archivo: ', 'Could not read the file: ') + (e.message || e)); } }
+// arrastrar un archivo al diálogo de importar; pegar en su recuadro lo usa directamente
+mback.addEventListener('dragover', ev => { const d = $('#drop'); if (!d) return; ev.preventDefault(); d.classList.add('on'); });
+mback.addEventListener('dragleave', ev => { const d = $('#drop'); if (d && !d.contains(ev.relatedTarget)) d.classList.remove('on'); });
+mback.addEventListener('drop', ev => { const d = $('#drop'); if (!d) return; ev.preventDefault(); d.classList.remove('on'); const f = ev.dataTransfer.files[0]; if (f) readFile(f); });
+mback.addEventListener('paste', ev => { if (ev.target.id !== 'pasteArea') return; const txt = (ev.clipboardData || window.clipboardData).getData('text') || ''; if (!txt.trim()) return; ev.preventDefault(); if (MD && MD.k === 'pay') payUse(pasteRows(txt)); else usePasted(txt); });
+// pegar celdas de Excel: fuera de una casilla, o varias celdas dentro de la tabla de facturas, abre la importación
+document.addEventListener('paste', ev => {
+  if (MD) return; const t = ev.target, txt = (ev.clipboardData || window.clipboardData).getData('text') || '';
+  const inField = t.matches && t.matches('input,textarea,select'), multi = /\t|\n./.test(txt.trim());
+  if (ui.tab === 'rates' && inField && t.dataset.f === 'rate' && multi){ ev.preventDefault();   // columna de tipos pegada de Excel
+    const R = state.rates[Y()][t.dataset.r]; txt.trim().split(/\r?\n/).forEach((l, i) => { const m = +t.dataset.m + i; if (m < 12){ const v = parseNum(l.split('\t')[0]); R[m] = v != null && v !== 0 && Math.abs(v) < 0.2 ? Math.round(v * 1e8) / 1e6 : v; } }); return commit(); }
+  if (inField && !(multi && t.closest('table.inv'))) return; if (!multi && !inField && !txt.trim()) return;
+  if (!txt.trim() || (ui.tab !== 'sup' && ui.tab !== 'sum')) return;
+  ev.preventDefault(); usePasted(txt);
+});
+
+/* ---------- Excel: escritura (.xlsx sin librerías) ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  files.forEach(([name, text]) => { const nb = enc.encode(name), db = typeof text === 'string' ? enc.encode(text) : text, crc = crc32(db);
+    const head = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0)];
+    parts.push(new Uint8Array(head), nb, db);
+    cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nb);
+    off += head.length + nb.length + db.length; });
+  const cenSize = cen.reduce((s, b) => s + b.length, 0);
+  return new Blob([...parts, ...cen, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cenSize), ...u32(off), ...u16(0)])], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xcol = i => { let s = ''; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+const pxml = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function xlsxBlob(sheets){
+  const X = pxml, H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PKG = 'http://schemas.openxmlformats.org/package/2006/relationships', CT = 'application/vnd.openxmlformats-officedocument.';
+  const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'], fonts = ['<font><sz val="10"/><name val="Segoe UI"/></font>'], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], nfs = [], FI = {}, FO = {}, XI = {}, NI = {};
+  const style = c => { const key = [c.fill || '', c.b ? 1 : '', c.fc || '', c.sz || '', c.al || '', c.nf || ''].join('|'); if (key === '|||||') return 0; if (XI[key] != null) return XI[key];
+    let fi = 0; if (c.fill){ if (FI[c.fill] == null){ FI[c.fill] = fills.length; fills.push(`<fill><patternFill patternType="solid"><fgColor rgb="FF${c.fill}"/><bgColor indexed="64"/></patternFill></fill>`); } fi = FI[c.fill]; }
+    let fo = 0; if (c.b || c.fc || c.sz){ const k = [c.b ? 1 : '', c.fc, c.sz].join(); if (FO[k] == null){ FO[k] = fonts.length; fonts.push(`<font>${c.b ? '<b/>' : ''}<sz val="${c.sz || 10}"/>${c.fc ? `<color rgb="FF${c.fc}"/>` : ''}<name val="Segoe UI"/></font>`); } fo = FO[k]; }
+    let nf = 0; if (c.nf){ if (NI[c.nf] == null){ NI[c.nf] = 164 + nfs.length; nfs.push(`<numFmt numFmtId="${NI[c.nf]}" formatCode="${X(c.nf)}"/>`); } nf = NI[c.nf]; }
+    XI[key] = xfs.length; xfs.push(`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="0" xfId="0"${nf ? ' applyNumberFormat="1"' : ''}${fi ? ' applyFill="1"' : ''}${fo ? ' applyFont="1"' : ''}${c.al ? ` applyAlignment="1"><alignment horizontal="${c.al}"/></xf>` : '/>'}`); return XI[key]; };
+  const sheetXml = sh => {
+    const data = sh.rows.map((r, ri) => `<row r="${ri + 1}">${(r || []).map((v, ci) => { if (v == null || v === '') return '';
+      const c = typeof v === 'object' ? v : {v}, ref = xcol(ci) + (ri + 1), s = style(c), sa = s ? ` s="${s}"` : '', x = c.v;
+      if (typeof x === 'number') return `<c r="${ref}"${sa}><v>${x}</v></c>`;
+      if (x == null || x === '') return s ? `<c r="${ref}"${sa}/>` : '';
+      return `<c r="${ref}" t="inlineStr"${sa}><is><t xml:space="preserve">${X(x)}</t></is></c>`; }).join('')}</row>`).join('');
+    const cols = (sh.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+    return `${H}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${REL}"><sheetViews><sheetView workbookViewId="0"${sh.nogrid ? ' showGridLines="0"' : ''}/></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData>${sh.charts && sh.charts.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`;
+  };
+  const sx = sheets.map(sheetXml), rels = L => `${H}<Relationships xmlns="${PKG}">${L.map(([id, type, tg]) => `<Relationship Id="${id}" Type="${REL}/${type}" Target="${tg}"/>`).join('')}</Relationships>`, extra = [], ctx = []; let nCh = 0;
+  sheets.forEach((sh, i) => { if (!sh.charts || !sh.charts.length) return; const ids = sh.charts.map(c => { extra.push([`xl/charts/chart${++nCh}.xml`, c.xml]); ctx.push(`<Override PartName="/xl/charts/chart${nCh}.xml" ContentType="${CT}drawingml.chart+xml"/>`); return nCh; });
+    const pos = (t, c, r) => `<xdr:${t}><xdr:col>${c}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${r}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:${t}>`;
+    extra.push([`xl/worksheets/_rels/sheet${i + 1}.xml.rels`, rels([['rId1', 'drawing', `../drawings/drawing${i + 1}.xml`]])], [`xl/drawings/_rels/drawing${i + 1}.xml.rels`, rels(ids.map((n, k) => [`rId${k + 1}`, 'chart', `../charts/chart${n}.xml`]))],
+      [`xl/drawings/drawing${i + 1}.xml`, `${H}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">${sh.charts.map((c, k) => `<xdr:twoCellAnchor>${pos('from', c.c0, c.r0)}${pos('to', c.c1, c.r1)}<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${k + 2}" name="Chart ${k + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="${REL}" r:id="rId${k + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`).join('')}</xdr:wsDr>`]);
+    ctx.push(`<Override PartName="/xl/drawings/drawing${i + 1}.xml" ContentType="${CT}drawing+xml"/>`); });
+  return zipStore([
+    ['[Content_Types].xml', `${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}spreadsheetml.sheet.main+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${CT}spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="${CT}spreadsheetml.styles+xml"/>${ctx.join('')}</Types>`],
+    ['_rels/.rels', rels([['rId1', 'officeDocument', 'xl/workbook.xml']])],
+    ['xl/workbook.xml', `${H}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${REL}"><sheets>${sheets.map((s, i) => `<sheet name="${X(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', rels([...sheets.map((s, i) => [`rId${i + 1}`, 'worksheet', `worksheets/sheet${i + 1}.xml`]), [`rId${sheets.length + 1}`, 'styles', 'styles.xml']])],
+    ['xl/styles.xml', `${H}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${nfs.length ? `<numFmts count="${nfs.length}">${nfs.join('')}</numFmts>` : ''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sx.map((x, i) => [`xl/worksheets/sheet${i + 1}.xml`, x]), ...extra,
+  ]);
+}
+// opt.only: 'sum' (resumen) | 'sup' (un proveedor: opt.sup; con opt.view, solo las facturas que se ven) | 'rates'; sin opt, el libro completo
+function bookSheets(opt = {}){
+  const used = new Set(), sname = n => { const base = String(n || 'Hoja').replace(/[\\\/?*\[\]:']/g, ' ').trim().slice(0, 27) || 'Hoja'; let s = base, k = 2; while (used.has(s.toLowerCase())) s = `${base} ${k++}`; used.add(s.toLowerCase()); return s; };
+  const y = Y(), NF = XNF(state.dec), N2 = XNF(2), H = (v, al) => ({v, b:true, fill:'1F4E79', fc:'FFFFFF', al}), T = v => [{v, b:true, sz:13, fc:'1F4E79'}];
+  const n = (v, x) => Object.assign({v:v == null ? '' : v, nf:NF}, x || {}), tot = {b:true, fill:'DDEBF7'}, mh = first => [H(first), ...MON().map(m => H(`${m}-${String(y).slice(2)}`, 'right')), H('Total', 'right')];
+  const out = [], S = state.sups.map(p => ({p, c:calcSup(p, y)})), months = Array(12).fill(0); S.forEach(({c}) => c.months.forEach((v, m) => months[m] += v));
+  // resumen
+  const rs = [T(`${state.name || APP_NAME()} · ${LG('Resumen', 'Summary')} ${y}`), [{v:LG('Gasto financiero por proveedor y mes', 'Financial expense by supplier and month'), fc:'5B6676'}], [], [...mh(LG('Proveedor', 'Supplier')), H(LG('Nº de pedido (PO)', 'Order no. (PO)'))]];
+  const gtot = {b:true, fill:'F2F2F2'};
+  supGroups(S).forEach(g => { const multi = g.length > 1; let gm = Array(12).fill(0);
+    g.forEach(({p, c}) => { gm = addArr(gm, c.months); const po = syr(p, y).po; rs.push([(multi ? '  ' : '') + gRowName(p, multi), ...c.months.map(v => n(v)), n(c.total, {b:true}), po || '']);
+      if (ui.sumCat) state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a && a.some(v => v)) rs.push([{v:'   ' + cName(ct), fc:'5B6676'}, ...a.map(v => n(v, {fc:'5B6676'})), n(sum(a), {fc:'5B6676'})]); }); });
+    if (multi) rs.push([Object.assign({v:gTotName(g)}, gtot), ...gm.map(v => n(v, gtot)), n(sum(gm), gtot), Object.assign({v:''}, gtot)]); });
+  const tt = sum(months), cum = cumOf(months);
+  rs.push([Object.assign({v:'Total'}, tot), ...months.map(v => n(v, tot)), n(tt, tot), Object.assign({v:''}, tot)], [LG('Acumulado', 'Cumulative'), ...cum.map(v => n(v))]);
+  rs.push([], [], [H(LG('Proveedor', 'Supplier')), ...state.years.map(yy => H(String(yy), 'right')), H('Total', 'right')]);
+  supGroups(state.sups.map(p => ({p, t:state.years.map(yy => calcSup(p, yy).total)}))).forEach(g => { const multi = g.length > 1;
+    g.forEach(({p, t}) => rs.push([(multi ? '  ' : '') + gRowName(p, multi), ...t.map(v => n(v)), n(sum(t), {b:true})]));
+    if (multi){ const gt = g.reduce((a, {t}) => addArr(a, t), state.years.map(() => 0)); rs.push([Object.assign({v:gTotName(g)}, gtot), ...gt.map(v => n(v, gtot)), n(sum(gt), gtot)]); } });
+  const Ty = state.years.map(yy => sum(state.sups.map(p => calcSup(p, yy).total))); rs.push([Object.assign({v:'Total'}, tot), ...Ty.map(v => n(v, tot)), n(sum(Ty), tot)]);
+  if (!opt.only || opt.only === 'sum') out.push({name:sname(LG('Resumen', 'Summary') + ' ' + y), rows:rs, nogrid:true, widths:[34, ...Array(15).fill(12.5)]});
+  // un proveedor por hoja
+  S.filter(({p}) => !opt.only || (opt.only === 'sup' && p.id === opt.sup)).forEach(({p, c}) => { const sy = syr(p, y), rows = [T(`${sName(p)} · ${y}`),
+      [LG('Tipo de referencia', 'Reference rate'), REF_NAME(p.ref)], [LG('Diferencial (%)', 'Spread (%)'), {v:p.spread, nf:'0.0000'}], [LG('Plazo de pago (días)', 'Payment term (days)'), p.term], [LG('Pago APA', 'APA payment'), sy.apa ? fmtD(sy.apa) : '—'], [LG('Nº de pedido (PO)', 'Order no. (PO)'), sy.po || '—'], [LG('Base de días', 'Day basis'), LG('Real', 'Actual') + '/' + state.cfg.base], [],
+      [H(LG('Categoría', 'Category')), H(LG('Nº producto', 'Product no.')), H(LG('Nº contractual', 'Contract no.')), H(LG('Nº factura', 'Invoice no.')), H(LG('Concepto', 'Description')), H(LG('Importe SAP', 'SAP amount'), 'right'), H(LG('Precio contractual ec98', 'Contractual price ec98'), 'right'), H(LG('Tasa de escalación', 'Escalation rate'), 'right'), H(LG('% retención', 'Retention %'), 'right'), H(LG('Retención contractual', 'Contractual retention'), 'right'), H(LG('Importe neto', 'Net amount'), 'right'), H(LG('Fecha factura', 'Invoice date')), H(LG('Vencimiento', 'Due date')), H(LG('Fecha de pago', 'Payment date')), H(LG('Inicio', 'Start')), H(LG('Fin', 'End')), H(LG('Días', 'Days'), 'right'), H(LG('Gasto financiero', 'Financial expense'), 'right')]];
+    const vis = opt.view ? supView(p, y, c).rows.filter(r => !freshIds.has(r.it.id) || r.it.amt != null) : c.rows;
+    if (opt.view){ const F = [ui.fcat ? LG('categoría ', 'category ') + cName(catOf(ui.fcat)) : '', ui.fint ? LG('solo con intereses', 'only with interest') : '', ui.fq ? LG('búsqueda «', 'search “') + ui.fq + LG('»', '”') : ''].filter(Boolean);
+      if (F.length) rows.splice(1, 0, [{v:LG('Filtros: ', 'Filters: ') + F.join(' · '), fc:'5B6676'}]); }
+    vis.forEach(({it, c:k}) => { const ct = catOf(it.cat); rows.push([cName(ct), it.prod, it.ctr, it.doc, it.concept, n(it.amt, {nf:N2}), ct.ret ? n(it.price, {nf:N2}) : '', ct.ret ? {v:it.esc ?? '', nf:'0.0000'} : '', ct.ret && it.ret != null ? {v:it.ret / 100, nf:'0.00%'} : '', n(k.ret, {nf:N2}), n(k.net, {nf:N2}), fmtD(it.inv), fmtD(dueOf(p, it)), paidLabel(p, it), k.days > 0 ? fmtD(isoOf(k.a + 1)) : '', k.days > 0 ? fmtD(isoOf(k.e)) : '', k.days || '', n(k.total, {nf:N2})]); });
+    rows.push([Object.assign({v:'Total'}, tot), ...Array(4).fill(Object.assign({v:''}, tot)), n(sum(vis.map(r => r.it.amt || 0)), Object.assign({nf:N2}, tot)), {v:'', ...tot}, {v:'', ...tot}, {v:'', ...tot}, n(sum(vis.map(r => r.c.ret)), Object.assign({nf:N2}, tot)), n(sum(vis.map(r => r.c.net)), Object.assign({nf:N2}, tot)), ...Array(6).fill(Object.assign({v:''}, tot)), n(c.total, Object.assign({nf:N2}, tot))], [], [], mh(LG('Categoría', 'Category')));
+    state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a) rows.push([cName(ct), ...a.map(v => n(v)), n(sum(a), {b:true})]); });
+    rows.push([Object.assign({v:'Total'}, tot), ...c.months.map(v => n(v, tot)), n(c.total, tot)], [LG('Acumulado', 'Cumulative'), ...cumOf(c.months).map(v => n(v))], [LG('Tipo aplicado (%)', 'Applied rate (%)'), ...Array.from({length:12}, (_, m) => { const r = rateOf(p, y, m); return {v:r == null ? '' : r / 100, nf:'0.000%'}; })]);
+    out.push({name:sname(sName(p)), rows, nogrid:true, widths:[22, 13, 14, 14, 14, 14, 12, 11, 14, 14, 12, 12, 12, 12, 12, 8, 15]}); });
+  // tipos
+  const R = state.rates[y], tr = [T(`${LG('Tipos del BCE', 'ECB rates')} · ${y}`), [], [H(LG('Mes', 'Month')), ...ECB_REFS.map(k => H(REF_SHORT(k) + ' %', 'right')), ...state.sups.map(p => H(sName(p), 'right'))]];
+  MONL().forEach((mn, m) => tr.push([mn, ...ECB_REFS.map(k => ({v:R[k][m] == null ? '' : R[k][m] / 100, nf:'0.000%'})), ...state.sups.map(p => { const r = rateOf(p, y, m); return {v:r == null ? '' : r / 100, nf:'0.000%'}; })]));
+  if (!opt.only || opt.only === 'rates') out.push({name:sname(LG('Tipos BCE', 'ECB rates') + ' ' + y), rows:tr, nogrid:true, widths:[16, 11, 11, 11, ...state.sups.map(() => 16)]});
+  return out;
+}
+const b64Of = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+// en Apps Script todo va a Drive (conv = 'sheets' | 'slides' lo convierte al formato de Google); en local se descarga
+async function saveBlobToDrive(name, blob, conv){
+  toast(LG('Guardando en Google Drive…', 'Saving to Google Drive…'));
+  try{ const b64 = await b64Of(blob), url = conv ? await gas('saveConverted', name.replace(/\.\w+$/, ''), b64, blob.type, conv) : await gas('saveFile', name, b64, blob.type || 'application/octet-stream');
+    if (await uiConfirm(LG(`«${name.replace(conv ? /\.\w+$/ : /^$/, '')}» guardado en Google Drive (carpeta «${DRIVE_FOLDER}»). ¿Abrirlo?`, `“${name.replace(conv ? /\.\w+$/ : /^$/, '')}” saved to Google Drive (folder “${DRIVE_FOLDER}”). Open it?`))) window.open(url, '_blank');
+  }catch(e){ uiAlert(LG('No se pudo guardar en Drive: ', 'Could not save to Drive: ') + e.message); }
+}
+function downloadBlob(name, blob, conv){
+  if (GAS) return saveBlobToDrive(name, blob, conv); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+// la tabla de la pestaña que se está viendo: resumen, facturas del proveedor (con filtros y orden) o tipos del BCE
+function exportTab(conv){
+  if (!hasData()) return uiAlert(LG('Crea algún proveedor antes de exportar.', 'Create a supplier before exporting.'));
+  const p = curSup(), k = ui.tab === 'sup' && p ? 'sup' : ui.tab === 'rates' ? 'rates' : ui.tab === 'sum' ? 'sum' : '';
+  if (!k) return exportXlsx(conv);   // Configuración no tiene tablas que exportar: libro completo
+  const name = k === 'sup' ? sName(p) : k === 'rates' ? LG('Tipos BCE', 'ECB rates') : LG('Resumen', 'Summary');
+  downloadBlob(`${slug()}_${String(name).replace(/[\\\/:*?"<>|]+/g, ' ').trim()}_${Y()}_${today()}.xlsx`, xlsxBlob(bookSheets({only:k, sup:p && p.id, view:true})), conv ? 'sheets' : '');
+}
+function exportXlsx(conv){ if (!hasData()) return uiAlert(LG('Crea algún proveedor antes de exportar.', 'Create a supplier before exporting.'));
+  downloadBlob(`${slug()}_${Y()}_${today()}.xlsx`, xlsxBlob(bookSheets()), conv ? 'sheets' : '');
+  if (conv && !GAS) toast(LG('Excel descargado: súbelo a Google Drive y ábrelo con Hojas de cálculo', 'Excel downloaded: upload it to Google Drive and open it with Sheets')); }
+
+/* ---------- Google Drive (solo dentro de Apps Script) ---------- */
+// guardar con detección de cambios de otra persona; target = {name, folder, id} cuando viene de «Guardar como…»
+async function saveToDrive(force, target){
+  if (!target && !driveId) return drvBrowse('save', driveFolder);
+  if (!target && driveRO){ toast(LG('Solo tienes permiso de lectura en este archivo: guarda una copia en tu Drive', 'You only have view access to this file: save a copy in your Drive')); return drvBrowse('save', ''); }
+  const t = target || {name:fileName, folder:driveFolder, id:driveId}, data = JSON.stringify(state, null, 1); toast(LG('Guardando en Google Drive…', 'Saving to Google Drive…'));
+  try{ const r = await gas('saveModel', t.name, data, t.id || '', force || target ? '' : driveStamp, t.folder || '');
+    if (r.conflict){
+      if (await uiConfirm(LG(`Otra persona ha guardado «${r.name}» en Drive (${new Date(r.updated).toLocaleString(LOC())}) después de que lo abrieras.\n\nAceptar: sobrescribir sus cambios con los tuyos.\nCancelar: no guardar (puedes abrir su versión desde «Abrir» o guardar la tuya con «Guardar como…»).`, `Someone else saved “${r.name}” in Drive (${new Date(r.updated).toLocaleString(LOC())}) after you opened it.\n\nOK: overwrite their changes with yours.\nCancel: do not save (you can open their version with “Open” or save yours with “Save as…”).`))) return saveToDrive(true, target);
+      return; }
+    if (r.readonly){ uiAlert(LG(`«${r.name}» está compartido contigo solo para ver, así que no se puede sobrescribir.\n\nGuarda tus cambios como un archivo nuevo en tu Drive.`, `“${r.name}” is shared with you view-only, so it cannot be overwritten.\n\nSave your changes as a new file in your Drive.`));
+      if (r.id === driveId){ driveRO = true; persist(); updateSaveState(); } return drvBrowse('save', ''); }
+    driveId = r.id; driveStamp = r.updated; fileName = r.name; driveRO = false; if (r.folder || target) driveFolder = r.folder || target.folder; dirty = false; persist(); updateSaveState(); toast(`${LG('Guardado en Drive', 'Saved to Drive')} · ${r.name}`);
+  }catch(e){ uiAlert(LG('No se pudo guardar en Drive: ', 'Could not save to Drive: ') + e.message); }
+}
+const ICO_FOLDER = '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5V3h4.5L8 4.5h6V13H2z"/></svg>', ICO_FILE = '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5V14.5H4z"/><path d="M9.5 1.5v3h3"/></svg>';
+function driveModal(html){
+  let m = document.getElementById('drvModal');
+  if (!m){ m = document.createElement('div'); m.id = 'drvModal'; m.className = 'drvback'; document.body.appendChild(m);
+    m.addEventListener('click', ev => { const b = ev.target.closest('[data-drv]'); if (ev.target === m || (b && b.dataset.drv === 'close')) return m.remove(); if (!b || b.disabled) return;
+      const a = b.dataset.drv;
+      if (a === 'open') drvOpen(b.dataset.id);
+      else if (a === 'go') drvBrowse(drvState.mode, b.dataset.id);
+      else if (a === 'pick'){ const i = document.getElementById('drvName'); i.value = b.dataset.name.replace(/\.json$/i, ''); i.focus(); }
+      else if (a === 'saveto') drvSaveHere();
+      else if (a === 'local'){ m.remove(); $('#fileIn').click(); } });
+    m.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'drvName') drvSaveHere(); if (ev.key === 'Escape') m.remove(); }); }
+  m.innerHTML = `<div class="drvbox">${html}</div>`;
+}
+let drvState = {mode:'open', id:'', files:[]};
+// mode 'open' | 'save'; id: '' carpeta de la aplicación, 'root' Mi unidad, 'shared' Compartido conmigo o el id de una carpeta
+async function drvBrowse(mode, id){
+  const save = mode === 'save', prevName = drvState.mode === mode && document.getElementById('drvName') ? document.getElementById('drvName').value : null;
+  drvState = {mode, id:id || '', files:[]};
+  const head = `<div class="mhead" style="margin:-18px -20px 0"><h2>${save ? LG('Guardar como…', 'Save as…') : LG('Abrir de Google Drive', 'Open from Google Drive')}</h2><span class="sp"></span><button data-drv="close">${LG('Cancelar', 'Cancel')}</button></div>`;
+  if (!document.getElementById('drvModal')) driveModal(head + `<p class="muted">${LG('Cargando…', 'Loading…')}</p>`);
+  try{ const B = await gas('browse', id || '');
+    if (drvState.id !== (id || '')) return;
+    drvState.id = B.id; drvState.files = B.files;
+    const roots = [['', LG('Carpeta de la aplicación', 'App folder')], ['root', LG('Mi unidad', 'My Drive')], ['shared', LG('Compartido conmigo', 'Shared with me')]];
+    const path = B.path.map((p, k) => k === B.path.length - 1 ? `<b style="padding:3px 6px">${esc(p.name)}</b>` : `<button class="ghost" data-drv="go" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join('<span class="muted">›</span>');
+    const when = f => new Date(f.updated).toLocaleString(LOC(), {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+    const rows = B.folders.map(f => `<tr class="clickable" data-drv="go" data-id="${esc(f.id)}"><td>${ICO_FOLDER}${esc(f.name)}</td><td class="muted">${LG('Carpeta', 'Folder')}</td><td></td></tr>`).join('')
+      + B.files.map(f => `<tr${save ? ` class="clickable" data-drv="pick" data-name="${esc(f.name)}"` : ''}><td>${ICO_FILE}${esc(f.name)}${f.id === driveId ? ` <span class="badge conf">${LG('abierto', 'open')}</span>` : ''}</td><td class="muted">${when(f)}</td><td class="num">${save ? '' : `<button class="primary" data-drv="open" data-id="${esc(f.id)}">${LG('Abrir', 'Open')}</button>`}</td></tr>`).join('');
+    const def = prevName != null ? prevName : (fileName || state.name || 'intereses').replace(/\.json$/i, '');
+    driveModal(head + `<div class="drvroots">${roots.map(([r, n]) => `<button data-drv="go" data-id="${r}" class="${B.root === r ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="drvpath">${path}</div>
+      <div class="tw" style="max-height:340px"><table><thead><tr><th>${LG('Nombre', 'Name')}</th><th style="width:170px">${LG('Modificado', 'Modified')}</th><th style="width:90px"></th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="3" class="muted">${LG('Esta carpeta no tiene subcarpetas ni cálculos (.json).', 'This folder has no subfolders or calculations (.json).')}</td></tr>`}</tbody></table></div>
+      ${save ? `<div class="row drvfoot"><label class="f" style="flex:1">${LG('Nombre del archivo', 'File name')}<input id="drvName" value="${esc(def)}"></label><span class="muted" style="padding-bottom:6px">.json</span>
+          <button class="primary" data-drv="saveto" ${B.canWrite ? '' : 'disabled'}>${LG('Guardar aquí', 'Save here')}</button></div>${B.canWrite ? '' : `<p class="muted">${LG('Entra en una carpeta para guardar.', 'Open a folder to save.')}</p>`}`
+        : `<div class="row drvfoot"><span class="muted">${LG('¿Tienes el .json en el ordenador?', 'Is the .json on your computer?')}</span><button data-drv="local">${LG('Subir desde el ordenador…', 'Upload from computer…')}</button></div>`}`);
+    if (save){ const i = document.getElementById('drvName'); i.focus(); i.select(); }
+  }catch(e){ const m = document.getElementById('drvModal'); if (m) m.remove(); uiAlert(LG('No se pudo leer Drive: ', 'Could not read Drive: ') + e.message); }
+}
+async function drvSaveHere(){
+  const i = document.getElementById('drvName'), name = (i.value || '').trim().replace(/\.json$/i, ''); if (!name) return i.focus();
+  const ex = drvState.files.find(f => f.name.toLowerCase() === (name + '.json').toLowerCase());
+  if (ex && !await uiConfirm(LG(`Ya existe «${ex.name}» en esta carpeta. ¿Sustituirlo?`, `“${ex.name}” already exists in this folder. Replace it?`))) return;
+  const m = document.getElementById('drvModal'); if (m) m.remove();
+  await saveToDrive(false, {name, folder:drvState.id, id:ex ? ex.id : ''});
+}
+const openFromDrive = () => drvBrowse('open', driveFolder);
+async function drvOpen(id){
+  try{ const r = await gas('loadModel', id); const m = document.getElementById('drvModal'); if (m) m.remove();
+    if ((await loadModel(r.content, null, r.name)) !== false){ driveId = r.id; driveStamp = r.updated; driveRO = r.canEdit === false; persist(); updateSaveState();
+      if (driveRO) toast(LG('Abierto en solo lectura: puedes trabajar con él, pero «Guardar» creará una copia en tu Drive', 'Opened read-only: you can work on it, but “Save” will create a copy in your Drive')); } }
+  catch(e){ uiAlert(LG('No se pudo abrir: ', 'Could not open: ') + e.message); }
+}
+const saveAsFile = () => CLOUD() ? SuiteCloud.copy() : GAS ? drvBrowse('save', driveFolder) : saveToFile(true);
+
+/* ---------- archivo .json ---------- */
+const FILE_TYPES = () => [{description:APP_NAME(), accept:{'application/json':['.json']}}];
+async function saveToFile(asNew){
+  if (CLOUD()){ const cd = cloudDoc(); if (!cd) return SuiteCloud.createFromCurrent(state.name); return SuiteCloud.canEdit() ? SuiteCloud.saveNow() : SuiteCloud.copy(); }
+  if (GAS) return saveToDrive();
+  const data = JSON.stringify(state, null, 1), name = fileName || slug() + '.json';
+  if (window.showSaveFilePicker){
+    try{
+      // con el archivo ya abierto, «Guardar» escribe en él directamente; «Guardar como…» pregunta siempre
+      if (fileHandle && !asNew){ try{ const w = await fileHandle.createWritable(); await w.write(data); await w.close(); dirty = false; persist(); updateSaveState(); return toast(`${LG('Guardado', 'Saved')} · ${fileName}`); }catch(e){} }
+      const opts = {suggestedName:name, types:FILE_TYPES()}; if (fileHandle) opts.startIn = fileHandle;
+      let h; try{ h = await window.showSaveFilePicker(opts); }catch(e){ if (e && e.name === 'AbortError') throw e; delete opts.startIn; h = await window.showSaveFilePicker(opts); }
+      const w = await h.createWritable(); await w.write(data); await w.close(); fileHandle = h; fileName = h.name;
+    }catch(e){ if (e && e.name === 'AbortError') return; uiAlert(LG('No se pudo guardar en el archivo; se descargará una copia.', 'Could not save to the file; a copy will be downloaded.')); downloadBlob(name, new Blob([data], {type:'application/json'})); }
+  } else downloadBlob(name, new Blob([data], {type:'application/json'}));
+  dirty = false; persist(); updateSaveState();
+}
+async function loadModel(text, handle, name){
+  let s; try{ s = JSON.parse(text); if (!s || s.app !== 'intereses-demora') throw 0; }catch(e){ uiAlert(LG('El archivo no es un cálculo de Intereses de Demora válido.', 'The file is not a valid Late Payment Interest calculation.')); return false; }
+  if (dirty && hasData() && !await uiConfirm(LG('Hay cambios sin guardar en el cálculo actual. ¿Abrir el archivo de todos modos?', 'The current calculation has unsaved changes. Open the file anyway?'))) return false;
+  state = normalize(s); MD = null; mback.hidden = true;
+  undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); fileHandle = handle || null; fileName = name || ''; driveId = ''; driveStamp = ''; driveFolder = ''; driveRO = false; dirty = false; persist(); render();
+  // con la nube, un .json abierto (del ordenador o de Drive) se sube como archivo nuevo
+  if (CLOUD()){ if (!state.name && name) state.name = String(name).replace(/\.json$/i, ''); SuiteCloud.detach(); SuiteCloud.createFromCurrent(state.name).then(() => render()); }
+}
+// contenido de la nube: sin preguntas (es el archivo que se ha pedido abrir)
+function cloudApply(text, d){
+  let s; try{ s = JSON.parse(text); if (!s || s.app !== 'intereses-demora') throw 0; }catch(e){ uiAlert(LG('El archivo de la nube no es un cálculo de Intereses de Demora válido.', 'The cloud file is not a valid Late Payment Interest calculation.')); return false; }
+  state = normalize(s); if (d && d.name) state.name = d.name; MD = null; mback.hidden = true;
+  undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); fileHandle = null; fileName = d ? d.name : ''; driveId = ''; driveStamp = ''; driveFolder = ''; driveRO = false; dirty = false; persist(); render();
+}
+async function openLocalJson(){
+  if (window.showOpenFilePicker){
+    try{ const [h] = await window.showOpenFilePicker({types:FILE_TYPES()}); const f = await h.getFile(); loadModel(await f.text(), h, f.name); }
+    catch(e){ if (!(e && e.name === 'AbortError')) $('#fileIn').click(); }
+  } else $('#fileIn').click();
+}
+async function openFile(){
+  if (CLOUD()) return SuiteCloud.openDialog();
+  if (GAS) return openFromDrive();
+  if (window.showOpenFilePicker){
+    try{ const [h] = await window.showOpenFilePicker({types:FILE_TYPES()}); const f = await h.getFile(); loadModel(await f.text(), h, f.name); }
+    catch(e){ if (!(e && e.name === 'AbortError')) $('#fileIn').click(); }
+  } else $('#fileIn').click();
+}
+$('#fileIn').onchange = ev => { const f = ev.target.files[0]; if (!f) return; f.text().then(t => loadModel(t, null, f.name)); ev.target.value = ''; };
+$('#bSave').onclick = () => saveToFile();
+$('#bShare').onclick = () => CLOUD() && SuiteCloud.shareDialog();
+$('#bClose').onclick = () => CLOUD() && SuiteCloud.closeDoc();
+$('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
+document.addEventListener('keydown', ev => {
+  if (!(ev.ctrlKey || ev.metaKey)) return; const k = ev.key.toLowerCase();
+  if (k === 's'){ ev.preventDefault(); if (ev.target.blur) ev.target.blur(); setTimeout(() => saveToFile(), 0); }
+  else if ((k === 'z' || k === 'y') && !(ev.target.matches && ev.target.matches('input:not([type=checkbox]),textarea,select'))){ ev.preventDefault(); if (k === 'z' && !ev.shiftKey) undo(); else redo(); }
+});
+window.addEventListener('beforeunload', ev => { if (dirty && hasData()){ ev.preventDefault(); ev.returnValue = ''; } });
+
+/* ---------- menús ---------- */
+const menus = () => document.querySelectorAll('.menu');
+function closeMenu(){ menus().forEach(m => m.hidden = true); }
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-menu]');
+  if (t){ ev.stopPropagation(); const m = document.getElementById(t.dataset.menu), was = m.hidden; closeMenu(); m.hidden = !was; return; }
+  if (!ev.target.closest('.menuwrap')) closeMenu();
+  const b = ev.target.closest('header [data-m]'); if (!b) return; closeMenu();
+  ({open:openFile, saveAs:saveAsFile,
+    versions:() => CLOUD() && SuiteCloud.versionsDialog(), dljson:() => downloadBlob(slug() + '.json', new Blob([JSON.stringify(state, null, 1)], {type:'application/json'})),
+    new:async () => { if (CLOUD()){ const n = await SuiteCloud.askName(LG('Nuevo cálculo', 'New calculation')); if (n == null) return;
+        state = normalize(blank()); state.name = n; fileHandle = null; fileName = ''; undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); dirty = false; MD = null; persist(); render(); SuiteCloud.detach(); SuiteCloud.createFromCurrent(n).then(() => render()); return; }
+      if (dirty && hasData() && !await uiConfirm(LG('Hay cambios sin guardar. ¿Empezar un cálculo nuevo?', 'There are unsaved changes. Start a new calculation?'))) return; state = normalize(blank()); fileHandle = null; fileName = ''; driveId = ''; driveStamp = ''; driveFolder = ''; driveRO = false; undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); dirty = false; MD = null; persist(); render(); },
+    imp:startImport, ecb:fetchEcb, xlsxTab:() => exportTab(false), xlsx:() => exportXlsx(false), sheets:() => exportXlsx(true), print:() => window.print(),
+    thou1:() => { state.thou = true; commit(); }, thou0:() => { state.thou = false; commit(); }, dec0:() => { state.dec = 0; commit(); }, dec2:() => { state.dec = 2; commit(); },
+    guide:() => { ui.tab = 'cfg'; saveUi(); render(); setTimeout(() => { const g = $('#guide'); if (g) g.scrollIntoView({behavior:'smooth'}); }, 30); }, sample:loadSample,
+    logo:() => $('#logoIn').click(), logoOff:() => { logoUrl = ''; try{ localStorage.removeItem(STORE_KEY+'-logo'); }catch(e){} showLogo(); toast(LG('Logo quitado', 'Logo removed')); }})[b.dataset.m]?.(); });
+
+/* ---------- logo de la empresa (menú ⋯): se guarda en este navegador y sale a la izquierda de la barra azul ---------- */
+let logoUrl = ''; try{ logoUrl = localStorage.getItem(STORE_KEY+'-logo') || ''; }catch(e){}
+function showLogo(){ const w = $('#logo'); w.hidden = !logoUrl; if (logoUrl) w.querySelector('img').src = logoUrl; $('#mLogoOff').hidden = !logoUrl; }
+$('#logoIn').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const r = new FileReader(); r.onerror = () => uiAlert(LG('No se pudo leer la imagen.', 'Could not read the image.'));
+  r.onload = () => { const img = new Image(); img.onerror = () => uiAlert(LG('El archivo no es una imagen que el navegador pueda mostrar.', 'The file is not an image the browser can display.'));
+    img.onload = () => {
+      const nw = img.naturalWidth || 300, nh = img.naturalHeight || 84, sc = Math.min(1, 84 / nh, 600 / nw), cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(nw * sc)); cv.height = Math.max(1, Math.round(nh * sc)); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      logoUrl = cv.toDataURL('image/png'); showLogo();
+      try{ localStorage.setItem(STORE_KEY+'-logo', logoUrl); toast(LG('Logo de la empresa añadido', 'Company logo added')); }catch(e){ toast(LG('Logo añadido, pero este navegador no permite recordarlo para la próxima vez', 'Logo added, but this browser will not remember it next time')); } };
+    img.src = r.result; };
+  r.readAsDataURL(f); };
+
+/* ---------- datos de ejemplo (inventados): dos entidades con producto principal, otros y penalizaciones ---------- */
+async function loadSample(){
+  if (hasData() && !await uiConfirm(LG('Se sustituirá el cálculo actual por datos de ejemplo. ¿Seguir?', 'The current calculation will be replaced by sample data. Continue?'))) return;
+  const y = new Date().getFullYear(), s = normalize(Object.assign(blank(), {name:LG('Intereses de demora — ejemplo', 'Late payment interest — sample'), years:[y]}));
+  const mro = [2.15, 2.15, 2.15, 2.15, 2.15, 2.15, 2.4, 2.4, 2.4, 2.65, 2.65, 2.65];
+  s.rates[y] = {mro, dfr:mro.map(v => Math.round((v - 0.15) * 100) / 100), mlf:mro.map(v => Math.round((v + 0.25) * 100) / 100), at:''};
+  const d = (yy, m, dd) => `${yy}-${pad(m)}-${pad(dd)}`, it = (cat, prod, ctr, amt, price, esc, ret, inv, paid) => ({id:uid(), cat, prod, ctr, doc:'', amt, price, esc, ret, inv, paid:paid || '', note:''});
+  const A = newSup(LG('Entidad Norte', 'North entity')), B = newSup(LG('Entidad Sur', 'South entity'), LG('Tipo 1', 'Type 1')), B2 = newSup(LG('Entidad Sur', 'South entity'), LG('Tipo 2', 'Type 2'));
+  A.items = [it('pp', '1', 'CT-101', 100000, 500000, 1.6588, 3, d(y - 1, 4, 22)), it('pp', '2', 'CT-102', 100000, 500000, 1.6749, 3, d(y - 1, 7, 27)), it('pp', '3', 'CT-103', 100000, 500000, 1.3534, 5, d(y - 1, 9, 24)), it('pp', '4', 'CT-104', 120000, 0, 0, 0, d(y, 1, 20)),
+    it('pp', '5', 'CT-105', 120000, 500000, 1.7011, 3, d(y, 3, 24), d(y, 9, 30)), it('ot', '', '', 120000, null, null, null, d(y - 1, 11, 18)), it('ot', '', '', 40000, null, null, null, d(y, 2, 9)), it('pen', '1', 'CT-101', -50000, null, null, null, d(y - 1, 10, 3)), it('pen', '2', 'CT-102', -50000, null, null, null, d(y, 1, 12))];
+  B.items = [it('pp', '1', 'CT-201', 100000, 500000, 1.6588, 3, d(y - 1, 4, 15)), it('pp', '2', 'CT-202', 100000, 500000, 1.6930, 3, d(y, 2, 3)), it('ot', '', '', 150000, null, null, null, d(y - 1, 12, 2)), it('ot', '', '', 180000, null, null, null, d(y, 5, 14)), it('ot', '', '', 140000, null, null, null, d(y, 6, 2), d(y, 10, 15)), it('pen', '3', 'CT-201', -50000, null, null, null, d(y - 1, 10, 3))];
+  A.yrs[y] = {apa:d(y, 6, 12), po:'4500012345'}; B.yrs[y] = {apa:'', po:''};
+  B2.items = [it('pp', '1', 'CT-301', 80000, 400000, 1.6, 3, d(y - 1, 10, 6)), it('ot', '', '', 90000, null, null, null, d(y, 1, 20)), it('ot', '', '', 60000, null, null, null, d(y, 5, 14))]; B2.yrs[y] = {apa:'', po:''};
+  s.sups = [A, B, B2]; state = normalize(s); ui.year = y; ui.tab = 'sum'; ui.sup = A.id; MD = null; saveUi(); commit(); toast(LG('Cargados datos de ejemplo', 'Sample data loaded'));
+}
+
+/* ---------- arranque ---------- */
+window.__intereses = {get state(){ return state; }, set state(s){ state = normalize(s); commit(); }, render, freshIds, drvOpen, saveToDrive, calcItem, calcSup, bookSheets, xlsxBlob, readXlsx, findBlocks, openImport, loadSample, get MD(){ return MD; }};
+$('#bLang').onclick = langMenu;   // menú de idioma: español, inglés, francés y alemán
+showLogo();
+render();
+// almacén en la nube (Apps Script con la URL del almacén configurada, o ?cloudmock para probar sin Google)
+if (window.SuiteCloud && (GAS || /[?&]cloudmock\b/.test(location.search) || (() => { try{ return parent !== window && /[?&]cloudmock\b/.test(parent.location.search); }catch(e){ return false; } })())) SuiteCloud.init({
+  app:'intereses', appName:APP_NAME, L:LG, loc:LOC, toast,
+  storeUrl:() => GAS ? gas('storeUrl') : Promise.resolve(''),
+  ticket:() => GAS ? gas('storeTicket') : Promise.resolve(''),   // para entrar con una cuenta de Gmail ajena (implementación externa)
+  getContent:() => JSON.stringify(state, null, 1), getName:() => state.name || '', setName:n => { state.name = n; lastSnap = JSON.stringify(state); persist(); render(); },
+  apply:cloudApply, blank:() => { state = normalize(blank()); fileHandle = null; fileName = ''; undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); dirty = false; MD = null; persist(); render(); },
+  saved:() => { dirty = false; persist(); }, onState:() => { renderChrome(); updateSaveState(); },
+  openJson:openLocalJson, openDrive:GAS ? openFromDrive : null,
+  notify:o => GAS ? gas('shareMail', o.to, o.name, o.id, o.role, o.message || '', ui.lang) : new Promise(r => setTimeout(r, 200))
+}).then(on => { if (on) render(); });
+})();
+</script>
+</body>
+</html>

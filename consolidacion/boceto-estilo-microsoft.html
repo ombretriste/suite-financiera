@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boceto · estilo Microsoft</title>
+<style>
+:root{
+  --brand:#0F6CBD; --brand-d:#115EA3; --brand-dd:#0C3B5E; --brand-l:#EBF3FC;
+  --bg:#F5F5F5; --card:#FFFFFF; --line:#E0E0E0; --line2:#D1D1D1;
+  --tx:#242424; --tx2:#616161; --tx3:#8A8A8A;
+  --ok:#107C10; --ok-l:#F1FAF1; --warn:#BC4B09; --warn-l:#FFF9F5; --bad:#C50F1F;
+  --font:"Segoe UI","Segoe UI Web (West European)",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:13px/1.4 var(--font);color:var(--tx);background:var(--bg);display:flex;flex-direction:column;min-width:1100px}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* barra de aplicación */
+.appbar{height:44px;background:var(--brand-dd);color:#fff;display:flex;align-items:center;gap:14px;padding:0 12px 0 0}
+.waffle{width:48px;height:44px;display:grid;place-items:center}
+.waffle i{display:grid;grid-template-columns:repeat(3,3px);gap:3px}
+.waffle i b{width:3px;height:3px;background:#fff}
+.appname{font-weight:600;font-size:15px;letter-spacing:.1px}
+.sep{width:1px;height:20px;background:rgba(255,255,255,.3)}
+.doc{font-size:13px;opacity:.95;display:flex;align-items:center;gap:8px}
+.doc small{opacity:.7;font-size:12px}
+.grow{flex:1}
+.abtn{height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border-radius:4px;color:#fff;background:transparent;border:0;font:inherit;cursor:pointer}
+.abtn:hover{background:rgba(255,255,255,.12)}
+.avatar{width:28px;height:28px;border-radius:50%;background:#C7E0F4;color:var(--brand-dd);font-weight:600;font-size:11px;display:grid;place-items:center}
+
+/* pestañas tipo cinta */
+.ribbon{background:#fff;border-bottom:1px solid var(--line)}
+.rtabs{display:flex;align-items:flex-end;gap:2px;padding:0 12px;height:38px}
+.rtab{position:relative;padding:0 12px;height:38px;display:flex;align-items:center;gap:6px;color:var(--tx2);cursor:pointer;user-select:none}
+.rtab:hover{color:var(--tx);background:#FAFAFA}
+.rtab.on{color:var(--tx);font-weight:600}
+.rtab.on:after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:2px 2px 0 0;background:var(--brand)}
+.rtab .n{font-size:11px;color:var(--tx3);font-weight:400}
+.cmdbar{height:44px;display:flex;align-items:center;gap:2px;padding:0 12px;border-top:1px solid #F0F0F0}
+.cmd{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:4px;border:0;background:transparent;color:var(--tx);font:inherit;cursor:pointer}
+.cmd:hover{background:#F0F0F0}
+.cmd svg{color:var(--brand)}
+.vsep{width:1px;height:22px;background:var(--line);margin:0 6px}
+.field{display:inline-flex;align-items:center;gap:8px;color:var(--tx2)}
+select,input{font:inherit;color:var(--tx);height:30px;border:1px solid var(--line2);border-bottom-color:#616161;border-radius:4px;background:#fff;padding:0 8px}
+select{padding-right:24px}
+input:focus,select:focus{outline:none;border-bottom:2px solid var(--brand)}
+
+/* área de trabajo */
+main{flex:1;overflow:auto;padding:16px 20px 24px}
+.crumb{display:flex;align-items:baseline;gap:10px;margin:2px 0 14px}
+.crumb h1{font-size:20px;font-weight:600;margin:0}
+.crumb span{color:var(--tx2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card + .card{margin-top:16px}
+.grid2 .card + .card,.kpis .card + .card{margin-top:0}
+.ch{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.ch h2{font-size:14px;font-weight:600;margin:0}
+.ch .meta{color:var(--tx2);font-size:12px}
+.cb{padding:14px 16px}
+.btn{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:4px;border:1px solid var(--line2);background:#fff;color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:#F5F5F5}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.pri:hover{background:var(--brand-d)}
+.btn.sub{border-color:transparent;color:var(--brand);font-weight:400;padding:0 8px}
+
+.form{display:grid;grid-template-columns:150px 1fr 150px 1fr;gap:10px 14px;align-items:center}
+.form label{color:var(--tx2)}
+.form input{width:100%}
+.form input.num{text-align:right}
+
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--tx2);font-size:12px;text-align:left;background:#FAFAFA;border-bottom:1px solid var(--line);padding:8px 10px;white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid #F0F0F0;white-space:nowrap}
+tr:hover td{background:#F7FAFE}
+.r{text-align:right}.c{text-align:center}
+tfoot td{font-weight:600;border-top:2px solid var(--tx);border-bottom:0;background:#fff}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:2px;font-size:11px;font-weight:600;border:1px solid}
+.tag.blue{color:var(--brand-d);background:var(--brand-l);border-color:#B4D6FA}
+.tag.grey{color:var(--tx2);background:#F5F5F5;border-color:var(--line)}
+.tag.amber{color:var(--warn);background:var(--warn-l);border-color:#FDCFB4}
+.tag.green{color:var(--ok);background:var(--ok-l);border-color:#9FD89F}
+.tree{display:flex;align-items:center;gap:6px}
+.tree .ind{display:inline-block}
+.muted{color:var(--tx3)}
+.link{color:var(--brand);cursor:pointer}
+.chk{width:16px;height:16px;border:1px solid #616161;border-radius:2px;display:inline-block;vertical-align:middle}
+.ver{display:flex;gap:10px;align-items:center}
+.verpill{display:flex;align-items:center;gap:10px;border:1px solid var(--brand);background:var(--brand-l);border-radius:4px;padding:6px 10px}
+.verpill b{color:var(--brand-d)}
+
+/* panel */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.kpi{padding:14px 16px}
+.kpi .l{color:var(--tx2);font-size:12px}
+.kpi .v{font-size:24px;font-weight:600;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12px;color:var(--tx2)}
+.kpi .d .up{color:var(--ok);font-weight:600}
+.kpi .bar{height:4px;background:#EBEBEB;border-radius:2px;margin-top:10px;overflow:hidden}
+.kpi .bar i{display:block;height:100%;background:var(--brand)}
+.chart{padding:8px 16px 14px}
+
+/* hojas y barra de estado tipo Excel */
+.sheets{height:32px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:stretch;padding-left:12px}
+.sheet{display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--tx2);border-right:1px solid var(--line);cursor:pointer}
+.sheet.on{background:var(--bg);color:var(--brand-d);font-weight:600;box-shadow:inset 0 -2px 0 var(--brand)}
+.sheet .add{color:var(--tx2)}
+.status{height:24px;background:#F3F3F3;border-top:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:0 14px;font-size:12px;color:var(--tx2)}
+.status .ok{color:var(--ok)}
+
+.hide{display:none}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="waffle"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i></div>
+  <div class="appname">Consolidación POC</div>
+  <div class="sep"></div>
+  <div class="doc">Programa de ejemplo · Hospital <small>— Guardado en Google Drive</small></div>
+  <div class="grow"></div>
+  <button class="abtn" title="Deshacer"><svg class="i" viewBox="0 0 16 16"><path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H7"/></svg></button>
+  <button class="abtn" title="Rehacer"><svg class="i" viewBox="0 0 16 16"><path d="m11 3 3 3-3 3"/><path d="M14 6H6.5a4 4 0 0 0 0 8H9"/></svg></button>
+  <div class="sep"></div>
+  <button class="abtn"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg>ES</button>
+  <div class="avatar">JA</div>
+</header>
+
+<nav class="ribbon">
+  <div class="rtabs" id="tabs">
+    <div class="rtab" data-v="panel">Panel</div>
+    <div class="rtab on" data-v="estr"><span class="n">1</span>Estructura contractual</div>
+    <div class="rtab"><span class="n">2</span>Datos reales</div>
+    <div class="rtab"><span class="n">3</span>Calculadora de cierre</div>
+    <div class="rtab"><span class="n">4</span>Ajustes de consolidación</div>
+    <div class="rtab"><span class="n">5</span>Previsiones</div>
+    <div class="rtab">Metodología</div>
+  </div>
+  <div class="cmdbar">
+    <button class="cmd"><svg class="i" viewBox="0 0 16 16"><path d="M3 2h8l2 2v10H3z"/><path d="M5 2v4h6V2M5 14v-4h6v4"/></svg>Guardar</button>
+    <button class="cmd"><svg class="i" viewBox="0 0 16 16"><path d="M2 5V3h5l1.5 2H14v8H2z"/></svg>Abrir</button>
+    <div class="vsep"></div>
+    <button class="cmd"><svg class="i" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M2 10h12M6 2v12"/></svg>Exportar a Excel</button>
+    <button class="cmd"><svg class="i" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="9" rx="1"/><path d="M8 12v2M5 14h6"/></svg>PowerPoint</button>
+    <div class="vsep"></div>
+    <button class="cmd"><svg class="i" viewBox="0 0 16 16"><path d="M3 2h10v12H3zM6 5h4M6 8h4M6 11h2"/></svg>Plan de cuentas</button>
+    <button class="cmd"><svg class="i" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>Más</button>
+    <div class="grow"></div>
+    <span class="field">Cierre
+      <select><option>Junio</option></select>
+      <select><option>2026</option></select>
+    </span>
+    <div class="vsep"></div>
+    <span class="field">Unidades <select><option>€</option><option>Miles €</option></select></span>
+  </div>
+</nav>
+
+<main>
+<!-- ESTRUCTURA -->
+<section id="v-estr">
+  <div class="crumb"><h1>Estructura contractual</h1><span>OD 1 · Construcción del hospital · Cost to cost</span></div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="ch"><h2>Cliente y contrato</h2></div>
+      <div class="cb form">
+        <label>Cliente final</label><input value="Servicio Regional de Salud">
+        <label>Código cliente</label><input value="CL-001">
+        <label>Contrato</label><input value="EXP-2025/118">
+        <label>Precio del contrato</label><input class="num" value="11.500.000">
+        <label>Firma</label><input value="15/12/2025">
+        <label>Fin previsto</label><input value="30/06/2027">
+        <label>Unidad de negocio</label><input value="Edificación singular">
+        <label>Código del programa</label><input value="PRG-HOSP-01">
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>Análisis IFRS 15</h2><span class="meta">Obligaciones de desempeño: 2</span><div class="grow"></div><button class="btn sub">+ Añadir obligación</button></div>
+      <table>
+        <thead><tr><th>Nº</th><th>Descripción</th><th>Criterio</th><th class="r">Precio asignado</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Construcción del hospital</td><td><span class="tag blue">Cost to cost</span></td><td class="r">10.000.000</td></tr>
+          <tr><td>2</td><td>Suministro de equipamiento médico</td><td><span class="tag amber">At delivery</span></td><td class="r">1.500.000</td></tr>
+        </tbody>
+        <tfoot><tr><td></td><td>Total contrato</td><td></td><td class="r">11.500.000</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><h2>Versiones de la estructura</h2><div class="grow"></div><button class="btn">+ Nueva versión</button></div>
+    <div class="cb ver">
+      <div class="verpill"><b>V1</b> desde el inicio <span class="muted">·</span> margen 22,0 %</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><h2>Árbol de sociedades</h2><span class="meta">La cabecera firma con el cliente; cada filial factura a su matriz.</span><div class="grow"></div><button class="btn">+ Añadir filial</button></div>
+    <table>
+      <thead><tr>
+        <th>Sociedad</th><th>Código</th><th>Posición</th><th class="c">Venta manual</th>
+        <th class="r">Importe a facturar</th><th class="r">Coste propio previsto</th><th class="r">Coste de filiales</th>
+        <th class="r">Coste total</th><th class="r">Margen</th><th class="r">% Margen</th><th></th>
+      </tr></thead>
+      <tbody>
+        <tr><td><b>Constructora Matriz SA</b></td><td>1000</td><td><span class="tag blue">Cabecera</span> <span class="muted">→ CL-001</span></td><td class="c"><span class="chk"></span></td><td class="r">10.000.000</td><td class="r">3.500.000</td><td class="r">5.200.000</td><td class="r">8.700.000</td><td class="r">1.300.000</td><td class="r">13,0 %</td><td class="r link">+ Filial</td></tr>
+        <tr><td style="padding-left:14px"><span class="muted">└ </span>Ingeniería Diseño SL</td><td>2000</td><td><span class="tag grey">Nivel 1</span> <span class="muted">→ 1000</span></td><td class="c"><span class="chk"></span></td><td class="r">1.200.000</td><td class="r">1.000.000</td><td class="r muted">—</td><td class="r">1.000.000</td><td class="r">200.000</td><td class="r">16,7 %</td><td class="r link">+ Filial</td></tr>
+        <tr><td style="padding-left:14px"><span class="muted">└ </span>Instalaciones Técnicas SA</td><td>3000</td><td><span class="tag grey">Nivel 1</span> <span class="muted">→ 1000</span></td><td class="c"><span class="chk"></span></td><td class="r">4.000.000</td><td class="r">1.800.000</td><td class="r">1.700.000</td><td class="r">3.500.000</td><td class="r">500.000</td><td class="r">12,5 %</td><td class="r link">+ Filial</td></tr>
+        <tr><td style="padding-left:34px"><span class="muted">└ </span>Montajes Eléctricos SL</td><td>3100</td><td><span class="tag grey">Nivel 2</span> <span class="muted">→ 3000</span></td><td class="c"><span class="chk"></span></td><td class="r">1.700.000</td><td class="r">1.500.000</td><td class="r muted">—</td><td class="r">1.500.000</td><td class="r">200.000</td><td class="r">11,8 %</td><td class="r link">+ Filial</td></tr>
+        <tr><td class="muted"><i>Ajustes de consolidación</i></td><td class="muted">9999</td><td colspan="9" class="muted">Homogeneización y eliminaciones intercompañía. No contrata ni cuesta propio.</td></tr>
+      </tbody>
+      <tfoot><tr><td>Grupo (consolidado)</td><td></td><td></td><td></td><td class="r">10.000.000</td><td class="r">7.800.000</td><td class="r muted">eliminado</td><td class="r">7.800.000</td><td class="r">2.200.000</td><td class="r">22,0 %</td><td></td></tr></tfoot>
+    </table>
+  </div>
+</section>
+
+<!-- PANEL -->
+<section id="v-panel" class="hide">
+  <div class="crumb"><h1>Panel</h1><span>Cierre junio 2026 · OD 1 · Construcción del hospital</span></div>
+  <div class="kpis">
+    <div class="card kpi"><div class="l">Grado de avance</div><div class="v">42,6 %</div><div class="d"><span class="up">+6,1 pp</span> respecto a mayo</div><div class="bar"><i style="width:42.6%"></i></div></div>
+    <div class="card kpi"><div class="l">Ventas reconocidas (acum.)</div><div class="v">4.260.000</div><div class="d">Precio 10.000.000</div></div>
+    <div class="card kpi"><div class="l">Facturado al cliente</div><div class="v">3.900.000</div><div class="d">Obra ejecutada pendiente <b>360.000</b></div></div>
+    <div class="card kpi"><div class="l">Cobrado</div><div class="v">3.150.000</div><div class="d">Pendiente de cobro <b>750.000</b></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="ch"><h2>Coste incurrido: real frente a previsión</h2><div class="grow"></div><span class="tag green">En línea</span></div>
+      <div class="chart">
+        <svg viewBox="0 0 520 200" width="100%" style="display:block;font:11px var(--font)">
+          <g stroke="#EBEBEB"><line x1="40" y1="20" x2="510" y2="20"/><line x1="40" y1="70" x2="510" y2="70"/><line x1="40" y1="120" x2="510" y2="120"/><line x1="40" y1="170" x2="510" y2="170"/></g>
+          <g fill="#8A8A8A" text-anchor="end"><text x="34" y="24">3,0M</text><text x="34" y="74">2,0M</text><text x="34" y="124">1,0M</text><text x="34" y="174">0</text></g>
+          <g fill="#0F6CBD">
+            <rect x="58" y="145" width="22" height="25"/><rect x="136" y="128" width="22" height="42"/><rect x="214" y="112" width="22" height="58"/><rect x="292" y="96" width="22" height="74"/><rect x="370" y="78" width="22" height="92"/><rect x="448" y="62" width="22" height="108"/>
+          </g>
+          <g fill="#B4D6FA">
+            <rect x="82" y="142" width="22" height="28"/><rect x="160" y="125" width="22" height="45"/><rect x="238" y="108" width="22" height="62"/><rect x="316" y="93" width="22" height="77"/><rect x="394" y="80" width="22" height="90"/><rect x="472" y="66" width="22" height="104"/>
+          </g>
+          <g fill="#616161" text-anchor="middle"><text x="81" y="188">ene</text><text x="159" y="188">feb</text><text x="237" y="188">mar</text><text x="315" y="188">abr</text><text x="393" y="188">may</text><text x="471" y="188">jun</text></g>
+        </svg>
+        <div style="display:flex;gap:16px;color:var(--tx2);font-size:12px"><span><i style="display:inline-block;width:10px;height:10px;background:#0F6CBD;margin-right:6px"></i>Real</span><span><i style="display:inline-block;width:10px;height:10px;background:#B4D6FA;margin-right:6px"></i>Previsión</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><h2>Resultado por sociedad</h2><span class="meta">acumulado a junio</span></div>
+      <table>
+        <thead><tr><th>Sociedad</th><th class="r">Ventas</th><th class="r">Coste</th><th class="r">Margen</th><th class="r">%</th></tr></thead>
+        <tbody>
+          <tr><td>Constructora Matriz SA</td><td class="r">4.260.000</td><td class="r">3.706.200</td><td class="r">553.800</td><td class="r">13,0 %</td></tr>
+          <tr><td>Ingeniería Diseño SL</td><td class="r">780.000</td><td class="r">650.000</td><td class="r">130.000</td><td class="r">16,7 %</td></tr>
+          <tr><td>Instalaciones Técnicas SA</td><td class="r">1.520.000</td><td class="r">1.330.000</td><td class="r">190.000</td><td class="r">12,5 %</td></tr>
+          <tr><td>Montajes Eléctricos SL</td><td class="r">612.000</td><td class="r">540.000</td><td class="r">72.000</td><td class="r">11,8 %</td></tr>
+          <tr><td class="muted">Ajustes de consolidación</td><td class="r">−2.912.000</td><td class="r">−2.903.000</td><td class="r">−9.000</td><td class="r muted">—</td></tr>
+        </tbody>
+        <tfoot><tr><td>Grupo</td><td class="r">4.260.000</td><td class="r">3.323.200</td><td class="r">936.800</td><td class="r">22,0 %</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="sheets">
+  <div class="sheet on">1 · Construcción del hospital <span class="tag blue">Cost to cost</span></div>
+  <div class="sheet">2 · Suministro de equipamiento médico <span class="tag amber">At delivery</span></div>
+  <div class="sheet add">+</div>
+</div>
+<div class="status">
+  <span class="ok">● Listo</span><span>Guardado 09:25</span><span>Cierre: jun-2026</span><span>Versión de estructura: V1</span><div class="grow"></div><span>v4.4.0</span>
+</div>
+
+<script>
+document.getElementById('tabs').addEventListener('click',e=>{
+  const t=e.target.closest('.rtab'); if(!t||!t.dataset.v) return;
+  document.querySelectorAll('.rtab').forEach(x=>x.classList.toggle('on',x===t));
+  document.getElementById('v-estr').classList.toggle('hide',t.dataset.v!=='estr');
+  document.getElementById('v-panel').classList.toggle('hide',t.dataset.v!=='panel');
+});
+</script>
+</body>
+</html>

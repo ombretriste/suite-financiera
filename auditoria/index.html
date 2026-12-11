@@ -1,0 +1,1780 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión de Auditoría</title>
+<style>
+/* estilo Microsoft / Fluent, como el modelo contable y la escalación de pagos */
+:root{
+  --bg:#f5f5f5;--panel:#fff;--ink:#242424;--muted:#616161;--line:#e0e0e0;--line2:#c7c7c7;
+  --accent:#0f6cbd;--accent-d:#115ea3;--accent-soft:#ebf3fc;--accent-bd:#b4d6fa;--neg:#c50f1f;--pos:#107c10;--pos-soft:#f1faf1;--warn:#bc4b09;--warn-soft:#fff4ec;
+  --head:#fafafa;--input:#fff;--sec:#f0f0f0;--total:#f7f7f7;--hover:#f0f0f0;--rowhov:#f5f9fe;
+  --appbar:#0c3b5e;--appink:#fff;--status:#f0f0f0;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1f1f1f;--panel:#292929;--ink:#f0f0f0;--muted:#adadad;--line:#3d3d3d;--line2:#5c5c5c;
+  --accent:#479ef5;--accent-d:#62abf5;--accent-soft:#082338;--accent-bd:#0e4775;--neg:#ff6b78;--pos:#54b054;--pos-soft:#052505;--warn:#f4a266;--warn-soft:#3b2416;
+  --head:#2e2e2e;--input:#1f1f1f;--sec:#333;--total:#2e2e2e;--hover:#3a3a3a;--rowhov:#2f3540;
+  --appbar:#141414;--appink:#fff;--status:#242424;
+}}
+*{box-sizing:border-box}
+b,strong{font-weight:600}
+h1,h2,h3{font-weight:600}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 "Segoe UI","Segoe UI Web (West European)",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+/* barra de aplicación */
+.appbar{display:flex;align-items:center;gap:12px;height:44px;padding:0 10px 0 16px;background:var(--appbar);color:var(--appink)}
+.brand{font-weight:600;font-size:15px;white-space:nowrap;letter-spacing:.1px}
+.asep{width:1px;height:20px;background:rgba(255,255,255,.3);flex:none}
+.progname{min-width:160px;max-width:420px;width:32ch;font:inherit;font-size:13.5px;border:1px solid transparent;background:transparent;color:var(--appink);padding:4px 8px;border-radius:4px}
+.progname::placeholder{color:rgba(255,255,255,.6)}
+.progname:hover{background:rgba(255,255,255,.1)}
+.progname:focus{background:#fff;color:#242424;outline:none}
+.savestate{font-size:13px;color:rgba(255,255,255,.75);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.savestate.dirty{color:#ffd08a}
+.grow{flex:1}
+.appbar>button,.appbar>.menuwrap>button{border:0;background:transparent;color:var(--appink);height:32px;min-width:32px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.appbar>button:hover,.appbar>.menuwrap>button:hover{background:rgba(255,255,255,.12)}
+.appbar>button:disabled{opacity:.4;background:transparent}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
+.iconbtn:disabled{opacity:.35;cursor:default}
+/* pestañas tipo cinta, con icono */
+nav.tabs{display:flex;gap:2px;padding:0 12px;align-items:stretch;height:40px;overflow-x:auto}
+nav.tabs button{position:relative;border:0;border-radius:0;background:transparent;padding:0 12px;white-space:nowrap;font-size:13px;color:var(--muted);font-weight:400;display:inline-flex;align-items:center;gap:7px}
+nav.tabs button svg.ic{color:var(--muted)}
+nav.tabs button.on svg.ic{color:var(--accent)}
+nav.tabs button:hover{color:var(--ink);background:var(--head)}
+nav.tabs button.on{color:var(--ink);font-weight:600}
+nav.tabs button.on::after{content:'';position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:2px 2px 0 0;background:var(--accent)}
+.vsep{width:1px;height:22px;background:var(--line);margin:0 6px;flex:none}
+.escchip{align-self:center;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:620px}
+.escchip b{color:var(--ink);font-weight:600}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;color:var(--ink);font-weight:400;top:calc(100% + 4px);z-index:50;min-width:330px;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 16px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);padding:4px;display:flex;flex-direction:column}
+.menu[hidden]{display:none}
+.menu button{border:0;background:transparent;text-align:left;padding:7px 10px;border-radius:4px;display:flex;align-items:center;gap:9px}
+.menu button[hidden]{display:none}
+.menu button svg.ic{color:var(--accent)}
+.menu button.danger{color:var(--neg)}
+.menu .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 10px}
+.menu .seg button{display:inline-block;padding:4px 10px;border-radius:0}
+.menu button:hover{background:var(--hover)}
+.menu .mlbl{font-size:13px;font-weight:600;color:var(--muted);padding:6px 10px 2px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:5px 12px;border-radius:4px;white-space:nowrap}
+button:hover,.btn:hover{background:var(--hover)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:var(--accent-d)}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:3px 7px}
+button.ghost:hover{color:var(--ink);background:var(--hover)}
+button.danger:hover{color:var(--neg);border-color:var(--neg)}
+/* hojas bajo las pestañas, como en Excel; barra de estado abajo */
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:20}
+.potabs{display:flex;align-items:stretch;height:34px;padding-left:12px;background:var(--head);border-top:1px solid var(--line);overflow-x:auto}
+.potabs[hidden]{display:none}
+.potabs button{border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;color:var(--muted);padding:0 14px;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.potabs button:hover{background:var(--hover);color:var(--ink)}
+.potabs button.on{background:var(--panel);color:var(--accent);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.potabs button.add{color:var(--accent)}
+.potabs .cnt{font-size:12px;color:var(--muted);font-weight:400}
+.statusbar{display:flex;align-items:center;gap:18px;height:24px;padding:0 14px;background:var(--status);border-top:1px solid var(--line);font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.statusbar .ready{color:var(--pos)}
+/* título de la página */
+.crumb{display:flex;align-items:baseline;gap:10px;margin:2px 0 14px;flex-wrap:wrap}
+.crumb h1{font-size:20px;margin:0}
+.crumb span{color:var(--muted)}
+main{padding:16px 20px 50px;max-width:1900px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+/* cabecera de tarjeta con línea separadora */
+.card>h2:first-child,.card>.ehead:first-child{margin:-16px -16px 14px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:45px}
+.card>h2:first-child{padding:12px 16px}
+.card h2{font-size:14px;font-weight:600;margin:0 0 4px}
+.card .sub{color:var(--muted);margin:0 0 12px}
+.ehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ehead h2{margin:0}
+.ehead .sp{flex:1}
+.card>.ehead .progname{color:var(--ink);border-color:transparent;font-weight:600}
+.card>.ehead .progname:hover{background:var(--hover)}
+.card>.ehead .progname:focus{background:var(--input);border-color:var(--line2);border-bottom:2px solid var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi .v{font-size:22px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.grid2>.card{margin:0}
+@media (max-width:1100px){.grid2{grid-template-columns:1fr}}
+.fgrid{display:grid;grid-template-columns:max-content 1fr;gap:8px 14px;align-items:center}
+.fgrid>label{color:var(--muted);font-size:13px;text-align:right}
+.fgrid .hint{grid-column:2;color:var(--muted);font-size:12px;margin-top:-4px}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.tw.tall{max-height:calc(100vh - 280px)}
+/* las tablas ocupan todo el ancho de la tarjeta */
+.card>.tw,.card>details>.tw{margin-left:-16px;margin-right:-16px;border-left:0;border-right:0;border-radius:0}
+.card table.narrow{width:auto;min-width:640px}
+.card table.narrow th,.card table.narrow td{padding-left:16px;padding-right:16px}
+.card>.tw:last-child,.card>details:last-child>.tw:last-child{margin-bottom:-16px;border-bottom:0}
+.card>.ehead:first-child+.tw,.card>.ehead:first-child+details>.tw:first-of-type{border-top:0}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;border-bottom:1px solid var(--sec);text-align:left;white-space:nowrap;vertical-align:middle;background:var(--panel)}
+thead th{position:sticky;top:0;z-index:2;background:var(--head);font-size:13px;font-weight:600;color:var(--muted);border-bottom-color:var(--line2)}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+/* cabecera de una columna de casillas: el texto queda encima del número escrito (relleno + borde de la casilla) */
+th.in{padding-right:15px}
+/* tabla de cobros y pagos compacta, para que quepa entera en pantalla */
+table.compact th,table.compact td{padding:3px 4px}
+table.compact th.in{padding-right:12px}
+table.compact input.cell,table.compact select.cell{padding:3px 5px}
+table.compact input.cell.d{width:116px;min-width:116px}
+table.compact td.wrap{white-space:normal;max-width:130px;font-size:12px;line-height:1.25}
+.w110c{width:110px!important;min-width:110px!important}.w200{width:200px!important;min-width:200px!important}
+tbody tr:hover td{background:var(--rowhov)}
+tfoot td{position:sticky;bottom:0;background:var(--total);font-weight:600;border-top:1px solid var(--line2)}
+tr.tot td{background:var(--total);font-weight:600}
+tr.base td{background:var(--accent-soft)}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--ink)}
+input.cell,select.cell,textarea.cell{font:inherit;color:var(--ink);background:var(--input);border:1px solid var(--line2);border-radius:4px;padding:4px 6px;width:100%;min-width:60px}
+input.cell:focus,select.cell:focus,textarea.cell:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 -1px 0 var(--accent);background:var(--panel)}
+td input.cell,td select.cell{border-color:transparent;background:transparent}
+td input.cell:hover,td select.cell:hover{border-color:var(--line2)}
+td input.cell:focus,td select.cell:focus{border-color:var(--accent);background:var(--panel)}
+input.cell.num{text-align:right;font-variant-numeric:tabular-nums}
+td:has(> input.cell.num){text-align:right}
+input.cell.d.dman{background:var(--warn-soft);border-color:var(--warn);font-weight:600}
+input.cell[readonly]{background:transparent;border-color:transparent}
+input.cell.d{width:128px;min-width:128px;padding:3px 4px}
+input.cell.warn{color:var(--warn)}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+tr.badrow td{background:var(--warn-soft)}
+.vchip{font:11.5px ui-monospace,Consolas,Menlo,monospace;padding:2px 7px;border-radius:2px;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-bd)}
+.vchip:hover{background:var(--accent-soft);border-color:var(--accent)}
+.mailprev{border:1px solid var(--line);border-radius:4px;padding:12px 14px;background:var(--panel);font-size:13px;box-shadow:inset 0 3px 0 var(--accent)}
+.mailprev hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.mailbody{white-space:pre-wrap;line-height:1.5}
+.mailbody mark{background:var(--warn-soft);color:var(--warn);border-radius:2px;padding:0 2px}
+.w60{width:60px!important;min-width:60px!important}.w180{width:180px!important;min-width:180px!important}.w120{width:120px!important;min-width:120px!important}.w220{width:220px!important;min-width:220px!important}.w80{width:80px!important;min-width:80px!important}.w110{width:110px!important;min-width:110px!important}.w140{width:140px!important;min-width:140px!important}.w280{width:280px!important;min-width:280px!important}
+.badge{display:inline-block;font-size:11px;padding:0 6px;line-height:18px;border-radius:2px;background:var(--head);color:var(--muted);font-weight:600;border:1px solid var(--line)}
+.badge.manual,.badge.mtab{background:var(--warn-soft);color:var(--warn);border-color:#fdcfb4}
+.badge.mprev,.badge.lectxp{background:var(--sec);color:var(--warn);font-style:italic}
+.badge.mproj{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-bd);font-style:italic}
+.badge.eurostat,.badge.lect,.badge.cli{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-bd)}
+.badge.lectx,.badge.prov,.badge.paid{background:var(--pos-soft);color:var(--pos);border-color:#9fd89f}
+.est{color:var(--warn);font-style:normal;margin-left:2px}
+.muted{color:var(--muted)}.neg{color:var(--neg)}.pos{color:var(--pos)}.warn{color:var(--warn)}
+.alert{background:var(--warn-soft);border-radius:4px;padding:9px 12px;margin:0 0 12px;border-left:3px solid var(--warn)}
+.alert b{color:var(--warn)}
+.note{background:var(--accent-soft);border-radius:4px;padding:10px 12px;margin:12px 0 0;border-left:3px solid var(--accent)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:5px 10px;background:var(--panel)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tag{font-size:12px;color:var(--muted)}
+.sumtbl{width:auto;min-width:380px}
+.sumtbl td,.sumtbl th{border:0;padding:4px 12px;background:transparent}
+.sumtbl tr.k td{font-weight:600;border-top:1px solid var(--line2)}
+/* diálogos */
+.mback{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:60px 20px;overflow:auto}
+.mback[hidden]{display:none}
+.modal{background:var(--panel);border-radius:4px;box-shadow:0 20px 50px rgba(0,0,0,.25);width:min(900px,100%);padding:18px 20px}
+.drvback{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding-top:80px}
+.drvbox{background:var(--panel);border-radius:4px;padding:18px 20px;width:min(760px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.drvroots{display:flex;gap:6px;margin:12px 0 8px}
+.drvroots button.on{background:var(--accent-soft);border-color:var(--accent-bd);color:var(--accent);font-weight:600}
+.drvpath{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-bottom:8px;min-height:28px}
+.drvpath button{padding:3px 6px}
+.drvbox tr.clickable{cursor:pointer}
+.drvbox tr.clickable:hover td{background:var(--rowhov)}
+.drvbox td svg.ic{vertical-align:-3px;margin-right:6px;color:var(--accent)}
+.drvfoot{margin-top:12px;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
+label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line2);border-radius:4px;background:var(--input);color:var(--ink);height:30px}
+.spacer{flex:1}
+.mhead{display:flex;align-items:center;gap:10px;margin:-18px -20px 14px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.mhead h2{margin:0;font-size:16px;font-weight:600}
+.mhead .sp{flex:1}
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#242424;color:#fff;padding:9px 16px;border-radius:4px;z-index:200;box-shadow:0 8px 16px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+details summary{cursor:pointer;color:var(--muted);font-weight:600;margin:6px 0}
+details summary:hover{color:var(--ink)}
+.drop{border:1.5px dashed var(--line2);border-radius:4px;padding:18px;text-align:center;color:var(--muted)}
+.drop.on{border-color:var(--accent);background:var(--accent-soft)}
+@media print{header,.bottombar,.menu,button{display:none!important}.tw.tall{max-height:none;overflow:visible}body{background:#fff}}
+/* auditoría: estados, plazos, avance, ficha de la petición */
+button.lang{font-weight:600}
+button.langpick{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+button.langpick svg.ic{color:var(--accent)}
+.st{display:inline-block;font-size:12px;padding:0 9px;line-height:20px;border-radius:10px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.st-pend{background:var(--sec);color:var(--muted);border-color:var(--line)}
+.st-curso{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-bd)}
+.st-parcial{background:var(--warn-soft);color:var(--warn);border-color:#fdcfb4}
+.st-ok{background:var(--pos-soft);color:var(--pos);border-color:#9fd89f}
+.st-val{background:var(--pos);color:#fff;border-color:var(--pos)}
+.st-na{background:transparent;color:var(--muted);border-color:var(--line);font-style:italic}
+td select.cell.stsel{font-weight:600;border-radius:10px;border-color:transparent}
+td select.cell.stsel.st-pend{background:var(--sec);color:var(--muted)}
+td select.cell.stsel.st-curso{background:var(--accent-soft);color:var(--accent)}
+td select.cell.stsel.st-parcial{background:var(--warn-soft);color:var(--warn)}
+td select.cell.stsel.st-ok{background:var(--pos-soft);color:var(--pos)}
+td select.cell.stsel.st-val{background:var(--pos);color:#fff}
+td select.cell.stsel.st-na{background:transparent;color:var(--muted);font-style:italic}
+td select.cell.stsel option{background:var(--panel);color:var(--ink);font-weight:400}
+.seg.stseg button.on.s-pend{background:var(--sec);color:var(--ink)}
+.seg.stseg button.on.s-curso{background:var(--accent-soft);color:var(--accent)}
+.seg.stseg button.on.s-parcial{background:var(--warn-soft);color:var(--warn)}
+.seg.stseg button.on.s-ok{background:var(--pos-soft);color:var(--pos)}
+.seg.stseg button.on.s-val{background:var(--pos);color:#fff}
+.seg.stseg button.on.s-na{background:var(--head);color:var(--muted);font-style:italic}
+.prio-A{color:var(--neg);font-weight:600}.prio-B{color:var(--muted)}
+.due{font-size:12px;color:var(--muted);white-space:nowrap}
+.due.late{color:var(--neg);font-weight:600}.due.soon{color:var(--warn);font-weight:600}.due.done{color:var(--pos)}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--sec);min-width:120px}
+.bar i{display:block;height:100%}
+.bar .b-ok{background:var(--pos)}.bar .b-parcial{background:var(--warn)}.bar .b-curso{background:var(--accent)}
+td.desc{white-space:normal;min-width:280px;max-width:560px;line-height:1.35}
+td.resps{white-space:normal;min-width:150px;max-width:240px}
+a.reqlink{color:var(--accent);cursor:pointer;font-weight:600;text-decoration:none}
+a.reqlink:hover{text-decoration:underline}
+a.plain{color:inherit;cursor:pointer;text-decoration:none}
+a.plain:hover{color:var(--accent)}
+.icn{display:inline-flex;align-items:center;gap:3px;color:var(--muted);font-size:12px;margin-right:8px}
+.icn svg.ic{width:13px;height:13px}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:0 8px;border-radius:10px;background:var(--head);border:1px solid var(--line);font-size:12px;line-height:20px;margin:1px 3px 1px 0;white-space:nowrap}
+.chip.adm{border-color:var(--accent-bd);color:var(--accent);background:var(--accent-soft)}
+.chip button{border:0;background:none;padding:0 0 0 4px;color:var(--muted);line-height:1}
+.chip button:hover{color:var(--neg);background:none}
+.modal.wide{width:min(1200px,100%)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px}
+@media (max-width:900px){.dgrid{grid-template-columns:1fr}}
+.side h3{font-size:13px;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.side h3:first-child{margin-top:0}
+.side h3 .sp{flex:1}
+.att{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;margin-top:6px}
+.att svg.ic{color:var(--accent)}
+.att .meta{color:var(--muted);font-size:12px}
+.att .sp{flex:1}
+.com{border-left:3px solid var(--accent-bd);padding:6px 10px;margin-bottom:8px;background:var(--head);border-radius:0 4px 4px 0}
+.com.form{border-left-color:var(--warn)}
+.com .who{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.com .who .sp{flex:1}
+.com .t{white-space:pre-wrap;margin-top:2px}
+textarea.cell{resize:vertical;min-height:60px;line-height:1.45}
+.log{font-size:12px;color:var(--muted);margin:3px 0}
+.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px;margin:-14px -16px 0;background:var(--accent-soft);border-bottom:1px solid var(--accent-bd)}
+.bulk select.cell,.bulk input.cell{width:auto;background:var(--panel)}
+.chk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap}
+.ehead select.cell,.ehead input.cell{width:auto}
+.kpi.bad .v{color:var(--neg)}.kpi.good .v{color:var(--pos)}.kpi.w .v{color:var(--warn)}
+.kpi[data-a]{cursor:pointer}
+.kpi[data-a]:hover{border-color:var(--accent-bd);background:var(--rowhov)}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.drop .tag{margin-top:6px}
+.drop button{margin:0 2px}
+.linkbox{font:12px ui-monospace,Consolas,Menlo,monospace;word-break:break-all;background:var(--head);border:1px solid var(--line);border-radius:4px;padding:6px 8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="appbar">
+    <div class="brand" data-i18n="Gestión de Auditoría|Audit Management"></div>
+    <span class="asep"></span>
+    <input id="planname" class="progname" data-i18n-ph="Nombre de la auditoría|Audit name">
+    <span id="savestate" class="savestate"></span>
+    <span class="grow"></span>
+    <button id="bSave"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h8l2 2v10H3z"/><path d="M5 2v4h6V2M5 14v-4h6v4"/></svg><span data-i18n="Guardar|Save"></span></button>
+    <button data-m="saveAs"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14H3V2h8l2 2v3"/><path d="M5 2v4h5V2"/><path d="m9.5 14.5.4-2 4-4 1.6 1.6-4 4z"/></svg><span data-i18n="Guardar como…|Save as…"></span></button>
+    <button data-m="open"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5V3h5l1.5 2H14v8H2z"/></svg><span id="openLbl"></span></button>
+    <span class="asep"></span>
+    <button id="bUndo" class="iconbtn" disabled><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3 2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H7"/></svg></button>
+    <button id="bRedo" class="iconbtn" disabled><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="m11 3 3 3-3 3"/><path d="M14 6H6.5a4 4 0 0 0 0 8H9"/></svg></button>
+    <span class="asep"></span>
+    <button id="bLang" class="lang"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg><span id="langLbl"></span></button>
+    <div class="menuwrap">
+      <button data-menu="menu" aria-haspopup="true" class="iconbtn"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></g></svg></button>
+      <div id="menu" class="menu" hidden>
+        <button data-m="refresh" id="mRefresh" hidden><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.7 4"/><path d="M12 1.5V4.5H9"/></svg><span data-i18n="Actualizar desde Drive (combinar cambios del equipo)|Refresh from Drive (merge the team's changes)"></span></button>
+        <div class="mlbl" data-i18n="Importar|Import"></div>
+        <button data-m="imp"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 11v3h12v-3"/></svg><span data-i18n="Peticiones desde Excel o CSV (lista del auditor)…|Requests from Excel or CSV (auditor's list)…"></span></button>
+        <button data-m="template"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5V14.5H4z"/><path d="M9.5 1.5v3h3"/></svg><span data-i18n="Descargar plantilla de importación|Download import template"></span></button>
+        <hr>
+        <button data-m="export"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M2 10h12M6 2v12"/></svg><span data-i18n="Exportar todo a Excel|Export everything to Excel"></span></button>
+        <button data-m="zipAll"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 11v3h12v-3"/></svg><span data-i18n="Descargar todos los adjuntos (.zip)|Download all attachments (.zip)"></span></button>
+        <button data-m="print"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6V2h8v4M4 12H2V6h12v6h-2"/><path d="M4 10h8v4H4z"/></svg><span data-i18n="Imprimir la vista|Print this view"></span></button>
+        <hr>
+        <button data-m="roll"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="1"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3M6.5 10h3M8 8.5v3"/></svg><span data-i18n="Nuevo ejercicio a partir de esta auditoría…|New year from this audit…"></span></button>
+        <button data-m="sample"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h10v12H3zM6 5h4M6 8h4M6 11h2"/></svg><span data-i18n="Cargar datos de ejemplo|Load sample data"></span></button>
+        <button data-m="new" class="danger"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 10h5.6l.7-10"/></svg><span data-i18n="Nueva auditoría|New audit"></span></button>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main id="main"></main>
+<div class="bottombar">
+  <div class="statusbar"><span class="ready" id="stReady"></span><span id="stInfo"></span><span class="grow"></span><span id="foot"></span></div>
+</div>
+<div id="mback" class="mback" hidden><div id="modal" class="modal"></div></div>
+<div id="toast" class="toast" hidden></div>
+<div id="dls" hidden></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<input type="file" id="xlsIn" accept=".xlsx,.xlsm,.csv,.txt,.tsv" hidden>
+<input type="file" id="attIn" multiple hidden>
+<script>
+// si algo falla al arrancar, se muestra en la página en vez de dejarla en blanco
+window.addEventListener('error', e => { const m = document.getElementById('main'); if (m && !m.children.length) m.innerHTML = '<div class="card alert"><b>La app no ha podido arrancar.</b> ' + String(e.message || e.error || '').replace(/[<&]/g, '') + (e.lineno ? ' (línea ' + e.lineno + ')' : '') + '</div>'; });
+</script>
+<script>
+/* @@dialogs-start */
+/* ---------- ventanas de aviso propias (suite/store/dialogs.js, copiado en cada app por apply_dialogs.py) ----------
+   En lugar de alert/confirm/prompt del navegador, que dentro de Google salen como «Una página insertada en
+   n-…googleusercontent.com dice…» (y en local «localhost dice…»). uiAlert(texto) avisa; await uiConfirm(texto) → true/false;
+   await uiPrompt(texto, valor) → texto o null. Usan los colores de la app (variables --panel, --ink, --accent…). */
+function uiDlg(o){
+  const lang = (document.documentElement.lang || 'es').slice(0, 2);
+  const T = (es, en) => lang === 'es' ? es : (window.__suiteT ? window.__suiteT(en) : en);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  if (!document.getElementById('ui-dlg-css')){
+    const st = document.createElement('style'); st.id = 'ui-dlg-css';
+    st.textContent = `.ui-dlg{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.34);display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px;overflow:auto}
+.ui-dlg .box{background:var(--panel,#fff);color:var(--ink,#242424);border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,.3);width:min(480px,100%);padding:18px 20px;font:13.5px/1.5 "Segoe UI",-apple-system,BlinkMacSystemFont,Arial,sans-serif;animation:uidlg .14s ease-out}
+@keyframes uidlg{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ui-dlg h2{margin:0 0 10px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ui-dlg h2 i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 13px/1 inherit;font-style:normal;color:#fff;background:var(--accent,#0f6cbd);flex:none}
+.ui-dlg h2 i.w{background:#c27c0e}.ui-dlg h2 i.d{background:var(--neg,#c50f1f)}
+.ui-dlg .tx{white-space:pre-line;word-break:break-word;margin:0 0 14px;max-height:50vh;overflow:auto}
+.ui-dlg input{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:var(--input,var(--panel,#fff));border:1px solid var(--line2,#d1d1d1);border-radius:4px;padding:6px 9px;margin:0 0 14px}
+.ui-dlg input:focus{outline:none;border-color:var(--accent,#0f6cbd)}
+.ui-dlg .ft{display:flex;justify-content:flex-end;gap:8px}
+.ui-dlg button{font:inherit;cursor:pointer;border:1px solid var(--line2,#d1d1d1);background:var(--panel,#fff);color:inherit;border-radius:4px;padding:6px 14px;min-width:84px}
+.ui-dlg button:hover{background:var(--hover,#f5f5f5)}
+.ui-dlg button.ok{background:var(--accent,#0f6cbd);border-color:var(--accent,#0f6cbd);color:#fff}
+.ui-dlg button.ok.d{background:var(--neg,#c50f1f);border-color:var(--neg,#c50f1f)}
+.ui-dlg button.ok:hover{filter:brightness(1.08)}`;
+    document.head.appendChild(st);
+  }
+  const text = String(o.text == null ? '' : o.text);
+  // confirmaciones que borran o sustituyen algo: botón rojo
+  const danger = o.kind === 'confirm' && /eliminar|borrar|quitar|vaciar|sustitu|sobrescrib|descartar|delete|remove|clear|replace|overwrite|discard/i.test(text);
+  const title = o.title || (o.kind === 'alert' ? T('Aviso', 'Notice') : o.kind === 'prompt' ? T('Escribe', 'Enter') : T('¿Seguro?', 'Are you sure?'));
+  const icon = o.kind === 'alert' ? '<i>i</i>' : danger ? '<i class="d">!</i>' : '<i class="w">?</i>';
+  return new Promise(res => {
+    const prev = document.activeElement;
+    const m = document.createElement('div'); m.className = 'ui-dlg';
+    m.innerHTML = `<div class="box" role="${o.kind === 'alert' ? 'alertdialog' : 'dialog'}" aria-modal="true"><h2>${icon}${esc(title)}</h2>
+      <div class="tx">${esc(text)}</div>${o.kind === 'prompt' ? `<input type="text" value="${esc(o.value)}">` : ''}
+      <div class="ft">${o.kind === 'alert' ? '' : `<button type="button" data-k="no">${esc(T('Cancelar', 'Cancel'))}</button>`}<button type="button" class="ok${danger ? ' d' : ''}" data-k="ok">${esc(o.kind === 'alert' ? T('Entendido', 'OK') : T('Aceptar', 'OK'))}</button></div></div>`;
+    const done = ok => { m.remove(); try{ if (prev && prev.focus) prev.focus(); }catch(e){}
+      res(o.kind === 'prompt' ? (ok ? m.querySelector('input').value : null) : o.kind === 'alert' ? undefined : !!ok); };
+    m.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (b) done(b.dataset.k === 'ok'); });
+    m.addEventListener('mousedown', ev => { if (ev.target === m && o.kind === 'alert') done(true); });
+    m.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); done(o.kind === 'alert'); }
+      else if (ev.key === 'Enter' && (o.kind !== 'confirm' || ev.target.tagName !== 'BUTTON')){ ev.preventDefault(); ev.stopPropagation(); done(true); }
+    });
+    document.body.appendChild(m);
+    const i = m.querySelector('input'); if (i){ i.focus(); i.select(); } else m.querySelector('[data-k=ok]').focus();
+  });
+}
+function uiAlert(text, title){ return uiDlg({kind:'alert', text, title}); }
+function uiConfirm(text, title){ return uiDlg({kind:'confirm', text, title}); }
+function uiPrompt(text, value, title){ return uiDlg({kind:'prompt', text, value:value == null ? '' : value, title}); }
+/* @@dialogs-end */
+// todo el código va en su propio ámbito: sin variables globales que choquen con las que añade Google Apps Script a la página
+(() => {
+'use strict';
+const APP_VERSION = '2.3.0';
+// dentro de Google Apps Script (aplicación web): auditorías, adjuntos y Excel en Google Drive; correos con Gmail.
+// Las funciones del servidor para administradores piden la clave de administrador (KEY, del enlace ?k=…)
+const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
+let KEY = '';
+const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](KEY, ...args));
+const STORE_KEY = 'auditoria-v1';
+
+/* ---------- idioma de la app ---------- */
+let ui = {lang:'es', tab:'resumen', f:{}, sort:{k:'ref', dir:1}, det:{}, tplk:'assign', tpll:'es'};
+try{ const u = JSON.parse(localStorage.getItem(STORE_KEY+'-ui') || 'null'); if (u) ui = Object.assign(ui, u); }catch(e){}
+const blankF = () => ({q:'', st:'', resp:'', prio:'', area:'', late:false, soon:false, mine:false});
+ui.f = Object.assign(blankF(), ui.f || {}); if (!ui.det || typeof ui.det !== 'object') ui.det = {}; ui.tpll = ['es', 'en', 'fr', 'de'].includes(ui.tpll) ? ui.tpll : 'es';
+function saveUi(){ try{ localStorage.setItem(STORE_KEY+'-ui', JSON.stringify(ui)); }catch(e){} }
+
+/* ---------- francés y alemán (traducción automática) ----------
+   La app está escrita en español e inglés. En francés o alemán trabaja en inglés y cada texto pasa por __suiteT, que lo
+   traduce con un diccionario guardado en el navegador; lo que aún falta se pide a Google (translateTexts en Code.gs, solo
+   en la versión de Apps Script) y se guarda también en Drive. Dentro de la Suite Financiera, __suiteT lo pone el portal. */
+if (['fr', 'de'].indexOf(ui.lang2) < 0) ui.lang2 = '';
+if (ui.lang2) ui.lang = 'en';
+const LANG_NAMES = [['es', 'Español'], ['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch']];
+const curLang = () => ui.lang2 || (ui.lang === 'en' ? 'en' : 'es');
+const LANG_LABEL = () => curLang().toUpperCase();
+const TRX = {fr:{}, de:{}};
+['fr', 'de'].forEach(g => { try{ Object.assign(TRX[g], JSON.parse(localStorage.getItem(STORE_KEY + '-tr-' + g) || '{}')); }catch(e){} });
+let trxQ = new Set(), trxAsked = new Set(), trxBusy = false, trxT = 0, trxWarned = false;
+function trxLocal(s){
+  const g = ui.lang2;
+  if (!g || !s || !/[A-Za-z]{2}/.test(s)) return s;
+  if (Object.prototype.hasOwnProperty.call(TRX[g], s)) return TRX[g][s];
+  if (GAS && !trxAsked.has(g + '|' + s)){ trxQ.add(s); clearTimeout(trxT); trxT = setTimeout(trxFlush, 300); }
+  return s;
+}
+async function trxFlush(){
+  const g = ui.lang2;
+  if (trxBusy || !g || !trxQ.size) return;
+  const list = [...trxQ].slice(0, 400);
+  list.forEach(x => { trxQ.delete(x); trxAsked.add(g + '|' + x); });
+  trxBusy = true;
+  try{
+    const r = await gas('translateTexts', g, list);
+    Object.assign(TRX[g], r || {});
+    try{ localStorage.setItem(STORE_KEY + '-tr-' + g, JSON.stringify(TRX[g])); }catch(e){}
+    render(); if (typeof applyLang === 'function') applyLang();
+  }catch(e){ langNote((g === 'fr' ? 'Traduction impossible : ' : 'Übersetzung nicht möglich: ') + (e && e.message || e)); }
+  trxBusy = false;
+  if (trxQ.size) trxFlush();
+}
+if (!window.__suiteT) window.__suiteT = trxLocal;
+function langNote(m){ try{ if (typeof toast === 'function') return toast(m); }catch(e){} try{ if (typeof statusMsg === 'function') return statusMsg(m); }catch(e){} uiAlert(m); }
+function setLang(k){
+  ui.lang = k === 'es' ? 'es' : 'en'; ui.lang2 = k === 'fr' || k === 'de' ? k : '';
+  saveUi(); render(); if (typeof applyLang === 'function') applyLang();
+  if (ui.lang2 && !GAS && !trxWarned){ trxWarned = true;
+    langNote(k === 'fr' ? 'Le français est traduit automatiquement dans la version Google Apps Script ; ici, l’application s’affiche en anglais.'
+      : 'Deutsch wird in der Google-Apps-Script-Version automatisch übersetzt; hier wird die App auf Englisch angezeigt.'); }
+}
+// menú de idioma bajo el botón ES/EN/FR/DE de la barra
+function langMenu(ev){
+  ev.stopPropagation();
+  const old = document.getElementById('langMenu'); if (old){ old.remove(); return; }
+  const r = ev.currentTarget.getBoundingClientRect(), m = document.createElement('div');
+  m.id = 'langMenu'; m.className = 'menu';
+  m.style.cssText = `position:fixed;top:${r.bottom + 4}px;right:${Math.max(8, innerWidth - r.right)}px;left:auto;min-width:170px;z-index:1000;display:flex;flex-direction:column`;
+  m.innerHTML = LANG_NAMES.map(([k, n]) => `<button type="button" data-lang="${k}"${k === curLang() ? ' style="font-weight:600"' : ''}><span style="display:inline-block;width:1.1em">${k === curLang() ? '✓' : ''}</span>${n}</button>`).join('');
+  m.addEventListener('click', e => { const t = e.target.closest('[data-lang]'); if (t){ m.remove(); setLang(t.dataset.lang); } });
+  document.body.appendChild(m);
+  setTimeout(() => document.addEventListener('click', function off(){ m.remove(); document.removeEventListener('click', off); }), 0);
+}
+const L = (es, en) => ui.lang === 'en' ? (window.__suiteT ? __suiteT(en) : en) : es;
+// texto en un idioma concreto (correos)
+// textos de los correos en el idioma de cada destinatario: español, inglés, francés o alemán (MAIL_T: clave = español)
+const MAIL_T = {
+  'Petición creada':['Demande créée', 'Anfrage erstellt'], 'Petición editada':['Demande modifiée', 'Anfrage bearbeitet'], ' (formulario)':[' (formulaire)', ' (Formular)'],
+  'Adjunto añadido: ':['Pièce jointe ajoutée : ', 'Anhang hinzugefügt: '], 'Adjunto quitado: ':['Pièce jointe retirée : ', 'Anhang entfernt: '], 'Comentario':['Commentaire', 'Kommentar'],
+  'Aviso enviado a ':['Avis envoyé à ', 'Benachrichtigung gesendet an '], 'Borrador de aviso para ':['Brouillon d’avis pour ', 'Entwurf der Benachrichtigung für '],
+  'Aviso copiado para ':['Avis copié pour ', 'Benachrichtigung kopiert für '], 'Aviso preparado en el correo para ':['Avis préparé dans la messagerie pour ', 'Benachrichtigung im E-Mail-Programm vorbereitet für '],
+  'Creada como copia de ':['Créée comme copie de ', 'Als Kopie erstellt von '], 'Importada de ':['Importée de ', 'Importiert aus '],
+  'Copiada de la auditoría del ejercicio ':['Copiée de l’audit de l’exercice ', 'Kopiert aus der Prüfung des Geschäftsjahres '],
+  'Email de un responsable cambiado a ':['E-mail d’un responsable remplacé par ', 'E-Mail einer verantwortlichen Person geändert in '],
+  'Formulario para adjuntar la documentación y comentar: ':['Formulaire pour joindre les documents et commenter : ', 'Formular zum Hochladen der Unterlagen und Kommentieren: '],
+  'Enlace: ':['Lien : ', 'Link: '], 'sin fecha':['sans date', 'ohne Datum'], 'límite':['échéance', 'fällig'], ' (VENCIDA)':[' (EN RETARD)', ' (ÜBERFÄLLIG)'],
+  ' (entregada al {p} %)':[' (livrée à {p} %)', ' (zu {p} % geliefert)'],
+  'Planificación':['Planification', 'Planung'], 'Interim':['Intérim', 'Zwischenprüfung'], 'Final':['Finale', 'Schlussprüfung'], 'Cierre de informe':['Signature du rapport', 'Berichtsabschluss'],
+  'Auditoría':['Audit', 'Prüfung'], 'Cambios de':['Modifications de', 'Änderungen von'],
+  'Hola {n},\n\n{u} ha guardado estos cambios en la auditoría «{a}»:\n\n':['Bonjour {n},\n\n{u} a enregistré ces modifications dans l’audit « {a} » :\n\n', 'Hallo {n},\n\n{u} hat diese Änderungen an der Prüfung „{a}“ gespeichert:\n\n'],
+  'Abrir la aplicación: ':['Ouvrir l’application : ', 'App öffnen: ']
+};
+const LL = (lg, es, en) => lg === 'en' ? en : (lg === 'fr' || lg === 'de') ? ((MAIL_T[es] || [])[lg === 'fr' ? 0 : 1] ?? en) : es;
+const MAIL_LANGS = [['es', 'Español'], ['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch']];
+const MLANG = k => ['es', 'en', 'fr', 'de'].includes(k) ? k : 'es';
+const langName = k => (MAIL_LANGS.find(x => x[0] === k) || [k, k])[1];
+// botón de idioma de un correo: muestra el idioma elegido y abre un desplegable con los cuatro (como el del portal)
+const langBtn = (act, cur, title, extra = '') => `<button type="button" class="langpick" data-lp="${act}" data-cur="${cur}"${extra} title="${esc(title)}"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg>${langName(cur)}<svg class="ic" viewBox="0 0 16 16" aria-hidden="true" style="width:12px;height:12px"><path d="M4 6l4 4 4-4"/></svg></button>`;
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-lp]'); if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  document.querySelectorAll('.lpmenu').forEach(x => x.remove());
+  const r = b.getBoundingClientRect(), host = b.closest('#modal') || main, m = document.createElement('div');
+  m.className = 'menu lpmenu'; m.style.cssText = `position:fixed;top:${r.bottom + 4}px;left:${Math.min(r.left, innerWidth - 190)}px;right:auto;min-width:180px;z-index:1000;display:flex;flex-direction:column`;
+  m.innerHTML = `<div class="mlbl">${L('Idioma del correo', 'Email language')}</div>` + MAIL_LANGS.map(([k, n]) => `<button type="button" data-a="${b.dataset.lp}" data-v="${k}"${k === b.dataset.cur ? ' style="font-weight:600"' : ''}><span style="display:inline-block;width:1.1em">${k === b.dataset.cur ? '✓' : ''}</span>${n}</button>`).join('');
+  host.appendChild(m);   // dentro de la zona de la app, para que su gestor de clics atienda la elección
+  setTimeout(() => document.addEventListener('click', function off(){ m.remove(); document.removeEventListener('click', off); }), 0);
+}, true);
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const newTok = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), b => (b % 36).toString(36)).join('');
+const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const utc = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+const addDays = (iso, k) => new Date(utc(iso) + k * 864e5).toISOString().slice(0, 10);
+const daysTo = iso => Math.round((utc(iso) - utc(today())) / 864e5);
+const addYears = (iso, k) => { if (!iso) return ''; const y = +iso.slice(0, 4) + k, m = +iso.slice(5, 7), d = Math.min(+iso.slice(8, 10), new Date(Date.UTC(y, m, 0)).getUTCDate()); return `${y}-${pad(m)}-${pad(d)}`; };
+const dLabel = d => d ? `${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}` : '';
+const nowISO = () => new Date().toISOString();
+const dtLabel = (iso, lg) => iso ? new Date(iso).toLocaleString((lg || ui.lang) === 'en' ? 'en-GB' : 'es-ES', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+const fmtSize = b => !b ? '' : b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ui.lang === 'en' ? '.' : ',') + ' MB';
+const pctS = v => `${Math.round(v)} %`;
+// número escrito a mano: «1.234,56» o «1234.56»
+function parseNum(s, dotDec){
+  if (typeof s === 'number') return s;
+  s = String(s ?? '').trim().replace(/[€\s%]/g, '');
+  if (!s) return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (!dotDec && /^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const v = parseFloat(s); return isNaN(v) ? null : v;
+}
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[º°ª]/g, 'o').replace(/\s+/g, ' ').trim();
+const natCmp = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'es', {numeric:true, sensitivity:'base'});
+const short = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const isEmail = s => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(s || '').trim());
+const emails = s => String(s || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
+const nameFromEmail = e => String(e).split('@')[0].split(/[._-]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+const ICO = p => `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true">${p}</svg>`;
+const I_CLIP = '<path d="m13 7.5-5.3 5.3a3.2 3.2 0 0 1-4.5-4.5l5.6-5.6a2.1 2.1 0 0 1 3 3L6.2 11.3a1.1 1.1 0 0 1-1.5-1.5L9.8 4.7"/>';
+const I_COM = '<path d="M2.5 3h11v8H7l-3 2.5V11H2.5z"/>';
+const I_MAIL = '<rect x="2" y="3.5" width="12" height="9" rx="1"/><path d="m2.5 4.5 5.5 4.5 5.5-4.5"/>';
+const I_LINK = '<path d="M6.5 9.5a2.5 2.5 0 0 0 3.5 0l2.5-2.5A2.5 2.5 0 0 0 9 3.5l-.8.8"/><path d="M9.5 6.5a2.5 2.5 0 0 0-3.5 0L3.5 9A2.5 2.5 0 0 0 7 12.5l.8-.8"/>';
+const I_DRIVE = '<path d="M5.5 2.5h5l4 7-2.5 4h-8L1.5 9.5z"/><path d="m5.5 2.5 4 7h5M1.5 9.5l4-7M4 13.5l2.5-4h8"/>';
+const I_FILE = '<path d="M4 1.5h5.5L12.5 4.5V14.5H4z"/><path d="M9.5 1.5v3h3"/>';
+const I_DOWN = '<path d="M8 2v8M5 7l3 3 3-3"/><path d="M2.5 11.5v2h11v-2"/>';
+const I_FORM = '<rect x="3" y="1.5" width="10" height="13" rx="1"/><path d="M5.5 5h5M5.5 8h5M5.5 11h3"/>';
+
+/* ---------- catálogos (español / inglés) ---------- */
+const ST = {es:{pend:'Pendiente', curso:'En curso', parcial:'Entregada parcialmente', ok:'Completada', val:'Validada por auditor', na:'No aplica'},
+  en:{pend:'Pending', curso:'In progress', parcial:'Partially delivered', ok:'Completed', val:'Validated by auditor', na:'Not applicable'},
+  fr:{pend:'En attente', curso:'En cours', parcial:'Livrée partiellement', ok:'Terminée', val:'Validée par l’auditeur', na:'Sans objet'},
+  de:{pend:'Ausstehend', curso:'In Bearbeitung', parcial:'Teilweise geliefert', ok:'Erledigt', val:'Vom Prüfer bestätigt', na:'Entfällt'}};
+const ST_SHORT = {es:{pend:'Pendiente', curso:'En curso', parcial:'Parcial', ok:'Completada', val:'Validada', na:'No aplica'}, en:{pend:'Pending', curso:'In progress', parcial:'Partial', ok:'Completed', val:'Validated', na:'N/A'}};
+const ST_HINT = {es:{pend:'sin empezar', curso:'se está preparando', parcial:'se ha entregado una parte', ok:'entregada completa al auditor', val:'el auditor la da por buena', na:'no procede'},
+  en:{pend:'not started', curso:'being prepared', parcial:'part has been delivered', ok:'fully delivered to the auditor', val:'accepted by the auditor', na:'does not apply'}};
+const stL = (k, lg) => ST[lg || ui.lang][k], stS = k => ST_SHORT[ui.lang][k];
+const ST_ORDER = ['pend', 'curso', 'parcial', 'ok', 'val', 'na'];
+const PRIO = {es:{A:'Alta', M:'Media', B:'Baja'}, en:{A:'High', M:'Medium', B:'Low'}, fr:{A:'Haute', M:'Moyenne', B:'Basse'}, de:{A:'Hoch', M:'Mittel', B:'Niedrig'}};
+const prL = (k, lg) => PRIO[lg || ui.lang][k];
+const OPEN = st => st === 'pend' || st === 'curso' || st === 'parcial';
+const DONE = st => st === 'ok' || st === 'val';
+const DEF_AREAS = {es:['General y cierre', 'Ventas y clientes', 'Compras y proveedores', 'Tesorería', 'Existencias', 'Inmovilizado', 'Personal y nóminas', 'Impuestos', 'Financiación', 'Provisiones y contingencias', 'Partes vinculadas', 'Legal y actas', 'Sistemas (IT)'],
+  en:['General and closing', 'Sales and receivables', 'Purchases and payables', 'Cash and banks', 'Inventories', 'Fixed assets', 'Payroll and staff', 'Taxes', 'Financing', 'Provisions and contingencies', 'Related parties', 'Legal and minutes', 'IT systems']};
+const FL = {ref:['Referencia', 'Reference', 'Référence', 'Referenz'], area:['Área', 'Area', 'Domaine', 'Bereich'], desc:['Petición', 'Request', 'Demande', 'Anfrage'], auditor:['Solicitada por', 'Requested by', 'Demandée par', 'Angefordert von'],
+  reqd:['Fecha de solicitud', 'Request date', 'Date de la demande', 'Anfragedatum'], due:['Fecha límite', 'Due date', 'Échéance', 'Fälligkeitsdatum'], prio:['Prioridad', 'Priority', 'Priorité', 'Priorität'],
+  resps:['Responsables', 'Assignees', 'Responsables', 'Verantwortliche'], cc:['En copia', 'CC', 'En copie', 'In Kopie'], st:['Estado', 'Status', 'Statut', 'Status'], pct:['% entregado', '% delivered', '% livré', '% geliefert'], link:['Ubicación', 'Location', 'Emplacement', 'Ablageort']};
+const flL = (f, lg) => { const x = FL[f] || [f, f]; return x[{es:0, en:1, fr:2, de:3}[lg || ui.lang] || 0] ?? x[1]; };
+const ROLE = {main:['Administrador principal', 'Lead administrator'], sec:['Administrador', 'Administrator'], '':['Responsable', 'Assignee']};
+const roleL = k => ROLE[k || ''][ui.lang === 'en' ? 1 : 0];
+
+/* ---------- estado ---------- */
+// quién usa la app en este navegador (autor de comentarios, adjuntos e historial): no va en el archivo, cada persona tiene el suyo
+let me = {name:'', email:''};
+try{ me = Object.assign(me, JSON.parse(localStorage.getItem(STORE_KEY+'-me') || '{}')); }catch(e){}
+const saveMe = () => { try{ localStorage.setItem(STORE_KEY+'-me', JSON.stringify(me)); }catch(e){} };
+const meLabel = () => me.name || me.email || L('Usuario', 'User');
+let appUrl = '';   // dirección de la aplicación web (solo en Apps Script)
+
+// plantillas de correo por idioma: {campo} se rellena con los datos de la petición o del responsable
+const defTpls = lg => lg === 'fr' ? {
+  assign:{subject:'Audit {entity} {year} · {ref} · {request_short}',
+    body:'Bonjour {assignee},\n\nCette demande des auditeurs ({audit_firm}) vous a été attribuée :\n\nRéférence : {ref}\nDomaine : {area}\nDemande : {request}\nPriorité : {priority}\nÉchéance : {due_date}\n\nMerci de joindre les documents ou de répondre avant l’échéance. Si vous ne pouvez en livrer qu’une partie, indiquez-le comme livraison partielle avec un commentaire.\n\n{link}\n\nMerci,\n{signature}'},
+  remind:{subject:'Audit {entity} {year} · vous avez {n_open} demandes ouvertes',
+    body:'Bonjour {assignee},\n\nVoici vos demandes d’audit ouvertes ({n_overdue} en retard) :\n\n{list}\n\nMerci d’indiquer pour chacune si elle est terminée ou livrée partiellement et de joindre les documents.\n\n{link}\n\nMerci,\n{signature}'}} : lg === 'de' ? {
+  assign:{subject:'Prüfung {entity} {year} · {ref} · {request_short}',
+    body:'Hallo {assignee},\n\nIhnen wurde diese Anfrage der Prüfer ({audit_firm}) zugewiesen:\n\nReferenz: {ref}\nBereich: {area}\nAnfrage: {request}\nPriorität: {priority}\nFälligkeitsdatum: {due_date}\n\nBitte laden Sie die Unterlagen hoch oder antworten Sie vor dem Fälligkeitsdatum. Wenn Sie nur einen Teil liefern können, markieren Sie dies als Teillieferung mit einem Kommentar.\n\n{link}\n\nVielen Dank,\n{signature}'},
+  remind:{subject:'Prüfung {entity} {year} · Sie haben {n_open} offene Anfragen',
+    body:'Hallo {assignee},\n\ndies sind Ihre offenen Prüfungsanfragen ({n_overdue} überfällig):\n\n{list}\n\nBitte geben Sie bei jeder an, ob sie erledigt oder teilweise geliefert ist, und laden Sie die Unterlagen hoch.\n\n{link}\n\nVielen Dank,\n{signature}'}} : lg === 'en' ? {
+  assign:{subject:'Audit {entity} {year} · {ref} · {request_short}',
+    body:'Hello {assignee},\n\nYou have been assigned this request from the auditors ({audit_firm}):\n\nReference: {ref}\nArea: {area}\nRequest: {request}\nPriority: {priority}\nDue date: {due_date}\n\nPlease upload the documents or reply before the due date. If you can only deliver part of it, mark it as a partial delivery and add a comment.\n\n{link}\n\nThank you,\n{signature}'},
+  remind:{subject:'Audit {entity} {year} · you have {n_open} open requests',
+    body:'Hello {assignee},\n\nThese are your open audit requests ({n_overdue} overdue):\n\n{list}\n\nPlease indicate on each one whether it is complete or partially delivered and attach the documents.\n\n{link}\n\nThank you,\n{signature}'}} : {
+  assign:{subject:'Auditoría {entidad} {ejercicio} · {ref} · {peticion_corta}',
+    body:'Hola {responsable},\n\nTe hemos asignado esta petición de los auditores ({firma_auditora}):\n\nReferencia: {ref}\nÁrea: {area}\nPetición: {peticion}\nPrioridad: {prioridad}\nFecha límite: {fecha_limite}\n\nPor favor, adjunta la documentación o responde antes de la fecha límite. Si solo puedes entregar una parte, indícalo como entrega parcial con un comentario.\n\n{enlace}\n\nGracias,\n{firma}'},
+  remind:{subject:'Auditoría {entidad} {ejercicio} · tienes {n_abiertas} peticiones abiertas',
+    body:'Hola {responsable},\n\nEstas son tus peticiones de auditoría abiertas ({n_vencidas} vencidas):\n\n{lista}\n\nRecuerda indicar en cada una si está completada o entregada parcialmente y adjuntar la documentación.\n\n{enlace}\n\nGracias,\n{firma}'}};
+const blankAudit = () => ({entity:'', year:String(new Date().getFullYear() - 1), firm:'', phase:'Final', start:'', end:'', report:'', url:''});
+const blank = () => ({app:'auditoria', v:2, name:'', audit:blankAudit(), prefix:'PBC-', soon:7, areas:[...DEF_AREAS[ui.lang]], people:[], auditors:[], reqs:[], tpls:{es:defTpls('es'), en:defTpls('en'), fr:defTpls('fr'), de:defTpls('de')}, mail:{lang:ui.lang, notify:'all', digest:true}, del:{}});
+const blankReq = () => ({id:uid(), ref:'', area:'', desc:'', auditor:'', reqd:'', due:'', prio:'M', resps:[], cc:'', st:'pend', pct:0, link:'', com:[], att:[], log:[], u:''});
+const blankPerson = () => ({id:uid(), name:'', email:'', area:'', role:'', adm:'', lang:'', tok:newTok()});
+function normalize(s){
+  s = Object.assign(blank(), s);
+  s.audit = Object.assign(blankAudit(), s.audit || {});
+  if (!Array.isArray(s.areas)) s.areas = [...DEF_AREAS.es];
+  s.areas = [...new Set(s.areas.map(a => String(a || '').trim()).filter(Boolean))];
+  const arr = (a, f) => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object').map(f);
+  s.people = arr(s.people, p => { const x = Object.assign(blankPerson(), p); if (!x.tok) x.tok = newTok(); if (!['main', 'sec'].includes(x.adm)) x.adm = ''; if (!['es', 'en', 'fr', 'de'].includes(x.lang)) x.lang = ''; return x; });
+  // un único administrador principal
+  const mains = s.people.filter(p => p.adm === 'main'); mains.slice(1).forEach(p => p.adm = 'sec');
+  if (!mains.length){ const a = s.people.find(p => p.adm); if (a) a.adm = 'main'; }
+  s.auditors = arr(s.auditors, p => Object.assign({id:uid(), name:'', email:'', firm:''}, p));
+  s.reqs = arr(s.reqs, r => { const x = Object.assign(blankReq(), r);
+    // v1: un solo responsable (resp); desde la 2.0 una lista
+    if (!Array.isArray(x.resps)) x.resps = []; if (x.resp){ emails(x.resp).forEach(e => { if (!x.resps.some(o => norm(o) === norm(e))) x.resps.push(e); }); } delete x.resp;
+    if (!ST.es[x.st]) x.st = 'pend'; if (!PRIO.es[x.prio]) x.prio = 'M';
+    ['com', 'att', 'log'].forEach(k => { if (!Array.isArray(x[k])) x[k] = []; });
+    x.pct = DONE(x.st) ? 100 : Math.max(0, Math.min(100, +x.pct || 0)); return x; });
+  // v1: plantillas solo en español
+  const T = s.tpls || {};
+  s.tpls = T.assign ? {es:Object.assign(defTpls('es'), {assign:T.assign, remind:T.remind || defTpls('es').remind}), en:defTpls('en')}
+    : {es:Object.assign(defTpls('es'), T.es || {}), en:Object.assign(defTpls('en'), T.en || {})};
+  s.mail = Object.assign({lang:'es', notify:'all', digest:true}, s.mail || {}); s.mail.lang = MLANG(s.mail.lang);
+  ['fr', 'de'].forEach(k => { if (!s.tpls[k]) s.tpls[k] = defTpls(k); });
+  if (!s.del || typeof s.del !== 'object') s.del = {};
+  s.soon = Math.max(1, Math.round(+s.soon || 7));
+  s.v = 2; return s;
+}
+function load(){ try{ const t = localStorage.getItem(STORE_KEY); if (t) return normalize(JSON.parse(t)); }catch(e){} return null; }
+let state = load() || blank();
+let dirty = false, fileHandle = null, fileName = '', lastSnap = JSON.stringify(state), undoStack = [], redoStack = [];
+// archivo de Drive de la auditoría abierta (solo en Apps Script): id, fecha de modificación conocida y carpeta
+let driveId = '', driveStamp = '', driveFolder = '';
+try{ dirty = localStorage.getItem(STORE_KEY+'-dirty') === '1'; fileName = localStorage.getItem(STORE_KEY+'-fname') || '';
+  const o = JSON.parse(localStorage.getItem(STORE_KEY+'-drive') || '{}'); driveId = o.id || ''; driveStamp = o.stamp || ''; driveFolder = o.folder || ''; }catch(e){}
+let storeWarned = false;
+function persist(){
+  try{ localStorage.setItem(STORE_KEY, lastSnap); localStorage.setItem(STORE_KEY+'-dirty', dirty ? '1' : '0'); localStorage.setItem(STORE_KEY+'-fname', fileName); localStorage.setItem(STORE_KEY+'-drive', JSON.stringify({id:driveId, stamp:driveStamp, folder:driveFolder})); }
+  catch(e){ if (!storeWarned){ storeWarned = true; toast(L('La copia del navegador está llena: guarda la auditoría en archivo para no perder cambios', 'Browser storage is full: save the audit to a file so you do not lose changes')); } }
+}
+// cada cambio: guarda en el navegador, apila para deshacer y repinta (tras el foco, para no perder la casilla siguiente)
+function commit(){
+  const snap = JSON.stringify(state);
+  if (snap !== lastSnap){ undoStack.push(lastSnap); if (undoStack.length > 200) undoStack.shift(); redoStack = []; lastSnap = snap; dirty = true; persist(); }
+  setTimeout(render, 0);
+}
+function restoreSnap(snap){ lastSnap = snap; state = normalize(JSON.parse(snap)); dirty = true; persist(); render(); }
+function undo(){ if (!undoStack.length) return; redoStack.push(lastSnap); restoreSnap(undoStack.pop()); toast(L('Cambio deshecho', 'Change undone')); }
+function redo(){ if (!redoStack.length) return; undoStack.push(lastSnap); restoreSnap(redoStack.pop()); toast(L('Cambio rehecho', 'Change redone')); }
+
+/* ---------- adjuntos guardados en el navegador (versión local): IndexedDB, y dentro del .json al guardar ---------- */
+const IDB = (() => {
+  let p = null;
+  const db = () => p || (p = new Promise((res, rej) => { const q = indexedDB.open('auditoria-adjuntos', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }));
+  const tx = (mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction('f', mode), r = fn(t.objectStore('f')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }));
+  return {get:k => tx('readonly', s => s.get(k)), put:(k, v) => tx('readwrite', s => s.put(v, k))};
+})();
+const readAs = (f, how) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r[how](f); });
+
+/* ---------- consultas ---------- */
+const reqById = id => state.reqs.find(r => r.id === id);
+const personBy = e => e ? state.people.find(p => norm(p.email) === norm(e)) : null;
+const pName = e => { const p = personBy(e); return p && p.name ? p.name : e || ''; };
+const first = e => (pName(e) || '').split(' ')[0];
+const admins = () => state.people.filter(p => p.adm);
+const mainAdmin = () => state.people.find(p => p.adm === 'main');
+const isAdm = e => admins().some(p => norm(p.email) === norm(e));
+const langOf = e => { const p = personBy(e); return p && p.lang ? p.lang : state.mail.lang; };
+const hasResp = (r, e) => r.resps.some(x => norm(x) === norm(e));
+const late = r => OPEN(r.st) && !!r.due && r.due < today();
+const soonDue = r => OPEN(r.st) && !!r.due && r.due >= today() && r.due <= addDays(today(), state.soon);
+const pctOf = r => DONE(r.st) ? 100 : r.st === 'pend' || r.st === 'na' ? 0 : +r.pct || 0;
+const isMine = r => !!me.email && (hasResp(r, me.email) || emails(r.cc).some(e => norm(e) === norm(me.email)));
+// recuento de una lista de peticiones (las «no aplica» no cuentan para el avance)
+function statsOf(Lr){
+  const R = Lr.filter(r => r.st !== 'na'), s = {n:R.length, na:Lr.length - R.length, ok:0, val:0, parcial:0, curso:0, pend:0, late:0, soon:0, adv:0};
+  R.forEach(r => { s[r.st]++; if (late(r)) s.late++; if (soonDue(r)) s.soon++; s.adv += pctOf(r); });
+  s.done = s.ok + s.val; s.open = s.pend + s.curso + s.parcial; s.adv = s.n ? s.adv / s.n : 0; return s;
+}
+const barHTML = s => !s.n ? '<div class="bar"></div>' : `<div class="bar" title="${s.done} ${L('completadas', 'completed')} · ${s.parcial} ${L('parciales', 'partial')} · ${s.curso} ${L('en curso', 'in progress')} · ${s.pend} ${L('pendientes', 'pending')}">${[['ok', s.done], ['parcial', s.parcial], ['curso', s.curso]].map(([k, v]) => v ? `<i class="b-${k}" style="width:${v / s.n * 100}%"></i>` : '').join('')}</div>`;
+function dueChip(r){
+  if (DONE(r.st)) return r.delivered ? `<span class="due done">${L('entregada', 'delivered')} ${dLabel(r.delivered)}</span>` : '';
+  if (!r.due || r.st === 'na') return '';
+  const d = daysTo(r.due);
+  if (d < 0) return `<span class="due late">${L(`vencida hace ${-d} d`, `${-d} d overdue`)}</span>`;
+  if (d === 0) return `<span class="due late">${L('vence hoy', 'due today')}</span>`;
+  return `<span class="due${d <= state.soon ? ' soon' : ''}">${L(`en ${d} d`, `in ${d} d`)}</span>`;
+}
+const areasAll = () => { const A = [...state.areas]; state.reqs.forEach(r => { if (r.area && !A.includes(r.area)) A.push(r.area); }); return A; };
+function nextRef(){
+  const P = state.prefix || '', re = new RegExp('^' + P.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\d+)$', 'i');
+  let n = 0; state.reqs.forEach(r => { const m = re.exec(r.ref || ''); if (m) n = Math.max(n, +m[1]); });
+  return P + String(n + 1).padStart(3, '0');
+}
+function ensurePerson(e){
+  e = String(e || '').trim(); if (!isEmail(e) || personBy(e)) return;
+  state.people.push(Object.assign(blankPerson(), {name:nameFromEmail(e), email:e}));
+}
+// enlaces: formulario de cada persona (Apps Script, auditoría guardada en Drive) y acceso de administrador
+const formUrl = p => GAS && appUrl && driveId && p && p.tok ? `${appUrl}?f=${encodeURIComponent(driveId)}&t=${p.tok}` : '';
+const adminUrl = () => GAS && appUrl && KEY ? `${appUrl}?k=${KEY}` : '';
+
+/* ---------- historial: entradas con tipo, que se escriben en el idioma de quien las lee ---------- */
+const touch = r => { r.u = nowISO(); };
+const logR = (r, k, a) => { r.log.push({d:nowISO(), by:meLabel(), e:me.email || '', k, a:a || []}); touch(r); };
+function showV(f, v, lg){
+  if (v == null || v === '') return '—';
+  if (f === 'st') return stL(v, lg); if (f === 'prio') return prL(v, lg); if (f === 'due' || f === 'reqd') return dLabel(v); if (f === 'pct') return v + ' %';
+  if (f === 'resps') return emails(v).map(pName).join(', ') || '—'; return String(v);
+}
+function logText(l, lg){
+  if (!l.k) return l.t || '';
+  const a = l.a || [], X = (es, en) => LL(lg || ui.lang, es, en), via = l.via === 'form' ? X(' (formulario)', ' (form)') : '';
+  switch (l.k){
+    case 'new': return X('Petición creada', 'Request created');
+    case 'fld': return a[0] === 'desc' ? X('Petición editada', 'Request edited') : `${flL(a[0], lg)}: ${showV(a[0], a[1], lg)} → ${showV(a[0], a[2], lg)}${via}`;
+    case 'att+': return X('Adjunto añadido: ', 'Attachment added: ') + a[0] + via;
+    case 'att-': return X('Adjunto quitado: ', 'Attachment removed: ') + a[0];
+    case 'com': return X('Comentario', 'Comment') + via + ': ' + short(a[0], 300);
+    case 'mail': return ({send:X('Aviso enviado a ', 'Notice sent to '), draft:X('Borrador de aviso para ', 'Draft notice for '), copy:X('Aviso copiado para ', 'Notice copied for '), open:X('Aviso preparado en el correo para ', 'Notice prepared in the mail app for ')}[a[1]] || '') + a[0];
+    case 'dup': return X('Creada como copia de ', 'Created as a copy of ') + a[0];
+    case 'imp': return X('Importada de ', 'Imported from ') + a[0];
+    case 'roll': return X('Copiada de la auditoría del ejercicio ', 'Copied from the audit for year ') + a[0];
+    case 'remail': return X('Email de un responsable cambiado a ', 'An assignee email changed to ') + a[0];
+  }
+  return l.t || '';
+}
+
+/* ---------- cambios en una petición ---------- */
+function setReqField(r, f, raw){
+  let v = raw;
+  if (f === 'pct') v = Math.max(0, Math.min(100, Math.round(parseNum(raw) ?? 0)));
+  else if (f !== 'desc') v = String(raw ?? '').trim();
+  if (f === 'ref'){ if (!v) return false; if (state.reqs.some(o => o !== r && norm(o.ref) === norm(v))){ uiAlert(L(`Ya hay una petición con la referencia ${v}.`, `There is already a request with reference ${v}.`)); return false; } }
+  const old = r[f] ?? '';
+  if (String(old) === String(v)) return false;
+  r[f] = v; logR(r, 'fld', [f, old, v]);
+  if (f === 'st'){
+    if (DONE(v)){ r.pct = 100; if (!r.delivered) r.delivered = today(); }
+    else { delete r.delivered; if (v === 'pend' || v === 'na') r.pct = 0; else if (v === 'parcial' && !(r.pct > 0 && r.pct < 100)) r.pct = 50; else if (DONE(old)) r.pct = 0; }
+  }
+  if (f === 'pct' && r.st === 'pend' && v > 0){ const o = r.st; r.st = v >= 100 ? 'ok' : 'parcial'; if (v >= 100) r.delivered = today(); logR(r, 'fld', ['st', o, r.st]); }
+  if (f === 'cc') emails(v).forEach(ensurePerson);
+  if (f === 'area' && v && !state.areas.includes(v)) state.areas.push(v);
+  return true;
+}
+// responsables: lista de emails (un nombre escrito se cambia por el email de esa persona)
+const toEmail = v => { v = String(v || '').trim(); if (isEmail(v)) return (personBy(v) || {email:v}).email; const p = state.people.find(p => norm(p.name) === norm(v)); return p ? p.email : v; };
+function setResps(r, list){
+  const out = []; list.map(toEmail).filter(Boolean).forEach(e => { if (!out.some(o => norm(o) === norm(e))) out.push(e); });
+  if (out.length === r.resps.length && out.every((e, i) => norm(e) === norm(r.resps[i]))) return false;
+  const old = r.resps.join(', '); r.resps = out; logR(r, 'fld', ['resps', old, out.join(', ')]); out.forEach(ensurePerson); return true;
+}
+const askEmail = async () => { const v = (await uiPrompt(L('Email de la persona:', "Person's email:")) || '').trim(); if (!v) return ''; if (!isEmail(v)){ uiAlert(L('No es un email válido.', 'That is not a valid email.')); return ''; } return v; };
+// al asignar un responsable, propone avisarle por correo
+function afterAssign(r, e){ if (isEmail(e)) toast(L(`Asignada a ${pName(e)}`, `Assigned to ${pName(e)}`), L('Avisar por correo', 'Notify by email'), () => notifyPerson(e, [r.id])); }
+
+/* ---------- pintado ---------- */
+const VIEWS = {};
+const TAB_ICON = {resumen:'<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>',
+  pet:'<path d="M6.5 4h7.5M6.5 8h7.5M6.5 12h7.5"/><path d="m1.8 4 .9.9 1.6-1.7M1.8 8l.9.9 1.6-1.7M1.8 12l.9.9 1.6-1.7"/>',
+  resp:'<circle cx="6" cy="5.5" r="2.2"/><path d="M1.8 13.5c.5-2.6 2.2-3.9 4.2-3.9s3.7 1.3 4.2 3.9"/><circle cx="11.5" cy="6" r="1.8"/><path d="M11.2 9.6c1.7 0 2.9 1 3.3 3.4"/>',
+  cfg:'<circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/>'};
+const TABS = () => [['resumen', L('Resumen', 'Summary')], ['pet', L('Peticiones', 'Requests')], ['resp', L('Equipo', 'Team')], ['cfg', L('Configuración', 'Settings')]];
+let mod = null;   // diálogo abierto: {kind:'req'|'mail'|'imp', …}
+function applyI18n(){
+  document.documentElement.lang = ui.lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { const [es, en] = el.dataset.i18n.split('|'); el.textContent = L(es, en); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { const [es, en] = el.dataset.i18nPh.split('|'); el.placeholder = el.title = L(es, en); });
+  document.title = L('Gestión de Auditoría', 'Audit Management');
+  $('#langLbl').textContent = LANG_LABEL(); $('#bLang').title = L('Cambiar a inglés', 'Switch to Spanish');
+  $('#openLbl').textContent = GAS ? L('Abrir de Drive', 'Open from Drive') : L('Abrir', 'Open');
+  $('#bSave').title = GAS ? L('Guardar en Google Drive (Ctrl/Cmd+S)', 'Save to Google Drive (Ctrl/Cmd+S)') : L('Guardar (Ctrl/Cmd+S)', 'Save (Ctrl/Cmd+S)');
+  document.querySelector('[data-m=saveAs]').title = L('Guardar con otro nombre o en otra carpeta', 'Save with another name or in another folder');
+  document.querySelector('[data-menu=menu]').title = L('Más acciones', 'More actions');
+}
+function render(){
+  const ae = document.activeElement, fk = ae && ae.dataset ? ae.dataset.k : null, selStart = ae && ae.selectionStart;
+  if (!VIEWS[ui.tab]) ui.tab = 'resumen';
+  applyI18n();
+  const s = statsOf(state.reqs);
+  $('#planname').value = state.name || '';
+  $('#tabs').innerHTML = TABS().map(([k, n]) => `<button data-tab="${k}" class="${ui.tab === k ? 'on' : ''}">${ICO(TAB_ICON[k])}${n}</button>`).join('')
+    + `<span class="grow"></span>${s.n ? `<span class="escchip">${L('Avance', 'Progress')} <b>${pctS(s.adv)}</b> · ${L(`${s.done} de ${s.n} completadas`, `${s.done} of ${s.n} completed`)}${s.late ? ` · <b class="neg">${s.late} ${L('vencidas', 'overdue')}</b>` : ''}</span>` : ''}`;
+  const A = state.audit, crumb = {resumen:[L('Resumen', 'Summary'), [A.entity, A.year && L('ejercicio ', 'year ') + A.year, A.firm].filter(Boolean).join(' · ')], pet:[L('Peticiones', 'Requests'), ui.f.area || L('todas las áreas', 'all areas')],
+    resp:[L('Equipo', 'Team'), L('administradores, responsables y auditores', 'administrators, assignees and auditors')], cfg:[L('Configuración', 'Settings'), L('acceso, avisos, áreas y plantillas de correo', 'access, notifications, areas and email templates')]}[ui.tab];
+  $('#main').innerHTML = `<div class="crumb"><h1>${esc(crumb[0])}</h1><span>${esc(crumb[1])}</span></div>` + VIEWS[ui.tab]();
+  // listas para autocompletar personas y auditores
+  $('#dls').innerHTML = `<datalist id="dlPeople">${state.people.map(p => `<option value="${esc(p.email)}">${esc(p.name)}</option>`).join('')}</datalist><datalist id="dlAud">${state.auditors.map(p => `<option value="${esc(p.name)}">${esc(p.firm || p.email)}</option>`).join('')}</datalist>`;
+  if (mod){ const h = mod.kind === 'req' ? reqHTML() : mod.kind === 'mail' ? mailHTML() : impHTML(); if (mod){ $('#modal').innerHTML = h; $('#modal').className = 'modal' + (mod.kind === 'req' ? ' wide' : ''); mback.hidden = false; } else closeModal(); }
+  updateUndoUI(); updateSaveState();
+  $('#foot').textContent = `${L('Gestión de Auditoría · versión', 'Audit Management · version')} ${APP_VERSION}`;
+  $('#stInfo').textContent = state.reqs.length ? L(`${state.reqs.length} peticiones · ${s.open} abiertas · ${s.late} vencidas · ${state.people.length} personas`, `${state.reqs.length} requests · ${s.open} open · ${s.late} overdue · ${state.people.length} people`) : '';
+  if (fk){ const el = document.querySelector(`[data-k="${CSS.escape(fk)}"]`); if (el){ el.focus(); if (el.setSelectionRange && selStart != null && /^(text|search|)$/.test(el.type || '')) try{ el.setSelectionRange(selStart, selStart); }catch(e){} } }
+}
+function updateUndoUI(){
+  const u = $('#bUndo'), r = $('#bRedo'); u.disabled = !undoStack.length; r.disabled = !redoStack.length;
+  u.title = `${L('Deshacer', 'Undo')} (Ctrl/Cmd + Z)${undoStack.length ? ' · ' + undoStack.length : ''}`;
+  r.title = `${L('Rehacer', 'Redo')} (Ctrl/Cmd + ${L('Mayús', 'Shift')} + Z)${redoStack.length ? ' · ' + redoStack.length : ''}`;
+}
+function updateSaveState(){
+  const el = $('#savestate');
+  el.textContent = dirty ? (fileName ? L(`Cambios sin guardar en ${fileName}`, `Unsaved changes in ${fileName}`) : L('Sin guardar en archivo', 'Not saved to a file')) : (fileName ? L(`Guardado · ${fileName}`, `Saved · ${fileName}`) : L('Guardado', 'Saved'));
+  el.classList.toggle('dirty', dirty);
+  const r = $('#stReady'); r.textContent = dirty ? L('Cambios sin guardar', 'Unsaved changes') : L('Listo', 'Ready'); r.className = dirty ? 'warn' : 'ready';
+}
+let toastT, toastFn = null;
+function toast(t, act, fn){
+  const el = $('#toast'); el.innerHTML = esc(t) + (act ? ` <button class="ghost" style="color:#9cd0ff;margin-left:8px" id="toastAct">${esc(act)}</button>` : ''); toastFn = fn || null;
+  el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, act ? 8000 : 3200);
+}
+$('#toast').addEventListener('click', ev => { if (ev.target.id === 'toastAct' && toastFn){ $('#toast').hidden = true; toastFn(); } });
+
+/* ---------- Resumen ---------- */
+const kpi = (l, v, sub, cls, flt) => `<div class="kpi ${cls || ''}"${flt ? ` data-a="kpi" data-v="${flt}" title="${L('Ver estas peticiones', 'See these requests')}"` : ''}><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub || '&nbsp;'}</div></div>`;
+const statRow = (label, Lr, attrs, cls) => { const s = statsOf(Lr); return `<tr${cls ? ` class="${cls}"` : ''}><td>${attrs ? `<a class="plain" ${attrs}>${esc(label)}</a>` : esc(label)}</td><td class="num">${s.n}</td><td class="num">${s.done}</td><td class="num">${s.parcial}</td><td class="num">${s.pend + s.curso}</td><td class="num ${s.late ? 'neg' : 'muted'}">${s.late}</td><td style="min-width:140px">${barHTML(s)}</td><td class="num"><b>${s.n ? pctS(s.adv) : '—'}</b></td></tr>`; };
+const statHead = () => `<thead><tr><th></th><th class="num">${L('Peticiones', 'Requests')}</th><th class="num">${L('Completadas', 'Completed')}</th><th class="num">${L('Parciales', 'Partial')}</th><th class="num">${L('Pendientes', 'Pending')}</th><th class="num">${L('Vencidas', 'Overdue')}</th><th>${L('Avance', 'Progress')}</th><th class="num">%</th></tr></thead>`;
+const PHASES = [['Planificación', 'Planning'], ['Interim', 'Interim'], ['Final', 'Final'], ['Cierre de informe', 'Report sign-off']];
+function adminLine(){
+  const A = admins().sort((a, b) => (a.adm === 'main' ? 0 : 1) - (b.adm === 'main' ? 0 : 1));
+  return A.length ? A.map(p => `<span class="chip adm" title="${esc(p.email)}">${esc(p.name || p.email)}${p.adm === 'main' ? ` · ${L('principal', 'lead')}` : ''}</span>`).join(' ')
+    : `<span class="warn">${L('Sin administrador.', 'No administrator.')}</span> <a class="reqlink" data-tab="resp">${L('Asígnalo en Equipo', 'Set one in Team')}</a>`;
+}
+VIEWS.resumen = () => {
+  const s = statsOf(state.reqs), A = state.audit;
+  const fld = (k, l, type, ph) => `<label>${l}</label><input class="cell${type === 'date' ? ' d' : ''}" ${type ? `type="${type}"` : ''} data-af="${k}" data-k="af-${k}" value="${esc(A[k])}" placeholder="${ph || ''}">`;
+  const form = `<div class="card"><h2>${L('Datos de la auditoría', 'Audit details')}</h2><div class="fgrid">
+    ${fld('entity', L('Entidad auditada', 'Audited entity'), '', L('Sociedad, S.A.', 'Company Ltd'))}${fld('year', L('Ejercicio', 'Financial year'), '', '2026')}${fld('firm', L('Firma auditora', 'Audit firm'), '', L('Firma de auditoría', 'Audit firm'))}
+    <label>${L('Fase', 'Phase')}</label><select class="cell" data-af="phase">${PHASES.map(([es, en]) => `<option value="${es}" ${A.phase === es ? 'selected' : ''}>${L(es, en)}</option>`).join('')}</select>
+    ${fld('start', L('Inicio del trabajo de campo', 'Fieldwork start'), 'date')}${fld('end', L('Fin del trabajo de campo', 'Fieldwork end'), 'date')}${fld('report', L('Fecha prevista del informe', 'Expected report date'), 'date')}
+    <label>${L('Administradores', 'Administrators')}</label><div>${adminLine()}</div>
+  </div>${A.report ? `<p class="muted" style="margin:10px 0 0">${daysTo(A.report) >= 0 ? L(`Faltan <b>${daysTo(A.report)}</b> días para el informe.`, `<b>${daysTo(A.report)}</b> days to the report.`) : L(`El informe estaba previsto hace ${-daysTo(A.report)} días.`, `The report was due ${-daysTo(A.report)} days ago.`)}</p>` : ''}</div>`;
+  if (!state.reqs.length) return `<div class="kpis">${kpi(L('Peticiones', 'Requests'), 0)}${kpi(L('Avance', 'Progress'), '—')}${kpi(L('Vencidas', 'Overdue'), 0)}</div><div class="grid2">${form}
+    <div class="card"><h2>${L('Empezar', 'Get started')}</h2><p class="sub">${L('Añade las peticiones de los auditores (la lista «PBC», prepared by client), asigna uno o varios responsables a cada una por su email y sigue el avance aquí. En Equipo elige quién administra la auditoría.', "Add the auditors' requests (the PBC, prepared-by-client list), assign one or more people to each by email and track progress here. In Team, choose who administers the audit.")}</p>
+    <div class="row"><button class="primary" data-a="addReq">+ ${L('Nueva petición', 'New request')}</button><button data-a="impReq">${L('Importar la lista del auditor (Excel)…', "Import the auditor's list (Excel)…")}</button><button data-a="sample">${L('Cargar datos de ejemplo', 'Load sample data')}</button></div></div></div>`;
+  const up = state.reqs.filter(r => late(r) || soonDue(r)).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 14);
+  const byArea = areasAll().map(a => [a, state.reqs.filter(r => r.area === a)]).filter(x => x[1].length);
+  const noArea = state.reqs.filter(r => !r.area);
+  const keys = [...new Set(state.reqs.flatMap(r => r.resps.map(norm)))];
+  const byResp = keys.map(k => { const Lr = state.reqs.filter(r => r.resps.some(e => norm(e) === k)), e = Lr[0].resps.find(x => norm(x) === k); return [pName(e), Lr, e]; }).sort((a, b) => statsOf(b[1]).late - statsOf(a[1]).late || natCmp(a[0], b[0]));
+  const unas = state.reqs.filter(r => !r.resps.length);
+  return `<div class="kpis">
+    ${kpi(L('Peticiones', 'Requests'), s.n, s.na ? L(`+ ${s.na} no aplican`, `+ ${s.na} not applicable`) : L('en esta auditoría', 'in this audit'), '', 'all')}
+    ${kpi(L('Avance', 'Progress'), pctS(s.adv), L('las parciales cuentan por su %', 'partial ones count by their %'), s.adv >= 99.5 ? 'good' : '')}
+    ${kpi(L('Completadas', 'Completed'), s.done, L(`${s.val} validadas por el auditor`, `${s.val} validated by the auditor`), 'good', 'done')}
+    ${kpi(L('Entregadas parcialmente', 'Partially delivered'), s.parcial, '', s.parcial ? 'w' : '', 'parcial')}
+    ${kpi(L('Pendientes', 'Pending'), s.pend + s.curso, L(`${s.curso} en curso`, `${s.curso} in progress`), '', 'open')}
+    ${kpi(L('Vencidas', 'Overdue'), s.late, L('abiertas con la fecha límite pasada', 'open and past the due date'), s.late ? 'bad' : 'good', 'late')}
+    ${kpi(L(`Vencen en ${state.soon} días`, `Due in ${state.soon} days`), s.soon, '', s.soon ? 'w' : '', 'soon')}
+  </div>
+  <div class="grid2">${form}
+    <div class="card"><h2>${L('Vencidas y próximos vencimientos', 'Overdue and due soon')}</h2>${up.length ? `<div class="tw"><table><thead><tr><th>${L('Ref.', 'Ref.')}</th><th>${L('Petición', 'Request')}</th><th>${L('Responsables', 'Assignees')}</th><th>${L('Límite', 'Due')}</th><th>${L('Estado', 'Status')}</th></tr></thead><tbody>
+      ${up.map(r => `<tr><td><a class="reqlink" data-a="open" data-id="${r.id}">${esc(r.ref)}</a></td><td>${esc(short(r.desc, 60))}</td><td>${esc(r.resps.map(pName).join(', ')) || `<span class="warn">${L('sin asignar', 'unassigned')}</span>`}</td><td>${dLabel(r.due)} ${dueChip(r)}</td><td><span class="st st-${r.st}">${stS(r.st)}</span></td></tr>`).join('')}</tbody></table></div>`
+      : `<p class="muted">${L('No hay peticiones vencidas ni que venzan en los próximos días.', 'No requests are overdue or due in the coming days.')}</p>`}</div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h2>${L('Avance por área', 'Progress by area')}</h2><div class="tw"><table>${statHead()}<tbody>${byArea.map(([a, Lr]) => statRow(a, Lr, `data-a="goArea" data-v="${esc(a)}"`)).join('')}${noArea.length ? statRow(L('Sin área', 'No area'), noArea) : ''}</tbody><tfoot>${statRow(L('Total', 'Total'), state.reqs, '', 'tot')}</tfoot></table></div></div>
+    <div class="card"><h2>${L('Avance por responsable', 'Progress by assignee')}</h2><p class="tag" style="margin:-6px 0 8px">${L('Una petición con varios responsables cuenta para cada uno.', 'A request with several assignees counts for each of them.')}</p><div class="tw"><table>${statHead()}<tbody>${byResp.map(([n, Lr, e]) => statRow(n, Lr, `data-a="goResp" data-v="${esc(e)}"`)).join('')}${unas.length ? statRow(L('Sin asignar', 'Unassigned'), unas, 'data-a="goResp" data-v="-"') : ''}</tbody></table></div></div>
+  </div>`;
+};
+
+/* ---------- Peticiones ---------- */
+const SEL = new Set();
+const SORTS = {ref:r => r.ref, area:r => r.area, desc:r => r.desc, due:r => r.due || '9999', prio:r => 'AMB'.indexOf(r.prio), resp:r => r.resps.map(pName).join(', ') || '~', st:r => ST_ORDER.indexOf(r.st), pct:r => pctOf(r), att:r => r.att.length + r.com.length};
+function visibleReqs(){
+  const f = ui.f, q = norm(f.q);
+  const Lr = state.reqs.filter(r => (!f.area || r.area === f.area)
+    && (!f.st || (f.st === 'open' ? OPEN(r.st) : f.st === 'done' ? DONE(r.st) : r.st === f.st))
+    && (!f.resp || (f.resp === '-' ? !r.resps.length : hasResp(r, f.resp)))
+    && (!f.prio || r.prio === f.prio) && (!f.late || late(r)) && (!f.soon || soonDue(r)) && (!f.mine || isMine(r))
+    && (!q || norm([r.ref, r.area, r.desc, r.auditor, ...r.resps, ...r.resps.map(pName), r.cc, r.link, ...r.com.map(c => c.t), ...r.att.map(a => a.name)].join(' ')).includes(q)));
+  const k = SORTS[ui.sort.k] || SORTS.ref, dir = ui.sort.dir;
+  return Lr.sort((a, b) => { const x = k(a), y = k(b); return (typeof x === 'number' ? x - y : natCmp(x, y)) * dir || natCmp(a.ref, b.ref); });
+}
+const filtersOn = () => { const f = ui.f; return !!(f.q || f.st || f.resp || f.prio || f.area || f.late || f.soon || f.mine); };
+const peopleSorted = () => [...state.people].sort((a, b) => natCmp(a.name || a.email, b.name || b.email));
+function respOptions(label, skip){
+  return `<option value="">${label}</option>${peopleSorted().filter(p => p.email && !(skip || []).some(e => norm(e) === norm(p.email))).map(p => `<option value="${esc(p.email)}">${esc(p.name || p.email)}${p.adm ? ` (${L('admin.', 'admin')})` : ''}</option>`).join('')}<option value="__new">＋ ${L('Otra persona (email)…', 'Someone else (email)…')}</option>`;
+}
+const stOptions = cur => ST_ORDER.map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${stS(k)}</option>`).join('');
+const chipsOf = (r, rm) => r.resps.map(e => `<span class="chip${isAdm(e) ? ' adm' : ''}" title="${esc(e)}${isAdm(e) ? ' · ' + L('administrador', 'administrator') : ''}">${esc(pName(e))}${rm ? `<button data-a="rmResp" data-v="${esc(e)}" title="${L('Quitar', 'Remove')}">×</button>` : ''}</span>`).join('');
+VIEWS.pet = () => {
+  const Lr = visibleReqs(), f = ui.f, so = k => ui.sort.k === k ? (ui.sort.dir > 0 ? ' ▲' : ' ▼') : '';
+  const th = (k, l, cls) => `<th class="sort ${cls || ''}" data-sort="${k}">${l}${so(k)}</th>`;
+  const allSel = Lr.length && Lr.every(r => SEL.has(r.id));
+  [...SEL].forEach(id => { if (!reqById(id)) SEL.delete(id); });
+  const bar = `<div class="ehead">
+    <input class="cell w220" type="search" data-fq data-k="fq" placeholder="${L('Buscar en peticiones, comentarios…', 'Search requests, comments…')}" value="${esc(f.q)}">
+    <select class="cell" data-flt="area"><option value="">${L('Todas las áreas', 'All areas')}</option>${areasAll().map(a => `<option ${f.area === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+    <select class="cell" data-flt="st"><option value="">${L('Todos los estados', 'All statuses')}</option><option value="open" ${f.st === 'open' ? 'selected' : ''}>${L('Abiertas', 'Open')}</option><option value="done" ${f.st === 'done' ? 'selected' : ''}>${L('Completadas o validadas', 'Completed or validated')}</option>${ST_ORDER.map(k => `<option value="${k}" ${f.st === k ? 'selected' : ''}>${stS(k)}</option>`).join('')}</select>
+    <select class="cell" data-flt="resp"><option value="">${L('Todos los responsables', 'All assignees')}</option><option value="-" ${f.resp === '-' ? 'selected' : ''}>${L('Sin asignar', 'Unassigned')}</option>${peopleSorted().map(p => `<option value="${esc(p.email)}" ${f.resp && norm(f.resp) === norm(p.email) ? 'selected' : ''}>${esc(p.name || p.email)}</option>`).join('')}</select>
+    <select class="cell" data-flt="prio"><option value="">${L('Toda prioridad', 'Any priority')}</option>${Object.keys(PRIO.es).map(k => `<option value="${k}" ${f.prio === k ? 'selected' : ''}>${prL(k)}</option>`).join('')}</select>
+    <label class="chk"><input type="checkbox" data-flt="late" ${f.late ? 'checked' : ''}>${L('Vencidas', 'Overdue')}</label>
+    <label class="chk"><input type="checkbox" data-flt="soon" ${f.soon ? 'checked' : ''}>${L(`Vencen en ${state.soon} días`, `Due in ${state.soon} days`)}</label>
+    ${me.email ? `<label class="chk" title="${esc(me.email)}"><input type="checkbox" data-flt="mine" ${f.mine ? 'checked' : ''}>${L('Mis peticiones', 'My requests')}</label>` : ''}
+    ${filtersOn() ? `<button class="ghost" data-a="fClear">${L('Quitar filtros', 'Clear filters')}</button>` : ''}
+    <span class="sp"></span><span class="muted">${L(`${Lr.length} de ${state.reqs.length}`, `${Lr.length} of ${state.reqs.length}`)}</span>
+    <button data-a="impReq">${L('Importar…', 'Import…')}</button><button class="primary" data-a="addReq">+ ${L('Nueva petición', 'New request')}</button></div>`;
+  const bulk = !SEL.size ? '' : `<div class="bulk"><b>${L(`${SEL.size} seleccionada${SEL.size === 1 ? '' : 's'}`, `${SEL.size} selected`)}</b>
+    <select class="cell" data-bulk="st"><option value="">${L('Cambiar estado…', 'Change status…')}</option>${stOptions('')}</select>
+    <select class="cell" data-bulk="resp">${respOptions(L('Añadir responsable…', 'Add assignee…'))}</select>
+    <select class="cell" data-bulk="area"><option value="">${L('Cambiar área…', 'Change area…')}</option>${areasAll().map(a => `<option>${esc(a)}</option>`).join('')}</select>
+    <label class="chk">${L('Fecha límite', 'Due date')} <input type="date" class="cell d" data-bulk="due"></label>
+    <button data-a="bNotify">${ICO(I_MAIL)} ${L('Avisar a los responsables', 'Notify assignees')}</button><button class="danger" data-a="bDel">${L('Eliminar', 'Delete')}</button>
+    <span class="sp"></span><button class="ghost" data-a="bClear">${L('Quitar selección', 'Clear selection')}</button></div>`;
+  const row = r => `<tr>
+    <td><input type="checkbox" data-sel="${r.id}" ${SEL.has(r.id) ? 'checked' : ''}></td>
+    <td><a class="reqlink" data-a="open" data-id="${r.id}">${esc(r.ref)}</a></td>
+    <td class="desc"><a class="plain" data-a="open" data-id="${r.id}">${esc(short(r.desc, 170)) || `<span class="muted">(${L('sin descripción', 'no description')})</span>`}</a><div class="tag">${[r.area && `<b>${esc(r.area)}</b>`, r.auditor && esc(r.auditor), r.reqd && dLabel(r.reqd)].filter(Boolean).join(' · ')}</div></td>
+    <td><input type="date" class="cell d" data-rf="due" data-id="${r.id}" data-k="due-${r.id}" value="${esc(r.due)}"><div>${dueChip(r)}</div></td>
+    <td class="prio-${r.prio}">${prL(r.prio)}</td>
+    <td class="resps"><a class="plain" data-a="open" data-id="${r.id}">${chipsOf(r) || `<span class="warn">${L('sin asignar', 'unassigned')}</span>`}</a></td>
+    <td><select class="cell stsel st-${r.st} w120" data-rf="st" data-id="${r.id}" data-k="st-${r.id}" title="${stL(r.st)}">${stOptions(r.st)}</select></td>
+    <td class="num">${r.st === 'parcial' || r.st === 'curso' ? `<input class="cell num w60" data-rf="pct" data-id="${r.id}" data-k="pct-${r.id}" value="${r.pct}">` : `<span class="muted">${pctOf(r)} %</span>`}</td>
+    <td><a class="plain" data-a="open" data-id="${r.id}"><span class="icn" title="${L('Adjuntos', 'Attachments')}">${ICO(I_CLIP)}${r.att.length}</span><span class="icn" title="${L('Comentarios', 'Comments')}">${ICO(I_COM)}${r.com.length}</span></a></td>
+    <td><button class="ghost" data-a="notify" data-id="${r.id}" title="${r.notified ? L(`Avisado el ${dLabel(r.notified)}`, `Notified on ${dLabel(r.notified)}`) + ' · ' : ''}${L('Avisar a los responsables por correo', 'Email the assignees')}">${ICO(I_MAIL)}</button></td></tr>`;
+  return `<div class="card">${bar}${bulk}<div class="tw tall"><table class="compact"><thead><tr><th><input type="checkbox" data-selall ${allSel ? 'checked' : ''} title="${L('Seleccionar todas las visibles', 'Select all visible')}"></th>
+    ${th('ref', L('Ref.', 'Ref.'))}${th('desc', L('Petición y área', 'Request and area'))}${th('due', L('Fecha límite', 'Due date'))}${th('prio', L('Prioridad', 'Priority'))}${th('resp', L('Responsables', 'Assignees'))}${th('st', L('Estado', 'Status'))}${th('pct', '%', 'num')}${th('att', L('Adj. · com.', 'Att. · com.'))}<th></th></tr></thead>
+    <tbody>${Lr.map(row).join('') || `<tr><td colspan="10" class="empty">${state.reqs.length ? L('Ninguna petición cumple los filtros.', 'No request matches the filters.') : L('Todavía no hay peticiones. Añade una o importa la lista del auditor.', "No requests yet. Add one or import the auditor's list.")}</td></tr>`}</tbody></table></div></div>`;
+};
+
+/* ---------- ficha de una petición ---------- */
+let cdraft = '';
+const dlUrl = a => a.fid ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(a.fid)}` : '';
+function reqHTML(){
+  const r = reqById(mod.id); if (!r){ mod = null; return ''; }
+  const Lr = visibleReqs(), i = Lr.findIndex(x => x.id === r.id), id = r.id;
+  const inp = (f, extra, cls) => `<input class="cell${cls ? ' ' + cls : ''}" data-rf="${f}" data-id="${id}" data-k="m-${f}" value="${esc(r[f])}" ${extra || ''}>`;
+  const areaOpts = [...new Set([...areasAll(), r.area].filter(Boolean))].map(a => `<option ${a === r.area ? 'selected' : ''}>${esc(a)}</option>`).join('');
+  const att = r.att.map(a => `<div class="att">${ICO(a.kind === 'link' ? I_LINK : a.kind === 'drive' ? I_DRIVE : I_FILE)}<div style="min-width:0"><a class="reqlink" data-a="attOpen" data-att="${a.id}" title="${esc(a.kind === 'drive' ? L('Ver en Google Drive', 'View in Google Drive') : a.url || a.name)}">${esc(a.name)}</a>
+      <div class="meta">${[fmtSize(a.size), dtLabel(a.d), a.by, a.via === 'form' && L('formulario', 'form')].filter(Boolean).map(esc).join(' · ')}</div></div><span class="sp"></span>
+      ${a.kind !== 'link' ? `<button class="ghost" data-a="attDl" data-att="${a.id}" title="${L('Descargar', 'Download')}">${ICO(I_DOWN)}</button>` : ''}<button class="ghost" data-a="attDel" data-att="${a.id}" title="${L('Quitar el adjunto', 'Remove the attachment')}">×</button></div>`).join('');
+  const com = r.com.map(c => `<div class="com${c.via === 'form' ? ' form' : ''}"><div class="who"><b>${esc(c.by)}</b><span>${dtLabel(c.d)}${c.via === 'form' ? ' · ' + L('formulario', 'form') : ''}</span><span class="sp"></span><button class="ghost" data-a="comDel" data-c="${c.id}" title="${L('Borrar el comentario', 'Delete the comment')}">×</button></div><div class="t">${esc(c.t)}</div></div>`).join('');
+  const nDl = r.att.filter(a => a.kind !== 'link').length;
+  return `<div class="mhead"><h2>${esc(r.ref)}</h2><span class="st st-${r.st}">${stL(r.st)}</span>${dueChip(r)}<span class="sp"></span>
+    <span class="muted">${i >= 0 ? L(`${i + 1} de ${Lr.length}`, `${i + 1} of ${Lr.length}`) : ''}</span><button class="ghost" data-a="mPrev" ${i <= 0 ? 'disabled' : ''}>‹ ${L('Anterior', 'Previous')}</button><button class="ghost" data-a="mNext" ${i < 0 || i >= Lr.length - 1 ? 'disabled' : ''}>${L('Siguiente', 'Next')} ›</button><button data-a="close">${L('Cerrar', 'Close')}</button></div>
+  <div class="dgrid"><div>
+    <div class="fgrid">
+      <label>${flL('ref')}</label>${inp('ref', '', 'w180')}
+      <label>${flL('area')}</label><select class="cell" data-rf="area" data-id="${id}" data-k="m-area"><option value="">—</option>${areaOpts}</select>
+      <label>${flL('desc')}</label><textarea class="cell" rows="4" data-rf="desc" data-id="${id}" data-k="m-desc" placeholder="${L('Qué piden los auditores', 'What the auditors ask for')}">${esc(r.desc)}</textarea>
+      <label>${flL('auditor')}</label>${inp('auditor', `list="dlAud" placeholder="${L('Auditor que la pide', 'Auditor asking for it')}"`)}
+      <label>${flL('reqd')}</label><input type="date" class="cell d" data-rf="reqd" data-id="${id}" data-k="m-reqd" value="${esc(r.reqd)}">
+      <label>${flL('due')}</label><div class="row"><input type="date" class="cell d" data-rf="due" data-id="${id}" data-k="m-due" value="${esc(r.due)}">${dueChip(r)}</div>
+      <label>${flL('prio')}</label><div><div class="seg">${Object.keys(PRIO.es).map(k => `<button data-a="mSet" data-f="prio" data-v="${k}" class="${r.prio === k ? 'on' : ''}">${prL(k)}</button>`).join('')}</div></div>
+      <label>${flL('resps')}</label><div class="row" style="gap:4px">${chipsOf(r, true)}<select class="cell w180" data-addresp data-k="m-addresp">${respOptions('＋ ' + L('Añadir responsable…', 'Add assignee…'), r.resps)}</select></div>
+      <label>${flL('cc')}</label>${inp('cc', `placeholder="${L('otros emails, separados por comas (solo reciben el aviso)', 'other emails, comma-separated (notice only)')}"`)}
+      <label>${flL('st')}</label><div><div class="seg stseg">${ST_ORDER.map(k => `<button data-a="mSet" data-f="st" data-v="${k}" class="s-${k} ${r.st === k ? 'on' : ''}" title="${ST_HINT[ui.lang][k]}">${stS(k)}</button>`).join('')}</div></div>
+      ${r.st === 'parcial' || r.st === 'curso' ? `<label>${flL('pct')}</label><div class="row"><input class="cell num w80" data-rf="pct" data-id="${id}" data-k="m-pct" value="${r.pct}"><span class="muted">%</span><input type="range" min="0" max="100" step="5" data-rf="pct" data-id="${id}" value="${r.pct}" class="w220"></div>` : ''}
+      <label>${L('Ubicación / enlace', 'Location / link')}</label>${inp('link', `placeholder="${L('Carpeta o enlace de la documentación entregada', 'Folder or link to the delivered documents')}"`)}
+      ${r.delivered ? `<label>${L('Entregada', 'Delivered')}</label><span>${dLabel(r.delivered)}</span>` : ''}
+      ${r.notified ? `<label>${L('Último aviso', 'Last notice')}</label><span>${dLabel(r.notified)}</span>` : ''}
+    </div>
+    <div class="row" style="margin-top:16px"><button data-a="notify" data-id="${id}">${ICO(I_MAIL)} ${L('Avisar a los responsables', 'Notify assignees')}</button><button data-a="dupReq">${L('Duplicar', 'Duplicate')}</button><span class="sp"></span><button class="danger" data-a="delReq">${L('Eliminar la petición', 'Delete the request')}</button></div>
+  </div><div class="side">
+    <h3>${ICO(I_CLIP)} ${L('Adjuntos', 'Attachments')} <span class="muted">${r.att.length || ''}</span><span class="sp"></span>${nDl > 1 ? `<button class="ghost" data-a="zipReq">${ICO(I_DOWN)} ${L('Descargar todos (.zip)', 'Download all (.zip)')}</button>` : ''}</h3>
+    <div class="drop" data-drop>${L('Arrastra aquí los archivos o', 'Drag files here or')} <button data-a="attPick">${L('elige archivos…', 'choose files…')}</button><button data-a="attLink">${L('añade un enlace', 'add a link')}</button>
+      <div class="tag">${GAS ? L('Se suben a Google Drive (carpeta «Adjuntos» de la aplicación).', "They are uploaded to Google Drive (the app's «Adjuntos» folder).") : L('Se guardan dentro de la auditoría (.json) al guardar.', 'They are stored inside the audit (.json) when you save.')}</div></div>
+    ${att}
+    <h3>${ICO(I_COM)} ${L('Comentarios', 'Comments')} <span class="muted">${r.com.length || ''}</span></h3>
+    ${com}
+    <textarea class="cell" rows="3" data-cdraft data-k="cdraft" placeholder="${L('Escribe un comentario… (Ctrl/Cmd + Intro para añadirlo)', 'Write a comment… (Ctrl/Cmd + Enter to add it)')}">${esc(cdraft)}</textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:6px"><span class="muted">${L('como', 'as')} ${esc(meLabel())}</span><button class="primary" data-a="addCom">${L('Añadir comentario', 'Add comment')}</button></div>
+    <details data-det="hist" ${ui.det.hist ? 'open' : ''} style="margin-top:12px"><summary>${L('Historial de cambios', 'Change history')} (${r.log.length})</summary>${[...r.log].reverse().map(l => `<div class="log">${dtLabel(l.d)} · <b>${esc(l.by)}</b> · ${esc(logText(l))}</div>`).join('') || `<div class="log">${L('Sin cambios.', 'No changes.')}</div>`}</details>
+  </div></div>`;
+}
+function openReq(id){ if (!reqById(id)) return; if (!mod || mod.id !== id) cdraft = ''; mod = {kind:'req', id}; render(); }
+function closeModal(){ mod = null; mback.hidden = true; $('#modal').innerHTML = ''; render(); }
+function addReq(){
+  const R = state.reqs, last = R[R.length - 1];
+  const r = Object.assign(blankReq(), {ref:nextRef(), area:ui.f.area || (last ? last.area : ''), auditor:last ? last.auditor : '', reqd:today(), due:last && last.due >= today() ? last.due : ''});
+  logR(r, 'new'); state.reqs.push(r); ui.tab = 'pet'; saveUi(); commit();
+  setTimeout(() => { openReq(r.id); setTimeout(() => { const el = document.querySelector('[data-k="m-desc"]'); if (el) el.focus(); }, 20); }, 10);
+}
+const auditLabel = () => state.name || [state.audit.entity, state.audit.year].filter(Boolean).join(' ') || L('Auditoría', 'Audit');
+// adjuntos: en Apps Script se suben a Drive; en local se guardan en el navegador y dentro del .json
+async function addFiles(id, files){
+  for (const f of files){
+    let a = {id:uid(), name:f.name, size:f.size, type:f.type || '', d:nowISO(), by:meLabel()};
+    try{
+      if (GAS){
+        if (f.size > 40e6){ uiAlert(L(`«${f.name}» ocupa ${fmtSize(f.size)}: súbelo directamente a Drive y añade el enlace.`, `«${f.name}» is ${fmtSize(f.size)}: upload it directly to Drive and add the link.`)); continue; }
+        toast(L(`Subiendo ${f.name} a Drive…`, `Uploading ${f.name} to Drive…`));
+        const b64 = String(await readAs(f, 'readAsDataURL')).split(',')[1], r0 = reqById(id);
+        const res = await gas('uploadAttachment', auditLabel(), r0 ? r0.ref : '-', f.name, b64, f.type || 'application/octet-stream');
+        Object.assign(a, {kind:'drive', url:res.url, fid:res.id});
+      } else {
+        if (f.size > 15e6 && !await uiConfirm(L(`«${f.name}» ocupa ${fmtSize(f.size)} y se guardará dentro del archivo de la auditoría, que crecerá mucho. ¿Adjuntarlo de todos modos?`, `«${f.name}» is ${fmtSize(f.size)} and will be stored inside the audit file, which will grow a lot. Attach it anyway?`))) continue;
+        await IDB.put(a.id, await readAs(f, 'readAsDataURL')); a.kind = 'file';
+      }
+    }catch(e){ uiAlert(L(`No se pudo adjuntar «${f.name}»: `, `Could not attach «${f.name}»: `) + (e.message || e)); continue; }
+    const r = reqById(id); if (!r) return;
+    r.att.push(a); logR(r, 'att+', [f.name]);
+    if (r.st === 'pend'){ r.st = 'curso'; logR(r, 'fld', ['st', 'pend', 'curso']); }
+    commit(); toast(L(`Adjuntado ${f.name}`, `Attached ${f.name}`));
+  }
+}
+const dataBlob = async a => { const data = await IDB.get(a.id).catch(() => null); return data ? (await fetch(data)).blob() : null; };
+async function openAtt(a, download){
+  if (a.kind === 'link') return window.open(a.url, '_blank');
+  if (a.kind === 'drive') return window.open(download ? dlUrl(a) : a.url, '_blank');
+  const blob = await dataBlob(a);
+  if (!blob) return uiAlert(L(`El archivo «${a.name}» no está en este navegador. Abre el archivo .json de la auditoría que lo contiene.`, `The file «${a.name}» is not in this browser. Open the audit .json file that contains it.`));
+  const url = URL.createObjectURL(blob);
+  if (!download && /^(image\/|application\/pdf|text\/)/.test(blob.type)) window.open(url, '_blank');
+  else { const l = document.createElement('a'); l.href = url; l.download = a.name; l.click(); }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+// descargar varios adjuntos en un .zip (nombres «REF - archivo», sin repetir)
+async function zipAtts(list, name){
+  const items = [], used = new Set();
+  list.forEach(([r, a]) => { if (a.kind === 'link') return; let n = `${r.ref} - ${a.name}`.replace(/[\\\/:*?"<>|]+/g, ' '), k = 2; while (used.has(n.toLowerCase())) n = `${r.ref} - (${k++}) ${a.name}`; used.add(n.toLowerCase()); items.push({a, n}); });
+  if (!items.length) return toast(L('No hay archivos que descargar (los enlaces no se incluyen)', 'There are no files to download (links are not included)'));
+  if (GAS){
+    const dr = items.filter(x => x.a.kind === 'drive'); if (!dr.length) return uiAlert(L('Los adjuntos de esta auditoría están guardados en el .json, no en Drive.', 'The attachments of this audit are stored in the .json, not in Drive.'));
+    toast(L('Preparando el .zip en Drive…', 'Preparing the .zip in Drive…'));
+    try{ const z = await gas('zipFiles', name, dr.map(x => ({fid:x.a.fid, name:x.n})));
+      toast(L(`.zip listo (${dr.length} archivos)`, `.zip ready (${dr.length} files)`), L('Descargar', 'Download'), () => window.open(z.dl, '_blank')); }
+    catch(e){ uiAlert(L('No se pudo preparar el .zip: ', 'Could not prepare the .zip: ') + e.message); }
+    return;
+  }
+  const files = [], miss = [];
+  for (const x of items){ const b = x.a.kind === 'file' ? await dataBlob(x.a) : null; if (b) files.push([x.n, new Uint8Array(await b.arrayBuffer())]); else miss.push(x.a.name); }
+  if (!files.length) return uiAlert(L('Ninguno de estos archivos está en este navegador.', 'None of these files are in this browser.'));
+  downloadBlob(name, new Blob([zipStore(files)], {type:'application/zip'}));
+  if (miss.length) uiAlert(L(`No se incluyen ${miss.length} archivo(s) que no están en este navegador: `, `${miss.length} file(s) not in this browser are not included: `) + miss.join(', '));
+}
+
+/* ---------- correos: aviso de asignación y recordatorio ---------- */
+const VARDEF = [['ref', 'ref'], ['area', 'area'], ['peticion', 'request'], ['peticion_corta', 'request_short'], ['prioridad', 'priority'], ['fecha_limite', 'due_date'], ['fecha_solicitud', 'request_date'], ['estado', 'status'], ['auditor', 'auditor'], ['ubicacion', 'location'],
+  ['responsable', 'assignee'], ['n_abiertas', 'n_open'], ['n_vencidas', 'n_overdue'], ['lista', 'list'],
+  ['entidad', 'entity'], ['ejercicio', 'year'], ['firma_auditora', 'audit_firm'], ['fase', 'phase'], ['fecha_informe', 'report_date'], ['enlace', 'link'], ['firma', 'signature']];
+const VARS_OF = {assign:[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], remind:[10, 11, 12, 13]};
+// valores con el nombre en español y el alias en inglés
+const withAliases = V => { const o = {}; VARDEF.forEach(([es, en]) => { if (V[es] != null){ o[es] = V[es]; o[en] = V[es]; } }); return o; };
+const fillTpl = (t, V) => String(t || '').replace(/\{([^{}\s]+)\}/g, (m, k) => V[k] != null ? V[k] : m);
+const linkLine = (lg, e) => { const u = formUrl(personBy(e)) || state.audit.url; return !u ? '' : formUrl(personBy(e)) ? LL(lg, 'Formulario para adjuntar la documentación y comentar: ', 'Form to upload the documents and comment: ') + u : LL(lg, 'Enlace: ', 'Link: ') + u; };
+const baseVars = (lg, e) => { const ph = PHASES.find(p => p[0] === state.audit.phase); return {entidad:state.audit.entity, ejercicio:state.audit.year, firma_auditora:state.audit.firm, fase:ph ? LL(lg, ph[0], ph[1]) : state.audit.phase, fecha_informe:dLabel(state.audit.report), enlace:linkLine(lg, e), firma:me.name || me.email || '', responsable:e ? first(e) : ''}; };
+const reqVars = (r, lg, e) => withAliases(Object.assign(baseVars(lg, e), {ref:r.ref, area:r.area, peticion:r.desc, peticion_corta:short(r.desc, 60), prioridad:prL(r.prio, lg), fecha_limite:r.due ? dLabel(r.due) : LL(lg, 'sin fecha', 'no date'), fecha_solicitud:dLabel(r.reqd), estado:stL(r.st, lg), auditor:r.auditor, ubicacion:r.link}));
+const reqLine = (r, lg) => `• ${r.ref} · ${r.area ? r.area + ' · ' : ''}${short(r.desc, 140)} — ${LL(lg, 'límite', 'due')} ${r.due ? dLabel(r.due) : LL(lg, 'sin fecha', 'no date')}${late(r) ? LL(lg, ' (VENCIDA)', ' (OVERDUE)') : ''}${r.st === 'parcial' ? LL(lg, ' (entregada al {p} %)', ' ({p} % delivered)').replace('{p}', r.pct) : ''}`;
+const listVars = (e, Lr, lg) => withAliases(Object.assign(baseVars(lg, e), {n_abiertas:Lr.length, n_vencidas:Lr.filter(late).length, lista:Lr.map(r => reqLine(r, lg)).join('\n')}));
+const openOf = e => state.reqs.filter(r => hasResp(r, e) && OPEN(r.st)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+// el correo de una persona: una petición → plantilla de asignación; varias → la de recordatorio con la lista
+function mailFor(e, ids, what, lg){
+  const R = ids.map(reqById).filter(Boolean), T = state.tpls[lg];
+  const V = what === 'assign' && R.length === 1 ? reqVars(R[0], lg, e) : listVars(e, what === 'remind' ? openOf(e) : R, lg), t = what === 'assign' && R.length === 1 ? T.assign : T.remind;
+  return {subject:fillTpl(t.subject, V), body:fillTpl(t.body, V), cc:[...new Set(R.flatMap(r => emails(r.cc)))].join(', ')};
+}
+// antes de enviar enlaces al formulario, la auditoría tiene que estar guardada en Drive con los últimos cambios
+async function ensureSaved(){
+  if (!GAS) return true;
+  if (!driveId){ uiAlert(L('Guarda primero la auditoría en Drive: los correos llevan el enlace al formulario, que lee la auditoría guardada.', 'Save the audit to Drive first: the emails carry the link to the form, which reads the saved audit.')); saveToFile(); return false; }
+  if (dirty) await saveToDrive();
+  return !dirty;
+}
+function notifyPerson(e, ids, what){
+  if (!isEmail(e)) return uiAlert(L('Ese responsable no tiene un email válido.', 'That assignee has no valid email.'));
+  const lg = langOf(e); what = what || 'assign';
+  mod = Object.assign({kind:'mail', what, e, to:e, ids, lang:lg, back:mod && mod.kind === 'req' ? mod : null,
+    title:what === 'remind' ? L(`Recordatorio a ${pName(e)}`, `Reminder to ${pName(e)}`) : ids.length === 1 ? L(`Aviso a ${pName(e)} · ${reqById(ids[0]).ref}`, `Notice to ${pName(e)} · ${reqById(ids[0]).ref}`) : L(`Aviso a ${pName(e)} · ${ids.length} peticiones`, `Notice to ${pName(e)} · ${ids.length} requests`)}, mailFor(e, ids, what, lg));
+  render();
+}
+// avisar de una petición: un responsable → vista previa; varios → (Google) un correo a cada uno, (local) uno para todos
+function notifyReq(r){
+  const E = r.resps.filter(isEmail); if (!E.length) return uiAlert(L('Asigna primero algún responsable con email.', 'Assign someone with an email first.'));
+  if (E.length === 1) return notifyPerson(E[0], [r.id]);
+  if (GAS) return sendBulk(E.map(e => ({e, L:[r]})), 'assign');
+  // idioma: el de la persona (Equipo › Idioma) si todos los avisados tienen el mismo; si no, el idioma por defecto
+  const LG = [...new Set(E.map(langOf))], lg = LG.length === 1 ? MLANG(LG[0]) : state.mail.lang, m = mailFor(E[0], [r.id], 'assign', lg); m.body = m.body.replace(fillTpl('{responsable}', {responsable:first(E[0])}), E.map(first).join(', '));
+  mod = Object.assign({kind:'mail', what:'assign', e:'', to:E.join(', '), ids:[r.id], lang:lg, back:mod && mod.kind === 'req' ? mod : null, title:L(`Aviso a los responsables · ${r.ref}`, `Notice to the assignees · ${r.ref}`)}, m);
+  render();
+}
+function mailHTML(){
+  const m = mod, f = (k, l, ta) => `<label>${l}</label>${ta ? `<textarea class="cell" rows="15" data-mf="${k}">${esc(m[k])}</textarea>` : `<input class="cell" data-mf="${k}" value="${esc(m[k])}">`}`;
+  return `<div class="mhead"><h2>${esc(m.title)}</h2><span class="sp"></span>${m.e ? langBtn('mailLang', m.lang, L('Idioma del correo', 'Email language')) : ''}<button data-a="${m.back ? 'mailBack' : 'close'}">${m.back ? '‹ ' + L('Volver', 'Back') : L('Cancelar', 'Cancel')}</button></div>
+    <div class="fgrid">${f('to', L('Para', 'To'))}${f('cc', 'CC')}${f('subject', L('Asunto', 'Subject'))}${f('body', L('Mensaje', 'Message'), true)}</div>
+    ${GAS && !driveId ? `<div class="alert" style="margin:12px 0 0">${L('La auditoría no está guardada en Drive: el correo no llevará el enlace al formulario.', 'The audit is not saved in Drive: the email will not include the link to the form.')}</div>` : ''}
+    <div class="row" style="margin-top:14px"><span class="tag">${L('Las plantillas se cambian en Configuración › Plantillas de correo.', 'Templates are edited in Settings › Email templates.')}</span><span class="sp"></span>
+    ${GAS ? `<button data-a="mailDraft">${L('Crear borrador en Gmail', 'Create Gmail draft')}</button><button class="primary" data-a="mailSend">${L('Enviar', 'Send')}</button>` : `<button data-a="mailCopy">${L('Copiar', 'Copy')}</button><button class="primary" data-a="mailOpen">${L('Abrir en el programa de correo', 'Open in the mail app')}</button>`}</div>`;
+}
+function markNotified(ids, to, how){
+  ids.forEach(id => { const r = reqById(id); if (r){ r.notified = today(); logR(r, 'mail', [to, how]); } });
+}
+function closeMail(){ const back = mod.back; mod = back && reqById(back.id) ? back : null; if (!mod) mback.hidden = true; commit(); }
+async function sendMail(draft){
+  const m = mod; if (!m.to.trim() || !emails(m.to).every(isEmail)) return uiAlert(L('Revisa el destinatario: debe ser un email válido.', 'Check the recipient: it must be a valid email.'));
+  if (!draft && !(await ensureSaved())) return;
+  try{ toast(draft ? L('Creando el borrador…', 'Creating the draft…') : L('Enviando…', 'Sending…'));
+    await gas(draft ? 'createDraft' : 'sendMail', m.to, m.cc, m.subject, m.body);
+    toast(draft ? L('Borrador creado en Gmail', 'Draft created in Gmail') : L(`Correo enviado a ${m.to}`, `Email sent to ${m.to}`)); markNotified(m.ids, m.to, draft ? 'draft' : 'send'); closeMail();
+  }catch(e){ uiAlert(L('No se pudo enviar: ', 'Could not send: ') + e.message); }
+}
+// envío en bloque (solo Apps Script): un correo por responsable, cada uno en su idioma y con su enlace al formulario
+async function sendBulk(groups, kind){
+  if (!GAS || !groups.length) return;
+  if (!await uiConfirm(L(`Se enviarán ${groups.length} correo(s):\n\n`, `${groups.length} email(s) will be sent:\n\n`) + groups.map(g => `• ${pName(g.e)} — ${g.L.length} ${L('peticiones', 'requests')} (${langOf(g.e).toUpperCase()})`).join('\n') + L('\n\n¿Enviar?', '\n\nSend?'))) return;
+  if (!(await ensureSaved())) return;
+  let ok = 0;
+  for (const g of groups){ const m = mailFor(g.e, g.L.map(r => r.id), kind, langOf(g.e));
+    try{ await gas('sendMail', g.e, m.cc, m.subject, m.body); ok++; markNotified(g.L.map(r => r.id), g.e, 'send'); }
+    catch(e){ uiAlert(L(`No se pudo enviar a ${g.e}: `, `Could not send to ${g.e}: `) + e.message); } }
+  commit(); toast(L(`${ok} correo(s) enviados`, `${ok} email(s) sent`));
+}
+const groupByResp = Lr => { const G = new Map(); Lr.forEach(r => r.resps.filter(isEmail).forEach(e => { const k = norm(e); if (!G.has(k)) G.set(k, {e, L:[]}); G.get(k).L.push(r); })); return [...G.values()]; };
+// quién recibe los avisos de cambios (los del formulario los envía el servidor con la misma regla)
+const notifyTargets = () => state.mail.notify === 'off' ? [] : state.mail.notify === 'main' ? admins().filter(p => p.adm === 'main') : admins();
+// al guardar en Drive: resumen de mis cambios para los demás administradores
+const markKey = () => STORE_KEY + '-mark-' + driveId;
+const markGet = () => { try{ return localStorage.getItem(markKey()) || ''; }catch(e){ return ''; } };
+const markSet = v => { try{ localStorage.setItem(markKey(), v); }catch(e){} };
+async function sendDigest(){
+  if (!GAS || !driveId) return;
+  const mk = markGet(); markSet(nowISO()); if (!mk || !state.mail.digest) return;
+  const mine = l => l.d > mk && l.via !== 'form' && l.k !== 'mail' && (l.e ? norm(l.e) === norm(me.email) : l.by === meLabel());
+  const items = state.reqs.map(r => [r, r.log.filter(mine)]).filter(x => x[1].length);
+  const to = notifyTargets().filter(p => isEmail(p.email) && norm(p.email) !== norm(me.email));
+  if (!items.length || !to.length) return;
+  let n = 0;
+  for (const p of to){ const lg = p.lang || state.mail.lang, X = (es, en) => LL(lg, es, en), A = [state.audit.entity, state.audit.year].filter(Boolean).join(' ');
+    const subject = `[${X('Auditoría', 'Audit')}${A ? ' ' + A : ''}] ${X('Cambios de', 'Changes by')} ${meLabel()} (${items.length})`;
+    const body = X('Hola {n},\n\n{u} ha guardado estos cambios en la auditoría «{a}»:\n\n', 'Hello {n},\n\n{u} saved these changes to the audit «{a}»:\n\n').replace('{n}', (p.name || '').split(' ')[0]).replace('{u}', meLabel()).replace('{a}', auditLabel())
+      + items.map(([r, Lg]) => `${r.ref} · ${short(r.desc, 90)}\n${Lg.map(l => '   – ' + logText(l, lg)).join('\n')}`).join('\n\n')
+      + (adminUrl() ? '\n\n' + X('Abrir la aplicación: ', 'Open the app: ') + adminUrl() : '');
+    try{ await gas('sendMail', p.email, '', subject, body); n++; }catch(e){} }
+  if (n) toast(L(`Resumen de cambios enviado a ${n} administrador(es)`, `Change summary sent to ${n} administrator(s)`));
+}
+
+/* ---------- Equipo: administradores, responsables y auditores ---------- */
+function setRole(p, v){
+  if (v === 'main') state.people.forEach(o => { if (o !== p && o.adm === 'main') o.adm = 'sec'; });
+  const wasMain = p.adm === 'main'; p.adm = v;
+  if (wasMain && v !== 'main'){ const n = admins()[0]; if (n){ n.adm = 'main'; toast(L(`${n.name || n.email} pasa a ser el administrador principal`, `${n.name || n.email} is now the lead administrator`)); } }
+}
+async function copyFormLink(p){
+  if (!GAS) return uiAlert(L('El formulario para responsables funciona en la versión de Google (Apps Script).', 'The assignee form works in the Google (Apps Script) version.'));
+  if (!(await ensureSaved())) return;
+  const u = formUrl(p); if (u) copyText(u, L(`Enlace al formulario de ${p.name || p.email} copiado`, `Form link for ${p.name || p.email} copied`));
+}
+VIEWS.resp = () => {
+  const rowP = p => { const Lr = state.reqs.filter(r => hasResp(r, p.email) && p.email), s = statsOf(Lr);
+    return `<tr><td><input class="cell w140" data-pf="name" data-id="${p.id}" data-k="pn-${p.id}" value="${esc(p.name)}" placeholder="${L('Nombre', 'Name')}"></td>
+      <td><input class="cell w200" data-pf="email" data-id="${p.id}" data-k="pe-${p.id}" value="${esc(p.email)}" placeholder="email@empresa.com">${p.email && !isEmail(p.email) ? `<div class="tag warn">${L('email no válido', 'invalid email')}</div>` : ''}</td>
+      <td><select class="cell w200" data-pf="adm" data-id="${p.id}" style="${p.adm ? 'color:var(--accent);font-weight:600' : ''}">${['', 'sec', 'main'].map(k => `<option value="${k}" ${p.adm === k ? 'selected' : ''}>${roleL(k)}</option>`).join('')}</select></td>
+      <td><select class="cell w110" data-pf="lang" data-id="${p.id}" title="${L('Idioma de sus correos y de su formulario', 'Language of their emails and form')}"><option value="">${L('Auto', 'Auto')} (${state.mail.lang.toUpperCase()})</option>${MAIL_LANGS.map(([k, n]) => `<option value="${k}" ${p.lang === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
+      <td><select class="cell w120" data-pf="area" data-id="${p.id}"><option value="">—</option>${areasAll().map(a => `<option ${a === p.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></td>
+      <td class="num"><a class="plain" data-a="goResp" data-v="${esc(p.email)}">${s.n}</a></td><td class="num">${s.done}</td><td class="num">${s.pend + s.curso + s.parcial}</td><td class="num ${s.late ? 'neg' : 'muted'}">${s.late}</td>
+      <td style="min-width:110px">${barHTML(s).replace('class="bar"', 'class="bar" style="min-width:90px"')}</td><td class="num">${s.n ? pctS(s.adv) : '—'}</td>
+      <td style="white-space:nowrap"><button class="ghost" data-a="remind" data-v="${esc(p.email)}" ${s.open && isEmail(p.email) ? '' : 'disabled'} title="${L('Recordatorio: correo con sus peticiones abiertas', 'Reminder: email with their open requests')}">${ICO(I_MAIL)}</button>${GAS ? `<button class="ghost" data-a="formLink" data-id="${p.id}" ${isEmail(p.email) ? '' : 'disabled'} title="${L('Copiar el enlace a su formulario', 'Copy the link to their form')}">${ICO(I_FORM)}</button>` : ''}<button class="ghost" data-a="delPerson" data-id="${p.id}" title="${L('Quitar', 'Remove')}">×</button></td></tr>`; };
+  const P = [...state.people].sort((a, b) => (a.adm === 'main' ? 0 : a.adm ? 1 : 2) - (b.adm === 'main' ? 0 : b.adm ? 1 : 2) || natCmp(a.name || a.email, b.name || b.email));
+  const nOpen = groupByResp(state.reqs.filter(r => OPEN(r.st))).length;
+  const unassigned = state.reqs.filter(r => !r.resps.length && r.st !== 'na').length;
+  const rowA = a => { const n = state.reqs.filter(r => a.name && norm(r.auditor) === norm(a.name)).length;
+    return `<tr><td><input class="cell w180" data-adf="name" data-id="${a.id}" data-k="an-${a.id}" value="${esc(a.name)}" placeholder="${L('Nombre', 'Name')}"></td><td><input class="cell w220" data-adf="email" data-id="${a.id}" value="${esc(a.email)}" placeholder="email"></td>
+      <td><input class="cell w180" data-adf="firm" data-id="${a.id}" value="${esc(a.firm)}" placeholder="${esc(state.audit.firm || L('Firma', 'Firm'))}"></td><td class="num">${n}</td><td><button class="ghost" data-a="delAud" data-id="${a.id}">×</button></td></tr>`; };
+  return `${!admins().length ? `<div class="alert"><b>${L('Falta el administrador de la auditoría.', 'The audit has no administrator.')}</b> ${L('Elige en la columna Rol al administrador principal (y, si quieres, otros administradores). Reciben los avisos de cambios y gestionan la app; también pueden tener peticiones asignadas.', 'Choose the lead administrator in the Role column (and other administrators if you like). They receive change notices and manage the app; they can also be assigned requests.')}</div>` : ''}
+  ${unassigned ? `<div class="alert"><b>${L(`${unassigned} peticiones sin responsable.`, `${unassigned} requests without an assignee.`)}</b> <a class="reqlink" data-a="goResp" data-v="-">${L('Verlas', 'See them')}</a></div>` : ''}
+  <div class="card"><div class="ehead"><h2>${L('Equipo', 'Team')}</h2><span class="muted">${L('administradores y personas a las que se piden las peticiones, por su email', 'administrators and the people requests are assigned to, by email')}</span><span class="sp"></span>
+    ${GAS ? `<button data-a="remindAll" ${nOpen ? '' : 'disabled'}>${ICO(I_MAIL)} ${L(`Recordatorio a todos (${nOpen})`, `Remind everyone (${nOpen})`)}</button>` : ''}<button class="primary" data-a="addPerson">+ ${L('Añadir persona', 'Add person')}</button></div>
+    <div class="tw"><table><thead><tr><th>${L('Nombre', 'Name')}</th><th>Email</th><th>${L('Rol', 'Role')}</th><th>${L('Idioma', 'Language')}</th><th>${L('Área', 'Area')}</th><th class="num">${L('Asignadas', 'Assigned')}</th><th class="num">${L('Completadas', 'Completed')}</th><th class="num">${L('Abiertas', 'Open')}</th><th class="num">${L('Vencidas', 'Overdue')}</th><th>${L('Avance', 'Progress')}</th><th class="num">%</th><th></th></tr></thead>
+    <tbody>${P.map(rowP).join('') || `<tr><td colspan="12" class="empty">${L('Añade a las personas o escribe su email al asignar una petición: se añaden solas.', 'Add people here, or type their email when assigning a request: they are added automatically.')}</td></tr>`}</tbody></table></div></div>
+  ${GAS ? '' : `<div class="note" style="margin:-4px 0 16px">${L('El formulario para que los responsables adjunten y comenten sin entrar en la app, y los avisos automáticos a los administradores, funcionan en la versión de Google (Apps Script).', 'The form that lets assignees upload and comment without entering the app, and the automatic notices to administrators, work in the Google (Apps Script) version.')}</div>`}
+  <div class="card"><div class="ehead"><h2>${L('Auditores', 'Auditors')}</h2><span class="muted">${L('quién pide la información («Solicitada por»)', 'who asks for the information («Requested by»)')}</span><span class="sp"></span><button data-a="addAud">+ ${L('Añadir auditor', 'Add auditor')}</button></div>
+    <div class="tw"><table class="narrow"><thead><tr><th>${L('Nombre', 'Name')}</th><th>Email</th><th>${L('Firma', 'Firm')}</th><th class="num">${L('Peticiones', 'Requests')}</th><th></th></tr></thead>
+    <tbody>${state.auditors.map(rowA).join('') || `<tr><td colspan="5" class="muted">${L('Sin auditores.', 'No auditors.')}</td></tr>`}</tbody></table></div></div>`;
+};
+
+/* ---------- Configuración ---------- */
+let lastTf = {f:'body', pos:null};
+VIEWS.cfg = () => {
+  const T = state.tpls[ui.tpll][ui.tplk], en = ui.tpll !== 'es',   // francés y alemán usan los nombres de campo en inglés
+   vars = [...VARS_OF[ui.tplk], 14, 15, 16, 17, 18, 19, 20].map(i => VARDEF[i][en ? 1 : 0]);
+  const M = state.mail, opt = (v, cur, l) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`;
+  return `<div class="grid2">
+    <div class="card"><h2>${L('Tu usuario', 'Your user')}</h2><p class="sub">${L('Con este nombre se firman tus comentarios, adjuntos y cambios, y con este email se filtran «Mis peticiones». Se guarda en este navegador, no en la auditoría.', 'Your comments, attachments and changes are signed with this name, and «My requests» uses this email. It is stored in this browser, not in the audit.')}</p>
+      <div class="fgrid"><label>${L('Nombre', 'Name')}</label><input class="cell" data-me="name" data-k="me-name" value="${esc(me.name)}" placeholder="${L('Tu nombre', 'Your name')}"><label>Email</label><input class="cell" data-me="email" data-k="me-email" value="${esc(me.email)}" placeholder="tu@empresa.com">
+      ${me.email && admins().length && !isAdm(me.email) ? `<span></span><span class="tag warn">${L('Tu email no es de ningún administrador de esta auditoría.', 'Your email does not belong to any administrator of this audit.')}</span>` : ''}</div></div>
+    <div class="card"><h2>${L('Acceso', 'Access')}</h2>${GAS ? `<p class="sub">${L('Los administradores entran a la app con este enlace (no lo compartas con los responsables). Los responsables usan su propio enlace al formulario, que va en los correos o se copia en Equipo.', 'Administrators open the app with this link (do not share it with assignees). Assignees use their own form link, included in the emails or copied from Team.')}</p>
+      ${adminUrl() ? `<div class="linkbox">${esc(adminUrl())}</div><div class="row" style="margin-top:8px"><span class="sp"></span><button data-a="copyAdmin">${L('Copiar enlace de administrador', 'Copy administrator link')}</button></div>` : `<p class="muted">${L('Cargando…', 'Loading…')}</p>`}`
+      : `<p class="sub">${L('Esta es la versión local (archivo en el ordenador). El formulario para responsables, los avisos automáticos a los administradores y los adjuntos en Drive funcionan en la versión de Google (carpeta apps-script, ver LEEME).', 'This is the local version (a file on your computer). The assignee form, automatic notices to administrators and Drive attachments work in the Google version (apps-script folder, see LEEME).')}</p>`}</div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h2>${L('Avisos a los administradores', 'Notices to administrators')}</h2><div class="fgrid">
+      <label>${L('Quién recibe los avisos', 'Who gets notices')}</label><select class="cell" data-mail="notify">${opt('all', M.notify, L('Todos los administradores', 'All administrators'))}${opt('main', M.notify, L('Solo el administrador principal', 'Only the lead administrator'))}${opt('off', M.notify, L('Nadie', 'Nobody'))}</select>
+      <span class="hint">${L('Cada vez que un responsable adjunta, comenta o marca una entrega en su formulario, le llega un correo con el cambio (enviado desde la cuenta del administrador principal).', 'Every time an assignee uploads, comments or marks a delivery in their form, they get an email with the change (sent from the lead administrator\'s account).')}</span>
+      <label>${L('Cambios en la app', 'Changes in the app')}</label><label class="chk" style="color:var(--ink)"><input type="checkbox" data-mail="digest" ${M.digest ? 'checked' : ''}>${L('Al guardar, enviar a los demás administradores un resumen de mis cambios', 'When saving, email the other administrators a summary of my changes')}</label>
+      <label>${L('Idioma de los correos', 'Email language')}</label><div class="row">${langBtn('mailDef', M.lang, L('Idioma de los correos', 'Email language'))}</div>
+      <span class="hint">${L('Por defecto; en Equipo se puede elegir otro idioma para cada persona.', 'Default; a different language can be chosen per person in Team.')}</span>
+    </div></div>
+    <div class="card"><h2>${L('Referencias y plazos', 'References and deadlines')}</h2><div class="fgrid">
+      <label>${L('Prefijo de las referencias', 'Reference prefix')}</label><div class="row"><input class="cell w120" data-cf="prefix" value="${esc(state.prefix)}"><span class="muted">${L('siguiente', 'next')}: ${esc(nextRef())}</span></div>
+      <label>${L('«Próximos vencimientos»', '«Due soon»')}</label><div class="row"><input class="cell num w60" data-cf="soon" value="${state.soon}"><span class="muted">${L('días', 'days')}</span></div>
+      ${GAS ? '' : `<label>${L('Enlace en los correos', 'Link in emails')}</label><input class="cell" data-af="url" value="${esc(state.audit.url)}" placeholder="https://… (${L('carpeta compartida', 'shared folder')})">`}
+    </div></div></div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><div class="ehead"><h2>${L('Áreas', 'Areas')}</h2><span class="sp"></span><button data-a="addArea">+ ${L('Añadir área', 'Add area')}</button></div>
+      <div class="tw"><table class="narrow"><thead><tr><th>${L('Área', 'Area')}</th><th class="num">${L('Peticiones', 'Requests')}</th><th></th></tr></thead><tbody>
+      ${state.areas.map((a, i) => `<tr><td><input class="cell w280" data-ar="${i}" data-k="ar-${i}" value="${esc(a)}"></td><td class="num">${state.reqs.filter(r => r.area === a).length}</td><td><button class="ghost" data-a="delArea" data-v="${i}">×</button></td></tr>`).join('')}</tbody></table></div></div>
+    <div class="card"><div class="ehead"><h2>${L('Plantillas de correo', 'Email templates')}</h2><span class="sp"></span>
+      <div class="seg"><button data-a="tplK" data-v="assign" class="${ui.tplk === 'assign' ? 'on' : ''}">${L('Aviso de asignación', 'Assignment notice')}</button><button data-a="tplK" data-v="remind" class="${ui.tplk === 'remind' ? 'on' : ''}">${L('Recordatorio / varias', 'Reminder / several')}</button></div>
+      ${langBtn('tplL', ui.tpll, L('Idioma de la plantilla', 'Template language'))}</div>
+      <div class="fgrid"><label>${L('Asunto', 'Subject')}</label><input class="cell" data-tf="subject" data-k="tf-subject" value="${esc(T.subject)}"><label>${L('Mensaje', 'Message')}</label><textarea class="cell" rows="13" data-tf="body" data-k="tf-body">${esc(T.body)}</textarea></div>
+      <div class="vchips">${vars.map(v => `<button class="vchip" data-a="tplIns" data-v="${v}">{${v}}</button>`).join('')}</div>
+      <div class="row"><span class="tag">${L('Pulsa un campo para insertarlo donde está el cursor. {enlace} / {link} es el enlace al formulario de cada persona.', 'Click a field to insert it at the cursor. {link} / {enlace} is each person\'s form link.')}</span><span class="sp"></span><button class="ghost" data-a="tplReset">${L('Restaurar la plantilla original', 'Restore the original template')}</button></div></div>
+  </div>`;
+};
+
+/* ---------- importación de la lista del auditor ---------- */
+const IMPF = [['ref', ['Referencia', 'Reference'], /^(ref|n[ºo.]?$|num|id$|codigo|#|item no)/], ['area', ['Área', 'Area'], /area|seccion|ciclo|epigrafe/], ['desc', ['Petición', 'Request'], /desc|petic|solicitud$|document|requer|request(?!ed)|detalle|informacion|item/],
+  ['auditor', ['Solicitada por', 'Requested by'], /auditor|solicitad|requested/], ['reqd', ['Fecha de solicitud', 'Request date'], /fecha.*(solic|petic)|request.*date/], ['due', ['Fecha límite', 'Due date'], /limite|deadline|venc|plazo|due|fecha.*entrega/],
+  ['prio', ['Prioridad', 'Priority'], /prior/], ['resp', ['Responsables (emails)', 'Assignees (emails)'], /respons|owner|asignad|assignee|email|correo/], ['cc', ['En copia', 'CC'], /copia|^cc/], ['st', ['Estado', 'Status'], /estado|status|situac/],
+  ['pct', ['% entregado', '% delivered'], /%|avance|porcent|progress/], ['com', ['Comentario', 'Comment'], /coment|observ|nota|comment/]];
+const toSt = v => { const s = norm(v); if (!s) return null; if (/valid/.test(s)) return 'val'; if (/parc|partial/.test(s)) return 'parcial'; if (/^(n\/?a|no aplica|no procede|not appl)/.test(s)) return 'na';
+  if (/curso|progres|proceso|wip/.test(s)) return 'curso'; if (/^(compl|entreg|ok|hech|done|cerr|finaliz|closed|recib|provid|deliver)/.test(s)) return 'ok'; return 'pend'; };
+const toPrio = v => { const s = norm(v); if (!s) return null; if (/^(a|alta|high|h|1|urg)/.test(s)) return 'A'; if (/^(b|baja|low|l|3)/.test(s)) return 'B'; return 'M'; };
+function startImport(){ mod = {kind:'imp', sheets:null, si:0, hdr:0, map:{}, mode:'add', fname:''}; render(); }
+function pickHeader(){
+  const R = mod.sheets[mod.si].rows; let h = 0;
+  for (let i = 0; i < Math.min(15, R.length); i++){ if ((R[i] || []).filter(v => typeof v === 'string' && v.trim()).length >= 2){ h = i; break; } }
+  mod.hdr = h; autoMap();
+}
+function autoMap(){
+  const H = (mod.sheets[mod.si].rows[mod.hdr] || []).map(norm), used = new Set(); mod.map = {};
+  IMPF.forEach(([k, , re]) => { const i = H.findIndex((h, j) => h && !used.has(j) && re.test(h)); if (i >= 0){ mod.map[k] = i; used.add(i); } });
+}
+function impItems(){
+  const R = mod.sheets[mod.si].rows.slice(mod.hdr + 1), M = mod.map, g = (row, k) => M[k] == null ? null : row[M[k]];
+  return R.map(row => { const t = k => { const v = g(row, k); return v == null ? '' : String(v).trim(); };
+    const pv = g(row, 'pct'); let pct = pv == null || pv === '' ? null : typeof pv === 'number' ? (pv <= 1 && pv > 0 ? pv * 100 : pv) : parseNum(pv);
+    return {ref:t('ref'), area:t('area'), desc:t('desc'), auditor:t('auditor'), reqd:toDate(g(row, 'reqd')), due:toDate(g(row, 'due')), prio:toPrio(g(row, 'prio')), resps:t('resp').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean), cc:t('cc'), st:toSt(g(row, 'st')), pct:pct == null ? null : Math.round(pct), com:t('com')}; })
+    .filter(x => x.desc || x.ref);
+}
+function impHTML(){
+  const m = mod, head = `<div class="mhead"><h2>${L('Importar peticiones', 'Import requests')}</h2><span class="sp"></span>${m.sheets ? `<button class="ghost" data-a="impBack">‹ ${L('Otro archivo', 'Another file')}</button>` : ''}<button data-a="close">${L('Cancelar', 'Cancel')}</button></div>`;
+  if (!m.sheets) return head + `<div class="drop" data-impdrop>${L('Arrastra aquí la lista del auditor en Excel (.xlsx) o CSV, o', "Drag the auditor's list here as Excel (.xlsx) or CSV, or")} <button data-a="impFile">${L('elige un archivo…', 'choose a file…')}</button></div>
+    <p class="muted">${L('También puedes copiar las celdas en Excel (con la fila de títulos) y pegarlas aquí con Ctrl/Cmd + V.', 'You can also copy the cells in Excel (with the header row) and paste them here with Ctrl/Cmd + V.')}</p>
+    <textarea id="pasteArea" class="cell" rows="5" placeholder="${L('…o pega aquí las celdas', '…or paste the cells here')}"></textarea><div class="row" style="margin-top:8px"><span class="sp"></span><button data-a="impPaste">${L('Usar lo pegado', 'Use pasted data')}</button></div>`;
+  const S = m.sheets[m.si], H = S.rows[m.hdr] || [], items = impItems(), ncol = Math.max(...S.rows.slice(0, 50).map(r => (r || []).length), 0);
+  const colOpts = k => `<option value="">— ${L('no importar', 'do not import')} —</option>${Array.from({length:ncol}, (_, i) => `<option value="${i}" ${m.map[k] === i ? 'selected' : ''}>${xcol(i)} · ${esc(short(H[i] ?? '', 40))}</option>`).join('')}`;
+  const exist = items.filter(x => x.ref && state.reqs.some(r => norm(r.ref) === norm(x.ref))).length, li = l => l[ui.lang === 'en' ? 1 : 0];
+  return head + `<div class="row" style="margin-bottom:12px"><b>${esc(m.fname)}</b>
+      ${m.sheets.length > 1 ? `<label class="chk">${L('Hoja', 'Sheet')} <select class="cell" data-imp="si">${m.sheets.map((s, i) => `<option value="${i}" ${i === m.si ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}
+      <label class="chk">${L('Fila de títulos', 'Header row')} <input class="cell num w60" data-imp="hdr" value="${m.hdr + 1}"></label></div>
+    <div class="grid2"><div class="fgrid">${IMPF.slice(0, 6).map(([k, l]) => `<label>${li(l)}</label><select class="cell" data-impmap="${k}">${colOpts(k)}</select>`).join('')}</div>
+      <div class="fgrid">${IMPF.slice(6).map(([k, l]) => `<label>${li(l)}</label><select class="cell" data-impmap="${k}">${colOpts(k)}</select>`).join('')}</div></div>
+    ${exist ? `<div class="row" style="margin-top:12px"><span>${L(`${exist} referencias ya existen:`, `${exist} references already exist:`)}</span><div class="seg"><button data-a="impMode" data-v="add" class="${m.mode === 'add' ? 'on' : ''}">${L('Añadirlas como nuevas', 'Add them as new')}</button><button data-a="impMode" data-v="upd" class="${m.mode === 'upd' ? 'on' : ''}">${L('Actualizar las existentes', 'Update the existing ones')}</button></div></div>` : ''}
+    <h3 style="font-size:13px;margin:14px 0 6px">${L('Vista previa', 'Preview')} (${items.length})</h3>
+    <div class="tw" style="max-height:260px"><table class="compact"><thead><tr><th>${L('Ref.', 'Ref.')}</th><th>${L('Área', 'Area')}</th><th>${L('Petición', 'Request')}</th><th>${L('Límite', 'Due')}</th><th>${L('Prioridad', 'Priority')}</th><th>${L('Responsables', 'Assignees')}</th><th>${L('Estado', 'Status')}</th></tr></thead><tbody>
+    ${items.slice(0, 12).map(x => `<tr><td>${esc(x.ref) || `<span class="muted">${L('auto', 'auto')}</span>`}</td><td>${esc(x.area)}</td><td class="desc">${esc(short(x.desc, 90))}</td><td>${dLabel(x.due)}</td><td>${x.prio ? prL(x.prio) : ''}</td><td>${esc(x.resps.join(', '))}</td><td>${x.st ? stS(x.st) : ''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:14px"><span class="tag">${L(`Sin referencia se numeran solas (${esc(state.prefix)}…). Las áreas y los emails nuevos se añaden a las listas.`, `Rows without a reference are numbered automatically (${esc(state.prefix)}…). New areas and emails are added to the lists.`)}</span><span class="sp"></span><button class="primary" data-a="impGo" ${items.length ? '' : 'disabled'}>${L(`Importar ${items.length} peticiones`, `Import ${items.length} requests`)}</button></div>`;
+}
+async function impLoadFile(f){
+  try{ const sheets = /\.(csv|txt|tsv)$/i.test(f.name) ? parseCSV(await f.text()) : await readXlsx(await f.arrayBuffer());
+    if (!sheets.length) throw new Error(L('el archivo no tiene hojas', 'the file has no sheets')); Object.assign(mod, {sheets, si:0, fname:f.name}); pickHeader(); render(); }
+  catch(e){ uiAlert(L(`No se pudo leer «${f.name}»: `, `Could not read «${f.name}»: `) + e.message); }
+}
+function usePasted(s){ if (!mod || mod.kind !== 'imp') startImport(); Object.assign(mod, {sheets:parseCSV(s.replace(/\s+$/, '')), si:0, fname:L('Datos pegados', 'Pasted data')}); pickHeader(); render(); }
+function doImport(){
+  const items = impItems(); let nAdd = 0, nUpd = 0;
+  items.forEach(x => {
+    let r = mod.mode === 'upd' && x.ref ? state.reqs.find(r => norm(r.ref) === norm(x.ref)) : null;
+    if (r){ ['area', 'desc', 'auditor', 'reqd', 'due', 'prio', 'cc', 'st'].forEach(k => { if (x[k]) setReqField(r, k, x[k]); }); if (x.resps.length) setResps(r, [...r.resps, ...x.resps]); if (x.pct != null && OPEN(r.st)) setReqField(r, 'pct', x.pct); nUpd++; }
+    else {
+      r = Object.assign(blankReq(), {ref:x.ref && !state.reqs.some(o => norm(o.ref) === norm(x.ref)) ? x.ref : nextRef(), area:x.area, desc:x.desc, auditor:x.auditor, reqd:x.reqd || today(), due:x.due, prio:x.prio || 'M', cc:x.cc, st:x.st || 'pend'});
+      r.resps = []; x.resps.map(toEmail).forEach(e => { if (!r.resps.some(o => norm(o) === norm(e))) r.resps.push(e); });
+      r.pct = DONE(r.st) ? 100 : x.pct != null && OPEN(r.st) && r.st !== 'pend' ? Math.max(0, Math.min(100, x.pct)) : r.st === 'parcial' ? 50 : 0; if (DONE(r.st)) r.delivered = today();
+      logR(r, 'imp', [mod.fname]); state.reqs.push(r); nAdd++;
+      if (r.area && !state.areas.includes(r.area)) state.areas.push(r.area);
+      [...r.resps, ...emails(r.cc)].forEach(ensurePerson);
+      if (r.auditor && !state.auditors.some(a => norm(a.name) === norm(r.auditor))) state.auditors.push({id:uid(), name:r.auditor, email:'', firm:state.audit.firm});
+    }
+    if (x.com){ r.com.push({id:uid(), d:nowISO(), by:meLabel(), t:x.com}); }
+  });
+  mod = null; mback.hidden = true; ui.tab = 'pet'; saveUi(); commit(); toast(L(`${nAdd} peticiones añadidas${nUpd ? `, ${nUpd} actualizadas` : ''}`, `${nAdd} requests added${nUpd ? `, ${nUpd} updated` : ''}`));
+}
+
+/* ---------- Excel: lectura (.xlsx sin librerías) y CSV ---------- */
+async function unzip(buf){
+  const dv = new DataView(buf); let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('no es un archivo .xlsx');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = {}, td = new TextDecoder();
+  for (let i = 0; i < n; i++){
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    files[td.decode(new Uint8Array(buf, p + 46, nl))] = {method, csize, lo}; p += 46 + nl + xl + cl;
+  }
+  return async name => { const f = files[name]; if (!f) return null;
+    const off = f.lo + 30 + dv.getUint16(f.lo + 26, true) + dv.getUint16(f.lo + 28, true), data = new Uint8Array(buf, off, f.csize);
+    if (f.method === 0) return td.decode(data);
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+}
+const colNum = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n*26 + ch.charCodeAt(0) - 64; return n - 1; };
+async function readXlsx(buf){
+  const get = await unzip(buf), P = s => new DOMParser().parseFromString(s, 'application/xml'), tags = (doc, t) => [...doc.getElementsByTagNameNS('*', t)];
+  const wb = P(await get('xl/workbook.xml')), rels = P(await get('xl/_rels/workbook.xml.rels') || '<r/>');
+  const relMap = {}; tags(rels, 'Relationship').forEach(r => relMap[r.getAttribute('Id')] = r.getAttribute('Target'));
+  const ssx = await get('xl/sharedStrings.xml'), ss = ssx ? tags(P(ssx), 'si').map(si => tags(si, 't').map(t => t.textContent).join('')) : [];
+  const sheets = [];
+  for (const sh of tags(wb, 'sheet')){
+    const rid = sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sh.getAttribute('r:id');
+    let path = relMap[rid] || ''; path = path.startsWith('/') ? path.slice(1) : 'xl/' + path.replace(/^\.\//, '');
+    const x = await get(path); if (!x) continue;
+    const rows = [];
+    tags(P(x), 'row').forEach(row => { const ri = (+row.getAttribute('r') || rows.length + 1) - 1, r = rows[ri] = [];
+      tags(row, 'c').forEach((c, k) => { const ci = c.getAttribute('r') ? colNum(c.getAttribute('r')) : k, t = c.getAttribute('t'), v = tags(c, 'v')[0]?.textContent;
+        let val = null;
+        if (t === 's') val = ss[+v] ?? ''; else if (t === 'inlineStr') val = tags(c, 't').map(e => e.textContent).join(''); else if (t === 'str' || t === 'e') val = v ?? ''; else if (t === 'b') val = v === '1'; else if (v != null) val = +v;
+        r[ci] = val; }); });
+    for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
+    sheets.push({name:sh.getAttribute('name'), rows});
+  }
+  return sheets;
+}
+function parseCSV(text){
+  const first = text.split(/\r?\n/).slice(0, 40).join('\n'), del = ['\t', ';', ','].map(c => [c, first.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++){ const ch = text[i];
+    if (q){ if (ch === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === del){ row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r'){ if (ch === '\r' && text[i+1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch; }
+  if (cur || row.length){ row.push(cur); rows.push(row); }
+  return [{name:'Datos', rows}];
+}
+// fecha de Excel (número de serie) o texto dd/mm/aaaa, aaaa-mm-dd
+function toDate(v){
+  if (v == null || v === '') return '';
+  if (typeof v === 'number'){ if (v < 1000 || v > 200000) return ''; const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; }
+  const s = String(v).trim(); let m;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/.exec(s))){ const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}`; }
+  if (/^\d+([.,]\d+)?$/.test(s)) return toDate(parseNum(s));
+  return '';
+}
+
+/* ---------- eventos ---------- */
+const main = $('#main'), mback = $('#mback');
+function onChange(ev){
+  const t = ev.target, d = t.dataset;
+  if (t.type === 'date' && !d.bulk) return;   // las fechas se guardan al salir de la casilla
+  if (d.mf || d.cdraft != null || d.fq != null) return;
+  if (d.imp){ if (d.imp === 'si'){ mod.si = +t.value; pickHeader(); } else { mod.hdr = Math.max(0, (parseInt(t.value) || 1) - 1); autoMap(); } return render(); }
+  if (d.impmap){ if (t.value === '') delete mod.map[d.impmap]; else mod.map[d.impmap] = +t.value; return render(); }
+  if (d.af){ state.audit[d.af] = t.value.trim(); return commit(); }
+  if (d.me){ me[d.me] = t.value.trim(); saveMe(); return render(); }
+  if (d.mail){ state.mail[d.mail] = t.type === 'checkbox' ? t.checked : t.value; return commit(); }
+  if (d.cf){ if (d.cf === 'soon') state.soon = Math.max(1, Math.round(parseNum(t.value) || 7)); else state.prefix = t.value.trim(); return commit(); }
+  if (d.flt){ ui.f[d.flt] = t.type === 'checkbox' ? t.checked : t.value; saveUi(); return render(); }
+  if (d.sel){ t.checked ? SEL.add(d.sel) : SEL.delete(d.sel); return render(); }
+  if (d.selall != null){ visibleReqs().forEach(r => t.checked ? SEL.add(r.id) : SEL.delete(r.id)); return render(); }
+  if (d.bulk){ let v = t.value; if (!v && d.bulk !== 'due') return;
+    if (d.bulk === 'resp' && v === '__new'){ v = askEmail(); if (!v) return render(); }
+    const R = [...SEL].map(reqById).filter(Boolean); let n = 0;
+    R.forEach(r => { if (d.bulk === 'resp' ? setResps(r, [...r.resps, v]) : setReqField(r, d.bulk, v)) n++; });
+    commit();
+    if (d.bulk === 'resp' && isEmail(v)) toast(L(`${pName(v)} añadido a ${n} peticiones`, `${pName(v)} added to ${n} requests`), L('Avisar por correo', 'Notify by email'), () => GAS ? sendBulk([{e:v, L:R}], 'assign') : notifyPerson(v, R.map(r => r.id)));
+    else toast(L(`${n} peticiones cambiadas`, `${n} requests changed`)); return; }
+  if (d.addresp != null){ const r = mod && reqById(mod.id); let v = t.value; if (!r || !v) return; if (v === '__new'){ v = askEmail(); if (!v) return render(); }
+    if (setResps(r, [...r.resps, v])){ commit(); afterAssign(r, toEmail(v)); } else render(); return; }
+  if (d.rf){ const r = reqById(d.id); if (!r) return; if (setReqField(r, d.rf, t.value)) commit(); else render(); return; }
+  if (d.pf){ const p = state.people.find(p => p.id === d.id); if (!p) return; const v = t.value.trim();
+    if (d.pf === 'adm'){ setRole(p, v); return commit(); }
+    if (d.pf === 'email'){ if (v && state.people.some(o => o !== p && norm(o.email) === norm(v))){ uiAlert(L(`Ya hay una persona con el email ${v}.`, `There is already a person with the email ${v}.`)); t.value = p.email; return; }
+      // las peticiones asignadas a su email anterior le siguen
+      if (p.email) state.reqs.forEach(r => { const i = r.resps.findIndex(e => norm(e) === norm(p.email)); if (i >= 0){ r.resps[i] = v; logR(r, 'remail', [v]); } }); }
+    p[d.pf] = v; return commit(); }
+  if (d.adf){ const a = state.auditors.find(a => a.id === d.id); if (!a) return; const v = t.value.trim();
+    if (d.adf === 'name' && a.name) state.reqs.forEach(r => { if (norm(r.auditor) === norm(a.name)) r.auditor = v; });
+    a[d.adf] = v; return commit(); }
+  if (d.ar != null){ const i = +d.ar, old = state.areas[i], v = t.value.trim(); if (!v || v === old){ t.value = old; return; }
+    if (state.areas.includes(v)){ uiAlert(L(`Ya existe el área ${v}.`, `The area ${v} already exists.`)); t.value = old; return; }
+    state.areas[i] = v; state.reqs.forEach(r => { if (r.area === old) r.area = v; }); state.people.forEach(p => { if (p.area === old) p.area = v; }); if (ui.f.area === old) ui.f.area = v; return commit(); }
+  if (d.tf){ state.tpls[ui.tpll][ui.tplk][d.tf] = t.value; return commit(); }
+}
+function onDateCommit(t){
+  const d = t.dataset; if (!d.rf) return;
+  const r = reqById(d.id); if (r && setReqField(r, d.rf, t.value || '')) commit();
+}
+async function onClick(ev){
+  const t = ev.target.closest('[data-a],[data-sort],[data-tab]'); if (!t || t.disabled) return;
+  const d = t.dataset;
+  if (d.tab){ if (mod) closeModal(); ui.tab = d.tab; saveUi(); render(); window.scrollTo(0, 0); return; }
+  if (d.sort){ ui.sort = ui.sort.k === d.sort ? {k:d.sort, dir:-ui.sort.dir} : {k:d.sort, dir:1}; saveUi(); return render(); }
+  if (t.tagName === 'A') ev.preventDefault();
+  const r = mod && mod.kind === 'req' ? reqById(mod.id) : null, a = d.a;
+  switch (a){
+    case 'kpi': ui.f = blankF(); if (d.v === 'late') ui.f.late = true; else if (d.v === 'soon') ui.f.soon = true; else if (d.v !== 'all') ui.f.st = d.v; ui.tab = 'pet'; saveUi(); render(); return window.scrollTo(0, 0);
+    case 'goArea': ui.f = blankF(); ui.f.area = d.v; ui.tab = 'pet'; saveUi(); return render();
+    case 'goResp': ui.f = blankF(); ui.f.resp = d.v; ui.tab = 'pet'; saveUi(); return render();
+    case 'fClear': ui.f = blankF(); saveUi(); return render();
+    case 'addReq': return addReq();
+    case 'impReq': return startImport();
+    case 'sample': return loadSample();
+    case 'open': return openReq(d.id);
+    case 'close': return closeModal();
+    case 'notify': { const x = reqById(d.id); return x && notifyReq(x); }
+    case 'remind': return notifyPerson(d.v, openOf(d.v).map(r => r.id), 'remind');
+    case 'remindAll': return sendBulk(groupByResp(state.reqs.filter(r => OPEN(r.st))), 'remind');
+    case 'bNotify': { const G = groupByResp([...SEL].map(reqById).filter(Boolean)); if (!G.length) return uiAlert(L('Las peticiones seleccionadas no tienen responsables con email.', 'The selected requests have no assignees with an email.'));
+      if (GAS) return sendBulk(G, 'assign'); if (G.length > 1) return uiAlert(L(`Las peticiones seleccionadas son de ${G.length} responsables. Fuera de Google, selecciona las de una sola persona para preparar su correo.`, `The selected requests belong to ${G.length} assignees. Outside Google, select the ones of a single person to prepare their email.`));
+      return notifyPerson(G[0].e, G[0].L.map(r => r.id)); }
+    case 'bDel': if (!await uiConfirm(L(`¿Eliminar ${SEL.size} peticiones, con sus comentarios y adjuntos?`, `Delete ${SEL.size} requests, with their comments and attachments?`))) return; state.reqs = state.reqs.filter(r => !SEL.has(r.id) || (state.del[r.id] = nowISO(), false)); SEL.clear(); return commit();
+    case 'bClear': SEL.clear(); return render();
+    case 'mPrev': case 'mNext': { const Lr = visibleReqs(), i = Lr.findIndex(x => x.id === mod.id), n = Lr[i + (a === 'mNext' ? 1 : -1)]; if (n) openReq(n.id); return; }
+    case 'mSet': if (r && setReqField(r, d.f, d.v)) commit(); return;
+    case 'rmResp': if (r && setResps(r, r.resps.filter(e => norm(e) !== norm(d.v)))) commit(); return;
+    case 'dupReq': { if (!r) return; const n = Object.assign(blankReq(), JSON.parse(JSON.stringify(r)), {id:uid(), ref:nextRef(), st:'pend', pct:0, com:[], att:[], log:[]}); delete n.delivered; delete n.notified;
+      logR(n, 'dup', [r.ref]); state.reqs.push(n); commit(); return setTimeout(() => openReq(n.id), 10); }
+    case 'delReq': if (!r || !await uiConfirm(L(`¿Eliminar la petición ${r.ref}?`, `Delete request ${r.ref}?`))) return;
+      state.del[r.id] = nowISO(); state.reqs = state.reqs.filter(x => x !== r); mod = null; mback.hidden = true; return commit();
+    case 'attPick': return $('#attIn').click();
+    case 'attLink': { if (!r) return; const url = (await uiPrompt(L('Dirección del documento (Drive, SharePoint, carpeta de red…):', 'Document address (Drive, SharePoint, network folder…):')) || '').trim(); if (!url) return;
+      const name = (await uiPrompt(L('Nombre que se mostrará:', 'Name to show:'), url.split(/[\/\\]/).filter(Boolean).pop() || url) || url).trim();
+      r.att.push({id:uid(), name, url, kind:'link', d:nowISO(), by:meLabel()}); logR(r, 'att+', [name]); return commit(); }
+    case 'attOpen': case 'attDl': { const x = r && r.att.find(x => x.id === d.att); if (x) openAtt(x, a === 'attDl'); return; }
+    case 'zipReq': return r && zipAtts(r.att.map(x => [r, x]), `${r.ref}.zip`);
+    case 'attDel': { const i = r ? r.att.findIndex(x => x.id === d.att) : -1; if (i < 0) return; const x = r.att[i];
+      if (!await uiConfirm(L(`¿Quitar «${x.name}» de la petición?`, `Remove «${x.name}» from the request?`) + (x.kind === 'drive' ? L(' (El archivo sigue en Google Drive.)', ' (The file stays in Google Drive.)') : ''))) return;
+      r.att.splice(i, 1); state.del[x.id] = nowISO(); logR(r, 'att-', [x.name]); return commit(); }
+    case 'addCom': { if (!r) return; const txt = cdraft.trim(); if (!txt) return document.querySelector('[data-cdraft]')?.focus();
+      r.com.push({id:uid(), d:nowISO(), by:meLabel(), e:me.email || '', t:txt}); logR(r, 'com', [txt]); cdraft = ''; return commit(); }
+    case 'comDel': { const i = r ? r.com.findIndex(c => c.id === d.c) : -1; if (i < 0 || !await uiConfirm(L('¿Borrar el comentario?', 'Delete the comment?'))) return; state.del[r.com[i].id] = nowISO(); r.com.splice(i, 1); touch(r); return commit(); }
+    case 'mailBack': mod = mod.back; return render();
+    case 'mailLang': if (mod.e){ Object.assign(mod, {lang:d.v}, mailFor(mod.e, mod.ids, mod.what, d.v)); render(); } return;
+    case 'mailSend': return sendMail(false);
+    case 'mailDraft': return sendMail(true);
+    case 'mailCopy': copyText(`${L('Para', 'To')}: ${mod.to}\n${mod.cc ? `CC: ${mod.cc}\n` : ''}${L('Asunto', 'Subject')}: ${mod.subject}\n\n${mod.body}`); markNotified(mod.ids, mod.to, 'copy'); return closeMail();
+    case 'mailOpen': { const m = mod, q = [m.cc && 'cc=' + encodeURIComponent(m.cc), 'subject=' + encodeURIComponent(m.subject), 'body=' + encodeURIComponent(m.body)].filter(Boolean).join('&');
+      location.href = `mailto:${encodeURIComponent(m.to).replace(/%40/g, '@').replace(/%2C/g, ',')}?${q}`; toast(L('Abriendo el programa de correo…', 'Opening the mail app…')); markNotified(m.ids, m.to, 'open'); return closeMail(); }
+    case 'addPerson': { const p = Object.assign(blankPerson(), {area:ui.f.area || ''}); state.people.push(p); commit(); return setTimeout(() => document.querySelector(`[data-k="pn-${p.id}"]`)?.focus(), 30); }
+    case 'delPerson': { const p = state.people.find(p => p.id === d.id), n = state.reqs.filter(r => p.email && hasResp(r, p.email)).length;
+      if (!await uiConfirm(L(`¿Quitar a ${p.name || p.email || 'esta persona'} del equipo?${n ? ` Sus ${n} peticiones conservan su email.` : ''}`, `Remove ${p.name || p.email || 'this person'} from the team?${n ? ` Their ${n} requests keep the email.` : ''}`))) return;
+      if (p.adm) setRole(p, ''); state.people = state.people.filter(x => x !== p); return commit(); }
+    case 'formLink': { const p = state.people.find(p => p.id === d.id); return p && copyFormLink(p); }
+    case 'copyAdmin': return copyText(adminUrl(), L('Enlace de administrador copiado', 'Administrator link copied'));
+    case 'addAud': { const x = {id:uid(), name:'', email:'', firm:state.audit.firm}; state.auditors.push(x); commit(); return setTimeout(() => document.querySelector(`[data-k="an-${x.id}"]`)?.focus(), 30); }
+    case 'delAud': state.auditors = state.auditors.filter(x => x.id !== d.id); return commit();
+    case 'addArea': { let n = L('Nueva área', 'New area'), i = 2; while (state.areas.includes(n)) n = `${L('Nueva área', 'New area')} ${i++}`; state.areas.push(n); commit(); return setTimeout(() => { const el = document.querySelector(`[data-k="ar-${state.areas.length - 1}"]`); if (el){ el.focus(); el.select(); } }, 30); }
+    case 'delArea': { const i = +d.v, ar = state.areas[i], n = state.reqs.filter(r => r.area === ar).length;
+      if (!await uiConfirm(L(`¿Quitar el área «${ar}»?${n ? ` Sus ${n} peticiones conservan el nombre del área.` : ''}`, `Remove the area «${ar}»?${n ? ` Its ${n} requests keep the area name.` : ''}`))) return; state.areas.splice(i, 1); return commit(); }
+    case 'mailDef': state.mail.lang = d.v; return commit();
+    case 'tplK': ui.tplk = d.v; saveUi(); return render();
+    case 'tplL': ui.tpll = d.v; saveUi(); return render();
+    case 'tplReset': if (!await uiConfirm(L('¿Volver a la plantilla original?', 'Restore the original template?'))) return; state.tpls[ui.tpll][ui.tplk] = defTpls(ui.tpll)[ui.tplk]; return commit();
+    case 'tplIns': { const T = state.tpls[ui.tpll][ui.tplk], f = lastTf.f in T ? lastTf.f : 'body', s = T[f] || '', pos = lastTf.f === f && lastTf.pos != null ? Math.min(lastTf.pos, s.length) : s.length, ins = `{${d.v}}`;
+      T[f] = s.slice(0, pos) + ins + s.slice(pos); lastTf = {f, pos:pos + ins.length}; return commit(); }
+    case 'impFile': return $('#xlsIn').click();
+    case 'impPaste': { const s = $('#pasteArea').value; if (!s.trim()) return $('#pasteArea').focus(); return usePasted(s); }
+    case 'impBack': mod.sheets = null; return render();
+    case 'impMode': mod.mode = d.v; return render();
+    case 'impGo': return doImport();
+  }
+}
+[main, $('#modal'), $('#tabs')].forEach(el => { el.addEventListener('change', onChange); el.addEventListener('click', onClick); });
+document.addEventListener('focusout', ev => { if (ev.target.type === 'date') onDateCommit(ev.target); });
+['focusout', 'click', 'keyup', 'select'].forEach(tp => document.addEventListener(tp, ev => { const d = ev.target.dataset; if (d && d.tf) lastTf = {f:d.tf, pos:ev.target.selectionStart}; }));
+document.addEventListener('input', ev => { const t = ev.target, d = t.dataset || {};
+  if (d.mf && mod) mod[d.mf] = t.value;
+  else if (d.cdraft != null) cdraft = t.value;
+  else if (d.fq != null){ clearTimeout(t._t); t._t = setTimeout(() => { ui.f.q = t.value; saveUi(); render(); }, 250); }
+  else if (t.type === 'range' && d.rf === 'pct'){ const n = document.querySelector('[data-k="m-pct"]'); if (n) n.value = t.value; } });
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('input.cell')){ if (ev.target.type === 'date') onDateCommit(ev.target); else ev.target.blur(); }
+  if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && ev.target.dataset && ev.target.dataset.cdraft != null){ ev.preventDefault(); document.querySelector('[data-a="addCom"]')?.click(); }
+  if (ev.key === 'Escape'){ if ([...menus()].some(m => !m.hidden)) return closeMenu(); if (!mback.hidden && !document.getElementById('drvModal')) closeModal(); }
+});
+mback.addEventListener('mousedown', ev => { if (ev.target === mback) closeModal(); });
+// apartados plegables recuerdan si están abiertos
+document.addEventListener('toggle', ev => { const d = ev.target; if (d.dataset && d.dataset.det && ui.det[d.dataset.det] !== d.open){ ui.det[d.dataset.det] = d.open; saveUi(); } }, true);
+$('#planname').addEventListener('change', ev => { state.name = ev.target.value.trim(); commit(); });
+$('#attIn').onchange = ev => { const fs = [...ev.target.files]; ev.target.value = ''; if (mod && mod.kind === 'req' && fs.length) addFiles(mod.id, fs); };
+$('#xlsIn').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f && mod && mod.kind === 'imp') impLoadFile(f); };
+// arrastrar archivos: adjuntos en la ficha, Excel en la importación
+$('#modal').addEventListener('dragover', ev => { const z = ev.target.closest('[data-drop],[data-impdrop]'); if (!z) return; ev.preventDefault(); z.classList.add('on'); });
+$('#modal').addEventListener('dragleave', ev => { const z = ev.target.closest('[data-drop],[data-impdrop]'); if (z) z.classList.remove('on'); });
+$('#modal').addEventListener('drop', ev => { const z = ev.target.closest('[data-drop],[data-impdrop]'); if (!z) return; ev.preventDefault(); z.classList.remove('on');
+  const fs = [...(ev.dataTransfer.files || [])]; if (!fs.length) return;
+  if (z.dataset.drop != null && mod && mod.kind === 'req') addFiles(mod.id, fs); else if (mod && mod.kind === 'imp') impLoadFile(fs[0]); });
+// pegar celdas de Excel fuera de una casilla, en Peticiones: abre la importación con lo pegado
+document.addEventListener('paste', ev => {
+  if (ev.target.matches && ev.target.matches('input,textarea,select')) return;
+  if (mod ? mod.kind !== 'imp' || mod.sheets : ui.tab !== 'pet') return;
+  const s = ev.clipboardData && ev.clipboardData.getData('text/plain'); if (!s || !s.trim()) return;
+  ev.preventDefault(); usePasted(s);
+});
+
+/* ---------- Excel y .zip: escritura sin librerías (zip sin compresión; el contenido puede ser texto o bytes) ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  files.forEach(([name, text]) => { const nb = enc.encode(name), db = typeof text === 'string' ? enc.encode(text) : text, crc = crc32(db);
+    const head = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0)];
+    parts.push(new Uint8Array(head), nb, db);
+    cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nb);
+    off += head.length + nb.length + db.length; });
+  const cenSize = cen.reduce((s, b) => s + b.length, 0);
+  return new Blob([...parts, ...cen, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cenSize), ...u32(off), ...u16(0)])], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xcol = i => { let s = ''; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+const serial = iso => (Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 86400000;
+// celdas: número → #.##0,00 · {d:'aaaa-mm-dd'} fecha · {f:n} 4 decimales · {i:n} número tal cual · {h:'..'} título en negrita · texto
+function xlsxBlob(sheets){
+  const x = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const sheetXml = ({rows, widths}) => {
+    const data = rows.map((r, ri) => `<row r="${ri+1}">${r.map((v, ci) => { const ref = xcol(ci) + (ri + 1);
+      if (v === '' || v == null) return '';
+      if (typeof v === 'number') return `<c r="${ref}" s="1"><v>${r2(v)}</v></c>`;
+      if (typeof v === 'object' && v.d != null) return v.d ? `<c r="${ref}" s="3"><v>${serial(v.d)}</v></c>` : '';
+      if (typeof v === 'object' && v.f != null) return `<c r="${ref}" s="4"><v>${v.f}</v></c>`;
+      if (typeof v === 'object' && v.i != null) return `<c r="${ref}"><v>${v.i}</v></c>`;
+      return `<c r="${ref}" t="inlineStr"${v.h != null ? ' s="2"' : ''}><is><t xml:space="preserve">${x(v.h ?? v)}</t></is></c>`; }).join('')}</row>`).join('');
+    const cols = (widths || []).map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${data}</sheetData></worksheet>`;
+  };
+  return zipStore([
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${x(s.name.replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0000"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i+1}.xml`, sheetXml(s)]),
+  ]);
+}
+function downloadBlob(name, blob){
+  if (GAS) return saveBlobToDrive(name, blob); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+const slug = () => auditLabel().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_');
+function downloadTemplate(){
+  const H = [L('Referencia', 'Reference'), L('Área', 'Area'), L('Petición', 'Request'), L('Solicitada por', 'Requested by'), L('Fecha de solicitud', 'Request date'), L('Fecha límite', 'Due date'), L('Prioridad', 'Priority'), L('Responsables (emails)', 'Assignees (emails)'), L('En copia', 'CC'), L('Estado', 'Status'), L('% entregado', '% delivered'), L('Comentario', 'Comment')].map(h => ({h}));
+  downloadBlob(L('plantilla_peticiones_auditoria.xlsx', 'audit_requests_template.xlsx'), xlsxBlob([{name:L('Peticiones', 'Requests'), rows:[H, ['', state.areas[1] || '', L('Ejemplo: detalle de ventas por cliente del ejercicio (borra esta fila)', 'Example: sales by customer for the year (delete this row)'), L('Auditor', 'Auditor'), {d:today()}, {d:addDays(today(), 14)}, prL('A'), 'persona@empresa.com; otra@empresa.com', '', stS('pend'), '', '']], widths:[12, 22, 60, 18, 14, 14, 10, 36, 24, 14, 10, 40]}]));
+}
+function exportAll(){
+  const H = a => a.map(h => ({h}));
+  const R = [...state.reqs].sort((a, b) => natCmp(a.ref, b.ref));
+  const mainS = {name:L('Peticiones', 'Requests'), rows:[H([L('Referencia', 'Reference'), L('Área', 'Area'), L('Petición', 'Request'), L('Solicitada por', 'Requested by'), L('Fecha de solicitud', 'Request date'), L('Fecha límite', 'Due date'), L('Prioridad', 'Priority'), L('Responsables', 'Assignees'), L('Emails', 'Emails'), L('En copia', 'CC'), L('Estado', 'Status'), L('% entregado', '% delivered'), L('Vencida', 'Overdue'), L('Fecha de entrega', 'Delivery date'), L('Último aviso', 'Last notice'), L('Ubicación', 'Location'), L('Adjuntos', 'Attachments'), L('Comentarios', 'Comments'), L('Último comentario', 'Last comment')]),
+    ...R.map(r => { const lc = r.com[r.com.length - 1]; return [r.ref, r.area, r.desc, r.auditor, {d:r.reqd}, {d:r.due}, prL(r.prio), r.resps.map(pName).join(', '), r.resps.join(', '), r.cc, stL(r.st), {i:pctOf(r)}, late(r) ? L(`Sí (${-daysTo(r.due)} días)`, `Yes (${-daysTo(r.due)} days)`) : '', {d:r.delivered || ''}, {d:r.notified || ''}, r.link, {i:r.att.length}, {i:r.com.length}, lc ? `${lc.by} (${dtLabel(lc.d)}): ${lc.t}` : '']; })],
+    widths:[12, 22, 60, 18, 14, 14, 10, 30, 36, 24, 20, 10, 16, 14, 14, 30, 9, 11, 60]};
+  const com = {name:L('Comentarios', 'Comments'), rows:[H([L('Referencia', 'Reference'), L('Fecha', 'Date'), L('Autor', 'Author'), L('Origen', 'Source'), L('Comentario', 'Comment')]), ...R.flatMap(r => r.com.map(c => [r.ref, dtLabel(c.d), c.by, c.via === 'form' ? L('Formulario', 'Form') : 'App', c.t]))], widths:[12, 18, 22, 12, 90]};
+  const att = {name:L('Adjuntos', 'Attachments'), rows:[H([L('Referencia', 'Reference'), L('Archivo', 'File'), L('Tipo', 'Type'), L('Tamaño', 'Size'), L('Fecha', 'Date'), L('Autor', 'Author'), L('Dirección', 'Address'), L('Descarga', 'Download')]), ...R.flatMap(r => r.att.map(a => [r.ref, a.name, a.kind === 'link' ? L('Enlace', 'Link') : a.kind === 'drive' ? 'Google Drive' : L('Dentro del .json', 'Inside the .json'), fmtSize(a.size), dtLabel(a.d), a.by, a.url || '', dlUrl(a)]))], widths:[12, 40, 16, 10, 18, 22, 60, 60]};
+  const sRow = (n, Lr) => { const s = statsOf(Lr); return [n, {i:s.n}, {i:s.done}, {i:s.parcial}, {i:s.pend + s.curso}, {i:s.late}, {i:Math.round(s.adv)}]; };
+  const SH = H(['', L('Peticiones', 'Requests'), L('Completadas', 'Completed'), L('Parciales', 'Partial'), L('Pendientes', 'Pending'), L('Vencidas', 'Overdue'), L('% avance', '% progress')]);
+  const ppl = {name:L('Equipo', 'Team'), rows:[H([L('Nombre', 'Name'), 'Email', L('Rol', 'Role'), L('Idioma', 'Language'), L('Área', 'Area'), L('Peticiones', 'Requests'), L('Completadas', 'Completed'), L('Parciales', 'Partial'), L('Pendientes', 'Pending'), L('Vencidas', 'Overdue'), L('% avance', '% progress')]),
+    ...state.people.map(p => { const x = sRow('', state.reqs.filter(r => p.email && hasResp(r, p.email))); return [p.name, p.email, roleL(p.adm), (p.lang || state.mail.lang).toUpperCase(), p.area, ...x.slice(1)]; })], widths:[24, 30, 22, 8, 22, 11, 12, 10, 11, 10, 10]};
+  const A = state.audit, s = statsOf(state.reqs), ph = PHASES.find(p => p[0] === A.phase);
+  const res = {name:L('Resumen', 'Summary'), rows:[[{h:L('Auditoría', 'Audit')}, state.name || ''], [L('Entidad', 'Entity'), A.entity], [L('Ejercicio', 'Year'), A.year], [L('Firma auditora', 'Audit firm'), A.firm], [L('Fase', 'Phase'), ph ? L(ph[0], ph[1]) : A.phase],
+    [L('Administradores', 'Administrators'), admins().map(p => `${p.name || p.email}${p.adm === 'main' ? ` (${L('principal', 'lead')})` : ''}`).join(', ')], [L('Trabajo de campo', 'Fieldwork'), [dLabel(A.start), dLabel(A.end)].filter(Boolean).join(' – ')], [L('Fecha prevista del informe', 'Expected report date'), {d:A.report}], [L('Fecha de este informe', 'Date of this report'), {d:today()}], [L('% de avance', '% progress'), {i:Math.round(s.adv)}], [],
+    SH, ...areasAll().filter(a => state.reqs.some(r => r.area === a)).map(a => sRow(a, state.reqs.filter(r => r.area === a))), sRow(L('Total', 'Total'), state.reqs)], widths:[34, 22, 12, 12, 12, 12, 12]};
+  downloadBlob(`${slug()}_${today()}.xlsx`, xlsxBlob([res, mainS, com, att, ppl]));
+}
+
+/* ---------- Google Drive y Gmail (solo dentro de Apps Script) ---------- */
+async function saveBlobToDrive(name, blob){
+  toast(L('Guardando en Google Drive…', 'Saving to Google Drive…'));
+  try{ const b64 = String(await readAs(blob, 'readAsDataURL')).split(',')[1];
+    const url = await gas('saveFile', name, b64, blob.type || 'application/octet-stream');
+    toast(L(`«${name}» guardado en Google Drive`, `«${name}» saved to Google Drive`), L('Abrir', 'Open'), () => window.open(url, '_blank'));
+  }catch(e){ uiAlert(L('No se pudo guardar en Drive: ', 'Could not save to Drive: ') + e.message); }
+}
+// combinar con la versión de otra persona (u otra entrada del formulario): por petición gana la modificada más tarde; comentarios, adjuntos e historial se suman
+function mergeWith(theirs){
+  const T = normalize(theirs), M = state, del = Object.assign({}, T.del, M.del), alive = x => !del[x.id];
+  const union = (a, b) => { const m = new Map(); [...a, ...b].forEach(x => { if (!m.has(x.id)) m.set(x.id, x); }); return [...m.values()].filter(alive); };
+  const tm = new Map(T.reqs.map(r => [r.id, r])), out = [];
+  M.reqs.forEach(r => { const t = tm.get(r.id); tm.delete(r.id); if (!t) return out.push(r);
+    const w = (r.u || '') >= (t.u || '') ? r : t, o = w === r ? t : r, x = JSON.parse(JSON.stringify(w));
+    x.com = union(w.com, o.com).sort((a, b) => a.d.localeCompare(b.d)); x.att = union(w.att, o.att);
+    const lk = new Set(); x.log = [...w.log, ...o.log].filter(l => { const k = l.d + (l.k || '') + JSON.stringify(l.a || l.t); if (lk.has(k)) return false; lk.add(k); return true; }).sort((a, b) => a.d.localeCompare(b.d));
+    out.push(x); });
+  tm.forEach(t => out.push(t));
+  M.reqs = out.filter(alive); M.del = del;
+  T.people.forEach(p => { const q = M.people.find(q => norm(q.email) === norm(p.email)); if (!q) M.people.push(p); else if (!q.tok && p.tok) q.tok = p.tok; });
+  T.auditors.forEach(p => { if (!M.auditors.some(q => norm(q.name) === norm(p.name))) M.auditors.push(p); });
+  T.areas.forEach(a => { if (!M.areas.includes(a)) M.areas.push(a); });
+}
+// Google Drive: guardar con detección de cambios de otra persona (se combinan); «Guardar como…» y «Abrir» navegan por las carpetas
+async function saveToDrive(force, target){
+  if (!target && !driveId) return drvBrowse('save', driveFolder);
+  const t = target || {name:fileName, folder:driveFolder, id:driveId}; toast(L('Guardando en Google Drive…', 'Saving to Google Drive…'));
+  try{ const r = await gas('saveModel', t.name, await packModel(), t.id || '', force || target ? '' : driveStamp, t.folder || '');
+    if (r.conflict){
+      // otra persona (o un responsable desde su formulario) ha guardado después: se combinan sus cambios con los míos y se vuelve a guardar
+      const x = await gas('loadModel', r.id), s = JSON.parse(x.content); mergeWith(s); await unpackFiles(s); driveStamp = x.updated; lastSnap = JSON.stringify(state); persist();
+      toast(L('Combinados los cambios del equipo', "Merged the team's changes")); return saveToDrive(false); }
+    const isNew = driveId !== r.id; driveId = r.id; driveStamp = r.updated; fileName = r.name; if (r.folder || target) driveFolder = r.folder || target.folder; dirty = false; persist(); render(); toast(L(`Guardado en Drive · ${r.name}`, `Saved to Drive · ${r.name}`));
+    if (isNew) markSet(nowISO()); else sendDigest();
+  }catch(e){ uiAlert(L('No se pudo guardar en Drive: ', 'Could not save to Drive: ') + e.message); }
+}
+// trae la última versión de Drive y la combina con lo que tengas sin guardar
+async function refreshFromDrive(quiet){
+  if (!driveId) return quiet || uiAlert(L('Esta auditoría todavía no está guardada en Drive.', 'This audit is not saved in Drive yet.'));
+  try{ if (!quiet) toast(L('Actualizando desde Drive…', 'Refreshing from Drive…')); const x = await gas('loadModel', driveId), s = JSON.parse(x.content);
+    if (x.updated === driveStamp) return quiet || toast(L('Ya tienes la última versión', 'You already have the latest version'));
+    if (dirty){ mergeWith(s); commit(); toast(L('Combinados los cambios del equipo: guarda para subir los tuyos', "Merged the team's changes: save to upload yours")); }
+    else { state = normalize(s); undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); persist(); render(); toast(L('Actualizada con la última versión de Drive', 'Updated with the latest version from Drive')); }
+    await unpackFiles(s); driveStamp = x.updated; persist();
+  }catch(e){ if (!quiet) uiAlert(L('No se pudo actualizar: ', 'Could not refresh: ') + e.message); }
+}
+// cada 2 minutos mira si alguien (por ejemplo un responsable desde su formulario) ha cambiado la auditoría en Drive
+function watchDrive(){
+  setInterval(async () => { if (!driveId || document.hidden) return;
+    try{ const st = await gas('stamp', driveId); if (!st || st === driveStamp) return;
+      if (!dirty && !mod) refreshFromDrive(true); else toast(L('Hay cambios nuevos del equipo en Drive', 'There are new team changes in Drive'), L('Actualizar', 'Refresh'), () => refreshFromDrive()); }catch(e){} }, 120000);
+}
+const ICO_FOLDER = ICO('<path d="M2 4.5V3h4.5L8 4.5h6V13H2z"/>'), ICO_FILE = ICO(I_FILE);
+function driveModal(html){
+  let m = document.getElementById('drvModal');
+  if (!m){ m = document.createElement('div'); m.id = 'drvModal'; m.className = 'drvback'; document.body.appendChild(m);
+    m.addEventListener('click', ev => { const b = ev.target.closest('[data-drv]'); if (ev.target === m || (b && b.dataset.drv === 'close')) return m.remove(); if (!b || b.disabled) return;
+      const a = b.dataset.drv;
+      if (a === 'open') drvOpen(b.dataset.id);
+      else if (a === 'go') drvBrowse(drvState.mode, b.dataset.id);
+      else if (a === 'pick'){ const i = document.getElementById('drvName'); i.value = b.dataset.name.replace(/\.json$/i, ''); i.focus(); }
+      else if (a === 'saveto') drvSaveHere();
+      else if (a === 'local'){ m.remove(); $('#fileIn').click(); } });
+    m.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'drvName') drvSaveHere(); if (ev.key === 'Escape') m.remove(); }); }
+  m.innerHTML = `<div class="drvbox">${html}</div>`;
+}
+let drvState = {mode:'open', id:'', files:[]};
+// mode 'open' | 'save'; id: '' carpeta de la aplicación, 'root' Mi unidad, 'shared' Compartido conmigo o el id de una carpeta
+async function drvBrowse(mode, id){
+  const save = mode === 'save', prevName = drvState.mode === mode && document.getElementById('drvName') ? document.getElementById('drvName').value : null;
+  drvState = {mode, id:id || '', files:[]};
+  const head = `<div class="mhead" style="margin:-18px -20px 0"><h2>${save ? L('Guardar como…', 'Save as…') : L('Abrir de Google Drive', 'Open from Google Drive')}</h2><span class="sp"></span><button data-drv="close">${L('Cancelar', 'Cancel')}</button></div>`;
+  if (!document.getElementById('drvModal')) driveModal(head + `<p class="muted">${L('Cargando…', 'Loading…')}</p>`);
+  try{ const B = await gas('browse', id || '');
+    if (drvState.id !== (id || '')) return;   // ya se ha pulsado otra carpeta
+    drvState.id = B.id; drvState.files = B.files;
+    const roots = [['', L('Carpeta de la aplicación', 'App folder')], ['root', L('Mi unidad', 'My Drive')], ['shared', L('Compartido conmigo', 'Shared with me')]];
+    const path = B.path.map((p, k) => k === B.path.length - 1 ? `<b style="padding:3px 6px">${esc(p.name)}</b>` : `<button class="ghost" data-drv="go" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join('<span class="muted">›</span>');
+    const when = f => dtLabel(f.updated);
+    const rows = B.folders.map(f => `<tr class="clickable" data-drv="go" data-id="${esc(f.id)}"><td>${ICO_FOLDER}${esc(f.name)}</td><td class="muted">${L('Carpeta', 'Folder')}</td><td></td></tr>`).join('')
+      + B.files.map(f => `<tr${save ? ` class="clickable" data-drv="pick" data-name="${esc(f.name)}"` : ''}><td>${ICO_FILE}${esc(f.name)}${f.id === driveId ? ` <span class="badge cli">${L('abierto', 'open')}</span>` : ''}</td><td class="muted">${when(f)}</td><td class="num">${save ? '' : `<button class="primary" data-drv="open" data-id="${esc(f.id)}">${L('Abrir', 'Open')}</button>`}</td></tr>`).join('');
+    const def = prevName != null ? prevName : (fileName || slug()).replace(/\.json$/i, '');
+    driveModal(head + `<div class="drvroots">${roots.map(([r, n]) => `<button data-drv="go" data-id="${r}" class="${B.root === r ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="drvpath">${path}</div>
+      <div class="tw" style="max-height:340px"><table><thead><tr><th>${L('Nombre', 'Name')}</th><th style="width:170px">${L('Modificado', 'Modified')}</th><th style="width:90px"></th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="3" class="muted">${L('Esta carpeta no tiene subcarpetas ni auditorías (.json).', 'This folder has no subfolders or audits (.json).')}</td></tr>`}</tbody></table></div>
+      ${save ? `<div class="row drvfoot"><label class="f" style="flex:1">${L('Nombre del archivo', 'File name')}<input id="drvName" value="${esc(def)}"></label><span class="muted" style="padding-bottom:6px">.json</span>
+          <button class="primary" data-drv="saveto" ${B.canWrite ? '' : 'disabled'}>${L('Guardar aquí', 'Save here')}</button></div>${B.canWrite ? '' : `<p class="muted">${L('Entra en una carpeta para guardar.', 'Open a folder to save.')}</p>`}`
+        : `<div class="row drvfoot"><span class="muted">${L('¿Tienes el .json en el ordenador?', 'Is the .json on your computer?')}</span><button data-drv="local">${L('Subir desde el ordenador…', 'Upload from computer…')}</button></div>`}`);
+    if (save){ const i = document.getElementById('drvName'); i.focus(); i.select(); }
+  }catch(e){ const m = document.getElementById('drvModal'); if (m) m.remove(); uiAlert(L('No se pudo leer Drive: ', 'Could not read Drive: ') + e.message); }
+}
+async function drvSaveHere(){
+  const i = document.getElementById('drvName'), name = (i.value || '').trim().replace(/\.json$/i, ''); if (!name) return i.focus();
+  const ex = drvState.files.find(f => f.name.toLowerCase() === (name + '.json').toLowerCase());
+  if (ex && !await uiConfirm(L(`Ya existe «${ex.name}» en esta carpeta. ¿Sustituirlo?`, `«${ex.name}» already exists in this folder. Replace it?`))) return;
+  const m = document.getElementById('drvModal'); if (m) m.remove();
+  await saveToDrive(false, {name, folder:drvState.id, id:ex ? ex.id : ''});
+}
+const openFromDrive = () => drvBrowse('open', driveFolder);
+async function drvOpen(id){
+  try{ const r = await gas('loadModel', id); const m = document.getElementById('drvModal'); if (m) m.remove();
+    if ((await loadModel(r.content, null, r.name)) !== false){ driveId = r.id; driveStamp = r.updated; persist(); markSet(nowISO()); render(); } }
+  catch(e){ uiAlert(L('No se pudo abrir: ', 'Could not open: ') + e.message); }
+}
+// «Guardar como…»: en Drive, navegador de carpetas; en local, la ventana de guardar del sistema
+const saveAsFile = () => GAS ? drvBrowse('save', driveFolder) : saveToFile();
+// copiar al portapapeles también dentro del marco de Apps Script (sin permiso de portapapeles)
+function copyText(txt, msg){
+  const ok = () => toast(msg || L('Copiado al portapapeles', 'Copied to clipboard')), legacy = async () => { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    let r = false; try{ r = document.execCommand('copy'); }catch(e){} ta.remove(); r ? ok() : await uiPrompt(L('Copia el texto:', 'Copy the text:'), txt); };
+  if (navigator.clipboard && !GAS) navigator.clipboard.writeText(txt).then(ok, legacy); else legacy();
+}
+
+/* ---------- archivo .json (con los adjuntos guardados en el navegador) ---------- */
+async function packModel(){
+  const files = {};
+  for (const r of state.reqs) for (const a of r.att) if (a.kind === 'file'){ const v = await IDB.get(a.id).catch(() => null); if (v) files[a.id] = v; }
+  return JSON.stringify(Object.keys(files).length ? Object.assign({}, state, {files}) : state);
+}
+async function unpackFiles(s){ if (s && s.files && typeof s.files === 'object') for (const [k, v] of Object.entries(s.files)) await IDB.put(k, v).catch(() => {}); }
+const FILE_TYPES = () => [{description:L('Auditoría', 'Audit'), accept:{'application/json':['.json']}}];
+async function saveToFile(){
+  if (GAS) return saveToDrive();
+  const data = await packModel(), name = fileName || slug() + '.json';
+  if (window.showSaveFilePicker){
+    try{
+      const opts = {suggestedName:name, types:FILE_TYPES()}; if (fileHandle) opts.startIn = fileHandle;
+      let h; try{ h = await window.showSaveFilePicker(opts); }catch(e){ if (e && e.name === 'AbortError') throw e; delete opts.startIn; h = await window.showSaveFilePicker(opts); }
+      const w = await h.createWritable(); await w.write(data); await w.close(); fileHandle = h; fileName = h.name;
+    }catch(e){ if (e && e.name === 'AbortError') return; uiAlert(L('No se pudo guardar en el archivo; se descargará una copia.', 'Could not save to the file; a copy will be downloaded.')); downloadBlob(name, new Blob([data], {type:'application/json'})); }
+  } else downloadBlob(name, new Blob([data], {type:'application/json'}));
+  dirty = false; persist(); updateSaveState(); toast(L(`Guardado · ${fileName || name}`, `Saved · ${fileName || name}`));
+}
+async function loadModel(text, handle, name){
+  let s; try{ s = JSON.parse(text); if (!s || s.app !== 'auditoria') throw 0; }catch(e){ uiAlert(L('El archivo no es una auditoría válida.', 'The file is not a valid audit.')); return false; }
+  if (dirty && state.reqs.length && !await uiConfirm(L('Hay cambios sin guardar en la auditoría actual. ¿Abrir el archivo de todos modos?', 'There are unsaved changes in the current audit. Open the file anyway?'))) return false;
+  unpackFiles(s); delete s.files;
+  state = normalize(s); SEL.clear(); mod = null; mback.hidden = true;
+  undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); fileHandle = handle || null; fileName = name || ''; driveId = ''; driveStamp = ''; driveFolder = ''; dirty = false; persist(); render();
+}
+async function openFile(){
+  if (GAS) return openFromDrive();
+  if (window.showOpenFilePicker){
+    try{ const [h] = await window.showOpenFilePicker({types:FILE_TYPES()}); const f = await h.getFile(); loadModel(await f.text(), h, f.name); }
+    catch(e){ if (!(e && e.name === 'AbortError')) $('#fileIn').click(); }
+  } else $('#fileIn').click();
+}
+$('#fileIn').onchange = ev => { const f = ev.target.files[0]; if (!f) return; f.text().then(t => loadModel(t, null, f.name)); ev.target.value = ''; };
+$('#bSave').onclick = () => saveToFile();
+$('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
+$('#bLang').onclick = langMenu;   // menú de idioma: español, inglés, francés y alemán
+document.addEventListener('keydown', ev => {
+  if (!(ev.ctrlKey || ev.metaKey)) return; const k = ev.key.toLowerCase();
+  if (k === 's'){ ev.preventDefault(); if (ev.target.blur) ev.target.blur(); setTimeout(saveToFile, 0); }
+  // Ctrl/Cmd+Z deshace en la app salvo mientras se escribe en una casilla (ahí deshace el texto)
+  else if ((k === 'z' || k === 'y') && !(ev.target.matches && ev.target.matches('input:not([type=checkbox]),textarea,select'))){ ev.preventDefault(); if (k === 'z' && !ev.shiftKey) undo(); else redo(); }
+});
+window.addEventListener('beforeunload', ev => { if (dirty && state.reqs.length){ ev.preventDefault(); ev.returnValue = ''; } });
+
+/* ---------- nuevo ejercicio a partir de este ---------- */
+async function rollYear(){
+  if (!state.reqs.length) return uiAlert(L('Esta auditoría no tiene peticiones que copiar.', 'This audit has no requests to copy.'));
+  if (dirty && !await uiConfirm(L('Hay cambios sin guardar en esta auditoría. Guárdala antes si quieres conservarlos. ¿Seguir?', 'There are unsaved changes in this audit. Save it first if you want to keep them. Continue?'))) return;
+  const y0 = parseInt(state.audit.year) || new Date().getFullYear() - 1, y = await uiPrompt(L('Ejercicio de la nueva auditoría:', 'Financial year of the new audit:'), String(y0 + 1)); if (!y) return;
+  const k = (parseInt(y) || y0 + 1) - y0, A = state.audit;
+  state.reqs = state.reqs.map(r => { const n = Object.assign(blankReq(), {ref:r.ref, area:r.area, desc:r.desc, auditor:r.auditor, prio:r.prio, resps:[...r.resps], cc:r.cc, reqd:addYears(r.reqd, k), due:addYears(r.due, k)}); logR(n, 'roll', [y0]); return n; });
+  state.audit = Object.assign(A, {year:String(y), start:addYears(A.start, k), end:addYears(A.end, k), report:addYears(A.report, k)});
+  state.name = state.name ? state.name.replace(String(y0), String(y)) : ''; if (state.name && !state.name.includes(String(y))) state.name += ` ${y}`;
+  state.people.forEach(p => p.tok = newTok());   // enlaces nuevos para el nuevo ejercicio
+  state.del = {}; SEL.clear(); mod = null; mback.hidden = true;
+  fileHandle = null; fileName = ''; driveId = ''; driveStamp = ''; undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); dirty = true; persist(); render();
+  toast(L(`Auditoría ${y} creada con ${state.reqs.length} peticiones pendientes. Guárdala con otro nombre.`, `Audit ${y} created with ${state.reqs.length} pending requests. Save it under a new name.`));
+}
+
+/* ---------- menús ---------- */
+const menus = () => document.querySelectorAll('.menu');
+function closeMenu(){ menus().forEach(m => m.hidden = true); }
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-menu]');
+  if (t){ ev.stopPropagation(); const m = document.getElementById(t.dataset.menu), was = m.hidden; closeMenu(); m.hidden = !was; return; }
+  if (!ev.target.closest('.menuwrap')) closeMenu();
+  const b = ev.target.closest('header [data-m]'); if (!b) return; closeMenu();
+  ({open:openFile, saveAs:saveAsFile, refresh:() => refreshFromDrive(), imp:startImport, template:downloadTemplate, export:exportAll, print:() => window.print(), roll:rollYear, sample:loadSample,
+    zipAll:() => zipAtts(state.reqs.flatMap(r => r.att.map(a => [r, a])), `${slug()}_${L('adjuntos', 'attachments')}.zip`),
+    new:async () => { if (dirty && state.reqs.length && !await uiConfirm(L('Hay cambios sin guardar. ¿Empezar una auditoría nueva?', 'There are unsaved changes. Start a new audit?'))) return; state = blank(); SEL.clear(); mod = null; mback.hidden = true; fileHandle = null; fileName = ''; driveId = ''; driveStamp = ''; driveFolder = ''; undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); dirty = false; persist(); ui.tab = 'resumen'; render(); }})[b.dataset.m]?.(); });
+
+/* ---------- datos de ejemplo ---------- */
+async function loadSample(){
+  if (state.reqs.length && !await uiConfirm(L('Se sustituirá la auditoría actual por datos de ejemplo. ¿Seguir?', 'The current audit will be replaced by sample data. Continue?'))) return;
+  const t = today(), D = k => addDays(t, k), en = ui.lang === 'en';
+  state = blank();
+  state.name = en ? 'Audit 2026 — sample' : 'Auditoría 2026 — ejemplo';
+  state.audit = Object.assign(blankAudit(), {entity:en ? 'Sample Industries Ltd' : 'Industrias Ejemplo, S.A.', year:'2026', firm:en ? 'Partners & Co Auditors' : 'Auditores Asociados, S.L.P.', phase:'Final', start:D(-20), end:D(25), report:D(60)});
+  const AR = DEF_AREAS[en ? 'en' : 'es'];
+  const P = [['Ana Torres', 'ana.torres@ejemplo.com', AR[0], 'main', ''], ['Carlos Ruiz', 'carlos.ruiz@ejemplo.com', AR[3], 'sec', ''], ['Laura Gómez', 'laura.gomez@ejemplo.com', AR[1], '', ''],
+    ['Marta López', 'marta.lopez@ejemplo.com', AR[6], '', ''], ['John Smith', 'john.smith@ejemplo.com', AR[7], '', 'en']];
+  state.people = P.map(([name, email, area, adm, lang]) => Object.assign(blankPerson(), {name, email, area, adm, lang}));
+  state.auditors = [{id:uid(), name:'Pedro Sanz', email:'psanz@auditores.example', firm:state.audit.firm}, {id:uid(), name:'Elena Vidal', email:'evidal@auditores.example', firm:state.audit.firm}];
+  const Q = en ? [
+    [1, 'Sales detail by customer for the year, reconciled to the ledger', [2], 'ok', 0], [1, 'Receivables ageing at year end and analysis of the bad-debt provision', [2, 0], 'parcial', 60], [1, 'Copy of the 10 main customer contracts and amendments', [2], 'curso', 30], [1, 'Credit notes issued after year end', [2], 'pend', 0],
+    [3, 'Bank statements at 31/12 for all accounts and bank reconciliations', [1], 'val', 0], [3, 'Credit lines and loans with repayment schedules', [1], 'ok', 0], [3, 'Signed authorisation for bank confirmations', [1, 0], 'pend', 0],
+    [6, 'Annual payroll summary reconciled to the tax return', [3], 'parcial', 40], [6, 'Joiners and leavers of the year with contracts and settlements', [3], 'pend', 0], [6, 'Bonus accrual calculation at year end', [3, 1], 'curso', 20],
+    [7, 'Corporate income tax calculation and reconciliation to the accounting result', [4], 'pend', 0], [7, 'VAT returns for the year', [4], 'ok', 0], [7, 'Open tax inspections and assessments', [4], 'na', 0],
+    [0, 'Trial balance at year end and general journal', [0], 'val', 0], [0, 'Minutes of shareholder and board meetings', [0], 'pend', 0], [0, 'Management representation letter (draft)', [0], 'pend', 0],
+    [5, 'Fixed asset additions and disposals with invoices above 30,000', [1], 'parcial', 70], [4, 'Physical inventory count and valuation', [2], 'curso', 50], [2, 'Suppliers with balances and invoices received after year end', [1], 'pend', 0], [10, 'Related-party transactions and transfer-pricing documentation', [4, 0], 'pend', 0]] : [
+    [1, 'Detalle de ventas por cliente del ejercicio, conciliado con el mayor', [2], 'ok', 0], [1, 'Antigüedad de saldos de clientes a cierre y análisis de la provisión por insolvencias', [2, 0], 'parcial', 60], [1, 'Copia de los 10 principales contratos con clientes y sus modificaciones', [2], 'curso', 30], [1, 'Notas de abono emitidas después del cierre', [2], 'pend', 0],
+    [3, 'Extractos bancarios a 31/12 de todas las cuentas y conciliaciones bancarias', [1], 'val', 0], [3, 'Detalle de pólizas de crédito y préstamos con cuadro de amortización', [1], 'ok', 0], [3, 'Autorización para circularización bancaria firmada', [1, 0], 'pend', 0],
+    [6, 'Resumen anual de nóminas conciliado con el modelo 190', [3], 'parcial', 40], [6, 'Altas y bajas del ejercicio con contratos y finiquitos', [3], 'pend', 0], [6, 'Cálculo del bonus devengado a cierre', [3, 1], 'curso', 20],
+    [7, 'Cálculo del impuesto sobre sociedades y conciliación con el resultado contable', [4], 'pend', 0], [7, 'Modelos 303 y 390 de IVA del ejercicio', [4], 'ok', 0], [7, 'Situación de inspecciones y actas fiscales abiertas', [4], 'na', 0],
+    [0, 'Balance de sumas y saldos a cierre y libro diario', [0], 'val', 0], [0, 'Actas de junta y consejo del ejercicio y hasta la fecha', [0], 'pend', 0], [0, 'Carta de manifestaciones (borrador)', [0], 'pend', 0],
+    [5, 'Altas y bajas de inmovilizado con facturas de las altas superiores a 30.000 €', [1], 'parcial', 70], [4, 'Inventario físico a cierre y valoración', [2], 'curso', 50], [2, 'Listado de proveedores con saldo y facturas recibidas después del cierre', [1], 'pend', 0], [10, 'Operaciones con partes vinculadas y documentación de precios de transferencia', [4, 0], 'pend', 0]];
+  const dues = [-12, -5, 4, -2, -15, -10, -3, -1, 6, 3, 9, -14, 0, -18, 12, 30, 2, 5, -6, 15];
+  state.reqs = Q.map(([ai, desc, pis, st, pct], i) => { const pp = pis.map(k => state.people[k]);
+    const r = Object.assign(blankReq(), {ref:'PBC-' + String(i + 1).padStart(3, '0'), area:AR[ai], desc, auditor:state.auditors[i % 2].name, reqd:D(-30 + (i % 4)), due:D(dues[i]), prio:i % 5 === 0 ? 'A' : i % 3 === 0 ? 'B' : 'M', resps:pp.map(p => p.email), st, pct:DONE(st) ? 100 : pct});
+    if (DONE(r.st)) r.delivered = D(dues[i] - 1);
+    r.log.push({d:new Date(utc(r.reqd) + 9 * 36e5).toISOString(), by:'Ana Torres', e:'ana.torres@ejemplo.com', k:'new', a:[]});
+    if (st === 'parcial'){ const c = en ? 'Delivered part of it; the rest will follow next week.' : 'Entregada una parte; el resto lo tendremos la semana que viene.';
+      r.com.push({id:uid(), d:new Date(Date.now() - 2 * 864e5).toISOString(), by:pp[0].name, e:pp[0].email, t:c, via:'form'}); r.log.push({d:new Date(Date.now() - 2 * 864e5).toISOString(), by:pp[0].name, e:pp[0].email, k:'com', a:[c], via:'form'}); }
+    if (st === 'val') r.att.push({id:uid(), name:en ? 'Delivered documents' : 'Documentación entregada', url:'https://drive.google.com/', kind:'link', d:new Date(Date.now() - 5 * 864e5).toISOString(), by:pp[0].name});
+    return r; });
+  state.reqs[0].cc = 'ana.torres@ejemplo.com';
+  state.reqs[1].com.unshift({id:uid(), d:new Date(Date.now() - 4 * 864e5).toISOString(), by:'Elena Vidal', t:en ? 'We also need the detail of doubtful balances older than 180 days.' : 'Necesitamos también el detalle de los saldos dudosos de más de 180 días.'});
+  SEL.clear(); mod = null; mback.hidden = true; fileHandle = null; fileName = ''; driveId = ''; driveStamp = ''; driveFolder = '';
+  commit(); toast(L('Cargados datos de ejemplo', 'Sample data loaded'));
+}
+
+/* ---------- arranque ---------- */
+// acceso para depurar desde la consola del navegador
+window.__auditoria = {get state(){ return state; }, render, loadSample, exportAll, mergeWith};
+if (GAS){
+  $('#mRefresh').hidden = false;
+  // la clave de administrador llega en el enlace (?k=…); el servidor la confirma y da la dirección de la aplicación
+  google.script.url.getLocation(loc => { KEY = (loc.parameter && loc.parameter.k) || '';
+    gas('whoAmI').then(w => { KEY = w.key || KEY; appUrl = w.url || ''; if (!me.email && w.email){ me.email = w.email; if (!me.name) me.name = (personBy(w.email) || {}).name || nameFromEmail(w.email); saveMe(); } render(); watchDrive(); },
+      e => uiAlert(L('No tienes acceso de administrador: ', 'You do not have administrator access: ') + e.message)); });
+}
+render();
+})();
+</script>
+</body>
+</html>

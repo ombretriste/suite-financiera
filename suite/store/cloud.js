@@ -8,7 +8,7 @@ window.SuiteCloud = (function () {
   let C = null;                 // configuración que pasa la app (ver init)
   let port = null, mock = false, ready = null, seq = 0;
   const pend = {};
-  let email = '', doc = null, timer = null, pendingContent = null, connErr = '', connecting = false, starting = false, saving = false, again = false, err = '', others = [], pingT = null, lastSaved = null;
+  let userOpen = false, email = '', doc = null, timer = null, pendingContent = null, connErr = '', connecting = false, starting = false, saving = false, again = false, err = '', others = [], pingT = null, lastSaved = null;
   const session = Math.random().toString(36).slice(2, 10);
   const L = (es, en) => C && C.L ? C.L(es, en) : es;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -445,7 +445,7 @@ window.SuiteCloud = (function () {
       if (!ok){ connecting = false; starting = false; connErr = msg(e); close(); C.toast && C.toast(L('No se ha podido conectar con el almacén en la nube: se usa Google Drive', 'Could not connect to the cloud store: using Google Drive') + ' (' + connErr + ')'); ready = null; port = null; mock = false; state(); return false; }
     }
     connecting = false; connErr = ''; state();
-    if (doc) return true;
+    if (doc || userOpen) return true;   // si mientras conectaba se abrió un archivo o el usuario pulsó «Abrir», se respeta
     if (early) return true;
     if (want){ if (await openDoc(want)) return true; }
     if (last && await openDoc(last, true, true)) return true;
@@ -458,6 +458,6 @@ window.SuiteCloud = (function () {
   // para el portal de la suite: conexión sin interfaz (menú de archivos de los iconos)
   function hubConnect(url){ return connect(url); }
   return {init, ask, askName, notice, hubConnect, rpc:(fn, ...args) => call(fn, ...args), openId:id => openDoc(id), connecting:() => connecting, connError:() => connErr, active:() => !!(port || mock || connecting || starting), doc:() => doc, role:() => doc && doc.role, email:() => email, canEdit, statusText, changed, saveNow:() => flush(),
-    openDialog:() => openDialog(false), shareDialog, versionsDialog, createFromCurrent, copy, pending:() => !!(timer || saving), error:() => err,
+    openDialog:() => { if (connecting || starting) userOpen = true; return openDialog(false); }, shareDialog, versionsDialog, createFromCurrent, copy, pending:() => !!(timer || saving), error:() => err,
     detach, closeDoc};
 })();

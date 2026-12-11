@@ -8,7 +8,7 @@ window.SuiteCloud = (function () {
   let C = null;                 // configuración que pasa la app (ver init)
   let port = null, mock = false, ready = null, seq = 0;
   const pend = {};
-  let email = '', doc = null, timer = null, pendingContent = null, connErr = '', connecting = false, saving = false, again = false, err = '', others = [], pingT = null, lastSaved = null;
+  let email = '', doc = null, timer = null, pendingContent = null, connErr = '', connecting = false, starting = false, saving = false, again = false, err = '', others = [], pingT = null, lastSaved = null;
   const session = Math.random().toString(36).slice(2, 10);
   const L = (es, en) => C && C.L ? C.L(es, en) : es;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -46,6 +46,8 @@ window.SuiteCloud = (function () {
   }
   async function callT1(ms, fn, args){
     if (mock) return new Promise((res, rej) => setTimeout(() => { try{ res(JSON.parse(JSON.stringify(MOCK[fn](...args)))); }catch(e){ rej(e); } }, 120));
+    const until = Date.now() + 30000;
+    while ((starting || connecting) && !ready && !port && Date.now() < until) await new Promise(r => setTimeout(r, 50));
     if (!port && ready && ready.wait) await ready.p;   // mientras conecta, la llamada espera (la ventana de archivos ya puede estar abierta)
     if (!port) throw new Error(L('Sin conexión con el almacén', 'Not connected to the store'));
     return new Promise((res, rej) => { const id = ++seq; pend[id] = {res, rej}; port.postMessage({t:'suite-store-req', id, fn, args, tk}, '*');
@@ -293,7 +295,7 @@ window.SuiteCloud = (function () {
   let tab = 'mine', q = '', listCache = null;
   async function openDialog(first){
     const head = `<div class="sc-head"><h2>${L('Abrir', 'Open')} · ${esc(C.appName())}</h2><span class="sp"></span><button class="ghost" data-o="close">${first ? L('Seguir sin archivo', 'Continue without a file') : L('Cerrar', 'Close')}</button></div>`;
-    const m = modal(head + `<div class="sc-empty">${connecting ? L('Conectando con la nube…', 'Connecting to the cloud…') : L('Cargando…', 'Loading…')}</div>`);
+    const m = modal(head + `<div class="sc-empty">${connecting || starting ? L('Conectando con la nube…', 'Connecting to the cloud…') : L('Cargando…', 'Loading…')}</div>`);
     const paint = () => {
       const all = (listCache && listCache.docs) || [], mine = all.filter(d => d.role === 'owner'), shared = all.filter(d => d.role !== 'owner');
       const rows = (tab === 'mine' ? mine : shared).filter(d => !q || d.name.toLowerCase().includes(q.toLowerCase()) || d.owner.includes(q.toLowerCase()));
@@ -418,12 +420,13 @@ window.SuiteCloud = (function () {
     if (mockQ()) url = 'mock';
     else {
       let cached = ''; try{ cached = localStorage.getItem('suitecloud-url') || ''; }catch(e){}
+      starting = !!(C.storeUrl || cached); if (starting) state();   // la barra pasa ya a «Abrir» de la nube
       fresh = (async () => { try{ return C.storeUrl ? (await C.storeUrl()) || '' : ''; }catch(e){ return null; } })();
       fresh.then(u => { try{ if (u) localStorage.setItem('suitecloud-url', u); else if (u === '') localStorage.removeItem('suitecloud-url'); }catch(e){} });
       url = cached || await fresh || '';
     }
-    if (!url){ connErr = L('sin dirección del almacén (SUITE_STORE_URL / STORE_URL vacía)', 'no store address (SUITE_STORE_URL / STORE_URL empty)'); state(); return false; }
-    connecting = true; state();
+    if (!url){ starting = false; connErr = L('sin dirección del almacén (SUITE_STORE_URL / STORE_URL vacía)', 'no store address (SUITE_STORE_URL / STORE_URL empty)'); state(); return false; }
+    starting = false; connecting = true; state();
     // un enlace (correo de compartir) manda; si no, se vuelve al archivo que estaba abierto la última vez (si no se cerró);
     // si no hay ninguno, la ventana de archivos sale ya, mientras termina de conectar
     let want = await startDoc();
@@ -439,9 +442,10 @@ window.SuiteCloud = (function () {
       const f = await fresh;   // la dirección recordada ya no vale (el almacén se volvió a implementar): se prueba la del servidor
       let ok = false;
       if (f && f !== url){ ready = null; port = null; try{ await tryUrl(f); ok = true; if (early) openDialog(true); }catch(e2){ e = e2; } }
-      if (!ok){ connecting = false; connErr = msg(e); close(); C.toast && C.toast(L('No se ha podido conectar con el almacén en la nube: se usa Google Drive', 'Could not connect to the cloud store: using Google Drive') + ' (' + connErr + ')'); ready = null; port = null; mock = false; state(); return false; }
+      if (!ok){ connecting = false; starting = false; connErr = msg(e); close(); C.toast && C.toast(L('No se ha podido conectar con el almacén en la nube: se usa Google Drive', 'Could not connect to the cloud store: using Google Drive') + ' (' + connErr + ')'); ready = null; port = null; mock = false; state(); return false; }
     }
     connecting = false; connErr = ''; state();
+    if (doc) return true;
     if (early) return true;
     if (want){ if (await openDoc(want)) return true; }
     if (last && await openDoc(last, true, true)) return true;
@@ -453,7 +457,7 @@ window.SuiteCloud = (function () {
 
   // para el portal de la suite: conexión sin interfaz (menú de archivos de los iconos)
   function hubConnect(url){ return connect(url); }
-  return {init, ask, askName, notice, hubConnect, rpc:(fn, ...args) => call(fn, ...args), openId:id => openDoc(id), connecting:() => connecting, connError:() => connErr, active:() => !!(port || mock), doc:() => doc, role:() => doc && doc.role, email:() => email, canEdit, statusText, changed, saveNow:() => flush(),
+  return {init, ask, askName, notice, hubConnect, rpc:(fn, ...args) => call(fn, ...args), openId:id => openDoc(id), connecting:() => connecting, connError:() => connErr, active:() => !!(port || mock || connecting || starting), doc:() => doc, role:() => doc && doc.role, email:() => email, canEdit, statusText, changed, saveNow:() => flush(),
     openDialog:() => openDialog(false), shareDialog, versionsDialog, createFromCurrent, copy, pending:() => !!(timer || saving), error:() => err,
     detach, closeDoc};
 })();

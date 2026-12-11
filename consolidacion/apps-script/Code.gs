@@ -269,6 +269,36 @@ function translate_(lang, list) {
 }
 function translateTexts(lang, list) { return translate_(lang, list); }
 
+// Comentarios de cierre con Gemini; la clave vive únicamente en las propiedades del proyecto.
+function aiComments(payload, lang) {
+  const pr = PropertiesService.getScriptProperties(), key = pr.getProperty('GEMINI_API_KEY');
+  if (!key) throw new Error('Falta la clave de Gemini: añádela en Configuración del proyecto → Propiedades del script como GEMINI_API_KEY');
+  lang = lang === 'en' ? 'en' : 'es';
+  let data; try { data = typeof payload === 'string' ? JSON.parse(payload) : payload; } catch (e) { throw new Error('El resumen del cierre no tiene un formato válido'); }
+  const model = String(pr.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash').replace(/^models\//, '');
+  const prompt = (lang === 'en'
+    ? 'You are a financial controller analyst for a construction programme with a completion percentage. Write concise, professional monthly closing comments for management: one summary paragraph followed by 4–8 bullets beginning "- ". Highlight the most relevant changes, with formatted figures and percentages, probable causes only when supported by the data, and alerts or risks. Never invent facts. Plain text only, no markdown except the requested hyphen bullets. Respond in English.'
+    : 'Eres analista financiero/controller de un programa de construcción con grado de avance. Redacta comentarios de cierre mensual concisos y profesionales para la dirección: un párrafo de resumen seguido de 4–8 viñetas que empiecen por «- ». Destaca las variaciones más relevantes, con cifras formateadas y porcentajes, causas probables solo si se deducen de los datos, y alertas o riesgos. No inventes datos. Texto plano, sin markdown salvo las viñetas solicitadas. Responde en español.')
+    + '\n\nResumen JSON del cierre:\n' + JSON.stringify(data);
+  const req = m => ({method:'post', contentType:'application/json', headers:{'x-goog-api-key':key}, payload:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.3,maxOutputTokens:1200,...(/^gemini-2\.5/.test(m)?{thinkingConfig:{thinkingBudget:0}}:{})}}), muteHttpExceptions:true});
+  let used = model, res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(used)+':generateContent',req(used));
+  if (res.getResponseCode() === 404) {
+    const cache=CacheService.getScriptCache(), cached=cache.get('gemini_flash_model'); let fallback=cached;
+    if (!fallback) {
+      const mr=UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models',{method:'get',headers:{'x-goog-api-key':key},muteHttpExceptions:true});
+      if(mr.getResponseCode()<300){ try { const list=JSON.parse(mr.getContentText()||'{}').models||[], found=list.filter(x=>/flash/i.test(x.name||'')&&(x.supportedGenerationMethods||[]).includes('generateContent')).sort((a,b)=>String(b.name).localeCompare(String(a.name)))[0]; if(found) fallback=String(found.name).replace(/^models\//,''); } catch(e){} }
+      if(fallback) cache.put('gemini_flash_model',fallback,21600);
+    }
+    if(fallback){used=fallback;res=UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(used)+':generateContent',req(used));}
+  }
+  const code=res.getResponseCode(), body=res.getContentText()||''; let out;
+  try { out=JSON.parse(body); } catch(e) { out={}; }
+  if(code>=300){ const msg=String(out.error&&out.error.message||'').replaceAll(key,'[oculta]'); throw new Error('Gemini no pudo generar los comentarios ('+code+'): '+(msg||'error del servicio')); }
+  const cand=out.candidates&&out.candidates[0], text=cand&&cand.content&&cand.content.parts&&cand.content.parts.map(p=>p.text||'').join('').trim();
+  if(!text){ const why=out.promptFeedback&&out.promptFeedback.blockReason||cand&&cand.finishReason; throw new Error(why?'Gemini no pudo responder por una restricción de contenido ('+why+').':'Gemini devolvió una respuesta vacía.'); }
+  return {text,model:used};
+}
+
 
 // ---------- almacén en la nube de la Suite Financiera (suite/store, ver su LEEME.md) ----------
 // Con su dirección, la app guarda sola en la nube, pregunta qué archivo abrir y comparte con aviso por correo; vacía = Google Drive.

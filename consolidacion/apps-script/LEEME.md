@@ -15,6 +15,7 @@ Esta carpeta tiene todo lo necesario para usar la app como **aplicación web de 
   - Cada vez que se abre la app (o un programa), se revisa esa carpeta y todas sus subcarpetas.
   - Los archivos nuevos o modificados (.xlsx, .xls, .csv u hojas de Google) se cargan solos como lecturas.
   - «Comprobar ahora» hace la misma revisión a mano.
+- **Comentarios con Gemini** (Panel → «✨ Generar comentarios»): redacta comentarios de los resultados del cierre en una tarjeta de texto editable. Necesita la clave `GEMINI_API_KEY` en Configuración del proyecto → Propiedades del script; opcionalmente `GEMINI_MODEL` para elegir el modelo.
 
 ## Archivos
 

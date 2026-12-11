@@ -612,7 +612,7 @@ function uiAlert(text, title){ return uiDlg({kind:'alert', text, title}); }
 function uiConfirm(text, title){ return uiDlg({kind:'confirm', text, title}); }
 function uiPrompt(text, value, title){ return uiDlg({kind:'prompt', text, value:value == null ? '' : value, title}); }
 /* @@dialogs-end */
-const APP_VERSION = '2.24.3';
+const APP_VERSION = '2.25.1';
 // dentro de Google Apps Script el portal y las apps son la misma aplicación web: cada app se abre con ?app=<id>
 const HUB = window.__HUB || (window.__HUB = {});
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
@@ -620,7 +620,7 @@ const GAS = typeof google !== 'undefined' && !!(google.script && google.script.r
 const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args, HUB.k || ''));
 const STORE_KEY = 'suite-financiera-v1';
 // versiones de las apps (build.py las actualiza a partir de cada index.html)
-const VERSIONS = {"consolidacion": "4.36.3", "escalacion": "1.27.3", "modelocaja": "1.6.3", "intereses": "1.16.3", "calendario": "1.9.3", "auditoria": "2.3.0", "graficos": "1.17.3"};
+const VERSIONS = {"consolidacion": "4.37.1", "escalacion": "1.28.1", "modelocaja": "1.7.1", "intereses": "1.16.3", "calendario": "1.9.3", "auditoria": "2.3.0", "graficos": "1.17.3"};
 
 /* ---------- aplicaciones ---------- */
 const APPS = [

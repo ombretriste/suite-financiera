@@ -161,7 +161,7 @@ function makeKit(A){
   /* ======================= panel ======================= */
   const SHOW = () => [['table', L('Tabla', 'Table')], ['col', L('Columnas', 'Columns')], ['stack', L('Columnas apiladas', 'Stacked columns')], ['bar', L('Barras', 'Bars')], ['line', L('Líneas', 'Lines')], ['area', L('Área', 'Area')], ['pie', L('Circular', 'Pie')]];
   const GAP = 16, clampW = w => Math.max(2, Math.min(12, Math.round(+w || 6)));
-  const defH = it => { const d = itemData(it); if (!d) return 200; if (d.kind === 'kpi') return d.kpi.cols ? 200 : d.kpi.bar != null ? 172 : 156; if (d.kind === 'table') return Math.max(200, Math.min(470, 76 + 31 * (d.rows.length + 1))); return 380; };
+  const defH = it => { const d = itemData(it); if (!d) return 200; if (d.kind === 'note') return Math.max(180, Math.min(420, 105 + Math.ceil(String(d.text || '').length / 72) * 20)); if (d.kind === 'kpi') return d.kpi.cols ? 200 : d.kpi.bar != null ? 172 : 156; if (d.kind === 'table') return Math.max(200, Math.min(470, 76 + 31 * (d.rows.length + 1))); return 380; };
   // las tarjetas sin sitio (nuevas o de versiones anteriores) se colocan en filas, debajo de las que ya lo tienen
   function pack(I){
     const has = i => i.x != null && i.y != null && i.h; let y = I.some(has) ? Math.max(...I.filter(has).map(i => i.y + i.h)) + GAP : 0, x = 0, rowH = 0;
@@ -185,6 +185,7 @@ function makeKit(A){
   K.resetPanel = () => { S().panel.items = null; items(); };
   // contenido de una tarjeta: {title, sub, kind:'kpi'|'table'|'chart', ...}
   function itemData(it){
+    if (it.k === 'note') return {title:it.title || L('Comentario','Comment'), text:String(it.text || ''), kind:'note'};
     if (it.k === 'kpi'){ const d = (A.kpis() || []).find(x => x.id === it.ref); return d ? {title:d.label, kind:'kpi', kpi:d} : null; }
     if (it.k === 'tbl'){ const d = (A.tables() || []).find(x => x.id === it.ref); return d ? {title:d.title, sub:d.sub, kind:'table', head:d.head, rows:d.rows, align:d.align, lead:d.lead || 1} : null; }
     if (it.k === 'chart'){ const d = (A.charts() || []).find(x => x.id === it.ref); if (!d) return null;
@@ -203,9 +204,9 @@ function makeKit(A){
   K.panelView = () => {
     const I = items(), tr = !!S().panel.transp, W = K.lastW || Math.max(600, (A.root.clientWidth || 1200) - 40), colPx = w => (W + GAP) * w / 12 - GAP;
     const card = it => { const d = itemData(it); if (!d) return '';
-      const body = d.kind === 'kpi' ? kpiHTML(d.kpi) : d.kind === 'table' ? tblHTML(d) : chartSVG(d, {w:Math.max(260, colPx(it.w) - 24), h:Math.max(140, it.h - 76), screen:true}).svg;
+      const body = d.kind === 'note' ? `<textarea class="kc-ntext" data-kedit="text" data-kid="${it.id}" aria-label="${esc(L('Texto del comentario','Comment text'))}">${esc(d.text)}</textarea>` : d.kind === 'kpi' ? kpiHTML(d.kpi) : d.kind === 'table' ? tblHTML(d) : chartSVG(d, {w:Math.max(260, colPx(it.w) - 24), h:Math.max(140, it.h - 76), screen:true}).svg;
       return `<div class="kc ${d.kind === 'kpi' ? 'kc-k' : ''} kc-${d.kind}" data-kid="${it.id}" style="left:calc((100% + ${GAP}px) * ${it.x} / 12);width:calc((100% + ${GAP}px) * ${it.w} / 12 - ${GAP}px);top:${it.y}px;height:${it.h}px">
-        <div class="kc-h" data-kmove="${it.id}" title="${esc(L('Arrastra para mover la tarjeta: al soltarla se alinea con las demás', 'Drag to move the card: it aligns with the others when dropped'))}"><span class="kc-grip">⋮⋮</span><div class="kc-ti"><b>${esc(it.title || d.title)}</b>${d.sub ? `<span>${esc(d.sub)}</span>` : ''}</div>
+        <div class="kc-h" data-kmove="${it.id}" title="${esc(L('Arrastra para mover la tarjeta: al soltarla se alinea con las demás', 'Drag to move the card: it aligns with the others when dropped'))}"><span class="kc-grip">⋮⋮</span><div class="kc-ti">${d.kind === 'note' ? `<input class="kc-note-title" data-kedit="title" data-kid="${it.id}" aria-label="${esc(L('Título del comentario','Comment title'))}" value="${esc(it.title || d.title)}">` : `<b>${esc(it.title || d.title)}</b>`}${d.sub ? `<span>${esc(d.sub)}</span>` : ''}</div>
           <div class="kc-tools">${canChart(it) ? `<select class="cell" data-kitf="show" data-kid="${it.id}" title="${esc(L('Tipo de gráfico', 'Chart type'))}">${SHOW().map(([k, l]) => `<option value="${k}" ${(it.show || (it.k === 'view' ? 'table' : 'col')) === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
             <button class="ghost kc-wbtn" data-kit="pW" data-kid="${it.id}" title="${esc(it.w >= 12 ? (it.rs ? L('Volver al tamaño anterior', 'Back to the previous size') : L('Media anchura', 'Half width')) : L('Ancho completo', 'Full width'))}">${it.w >= 12 ? '▣' : '◧'}</button>
             <button class="ghost" data-kit="pCopy" data-kid="${it.id}" title="${esc(L('Copiar como imagen', 'Copy as image'))}">⧉</button><button class="ghost" data-kit="pPng" data-kid="${it.id}" title="PNG">⤓</button>
@@ -216,7 +217,7 @@ function makeKit(A){
     requestAnimationFrame(() => { const el = A.root.querySelector('.kfree'); if (el && el.clientWidth && Math.abs(el.clientWidth - K.lastW) > 30){ K.lastW = el.clientWidth; A.render(); } });
     return `<div class="kit-scope"><div class="kpanel-bar"><button class="primary" data-kit="pAdd">${L('+ Añadir al panel', '+ Add to dashboard')}</button>
         <span class="tag">${L('Arrastra las tarjetas por su título a cualquier sitio (se alinean con las demás) y por sus bordes para cambiar el tamaño.', 'Drag cards by their title anywhere (they align with the others) and by their edges to resize them.')}</span><span class="sp" style="flex:1"></span>
-        <button data-kit="pCompact" title="${esc(L('Subir las tarjetas para quitar los huecos', 'Move the cards up to remove the gaps'))}">${L('Quitar huecos', 'Remove gaps')}</button>
+        <button data-kit="pNote">${L('+ Comentario', '+ Comment')}</button>${A.aiComments ? `<button data-kit="pAi">✨ ${L('Generar comentarios', 'Generate comments')}</button>` : ''}<button data-kit="pCompact" title="${esc(L('Subir las tarjetas para quitar los huecos', 'Move the cards up to remove the gaps'))}">${L('Quitar huecos', 'Remove gaps')}</button>
         <span class="tag">${L('Imágenes', 'Images')}</span><div class="seg"><button data-kit="pTr" data-v="0" class="${tr ? '' : 'on'}">${L('Fondo blanco', 'White')}</button><button data-kit="pTr" data-v="1" class="${tr ? 'on' : ''}">${L('Transparente', 'Transparent')}</button></div>
         <button class="primary kp-go" data-kit="pPres" title="${esc(L('Ver el panel como diapositivas a pantalla completa', 'Show the dashboard as full-screen slides'))}">▶ ${L('Presentar', 'Present')}</button>
         <button data-kit="pPptx">${L('Exportar a PowerPoint', 'Export to PowerPoint')}</button>${A.gas ? `<button data-kit="pSlides">${L('Exportar a Google Slides', 'Export to Google Slides')}</button>` : ''}
@@ -318,6 +319,8 @@ function makeKit(A){
   // imagen de una tarjeta: SVG completo con su título
   function itemSVG(it, opt = {}){
     const d = itemData(it); if (!d) return null; const t = it.title || d.title;
+    if (d.kind === 'note'){ const W = 900, lines = String(d.text || '').split('\n'), max = Math.max(10, Math.floor((W - 48) / (18 * 0.58))), wrapped = lines.flatMap(s => { const a=[]; while(s.length>max){ let k=s.lastIndexOf(' ',max); if(k<max*0.5) k=max; a.push(s.slice(0,k)); s=s.slice(k).replace(/^ /,''); } a.push(s); return a; }), fs = Math.max(10, Math.min(18, Math.floor(620 / Math.max(1, wrapped.length))));
+      return {W, H:Math.max(180, 62 + wrapped.length * (fs + 8)), svg:wrap(W, Math.max(180, 62 + wrapped.length * (fs + 8)), [T(24,30,t,{fs:17,b:1}), ...wrapped.map((s,i)=>T(24,60+i*(fs+8),s,{fs}))])}; }
     if (d.kind === 'kpi') return kpiSVG(t, d.kpi);
     if (d.kind === 'table') return tableSVG(Object.assign({}, d, {title:t}));
     const w = Math.max(2, Math.min(12, +it.w || 6)); return chartSVG(Object.assign({}, d, {title:t}), {w:opt.w || (w >= 9 ? 1200 : 760), h:opt.h || (w >= 9 ? 460 : 460)});
@@ -384,7 +387,7 @@ function makeKit(A){
     const R = I.filter(i => i.k !== 'kpi');
     for (let n = 0; n < R.length; n++){ const it = R[n], d = itemData(it); if (!d) continue; const t = it.title || d.title, half = (+it.w || 6) <= 6;
       const nx = R[n + 1], dn = nx && itemData(nx);
-      if (half && nx && (+nx.w || 6) <= 6 && Math.abs((nx.y || 0) - (it.y || 0)) < 60 && dn && !(d.kind === 'table' && (d.rows.length > 15 || d.head.length > 7)) && !(dn.kind === 'table' && (dn.rows.length > 15 || dn.head.length > 7))){
+      if (half && nx && d.kind !== 'note' && dn && dn.kind !== 'note' && (+nx.w || 6) <= 6 && Math.abs((nx.y || 0) - (it.y || 0)) < 60 && dn && !(d.kind === 'table' && (d.rows.length > 15 || d.head.length > 7)) && !(dn.kind === 'table' && (dn.rows.length > 15 || dn.head.length > 7))){
         const hw = (CW - 0.5) / 2, media = [...lgM]; let xml = frame(L('Panel', 'Dashboard'), `${t} · ${nx.title || dn.title}`.slice(0, 90));
         for (const [q, dq, x] of [[it, d, M0], [nx, dn, M0 + hw + 0.5]]){
           xml += box(x, 1.5, hw, 0.32, q.title || dq.title, {size:14, bold:true, color:PCN.navy}) + (dq.sub ? box(x, 1.83, hw, 0.25, dq.sub, {size:9.5, color:PCN.muted}) : '');
@@ -394,6 +397,9 @@ function makeKit(A){
       if (d.kind === 'table' && d.head.length <= 14){ const per = 17;
         for (let k = 0; k < Math.max(1, d.rows.length); k += per) out.push({xml:frame(L('Panel', 'Dashboard'), t + (k ? L(' (cont.)', ' (cont.)') : '')) + (d.sub && !k ? box(M0, 1.36, CW, 0.25, d.sub, {size:10, color:PCN.muted}) : '') + ptable(M0, 1.7, CW, Object.assign({}, d, {rows:d.rows.slice(k, k + per)}), per), media:lgM});
         continue; }
+      if (d.kind === 'note') { const lines = noteLines(d.text, 88), per = 14;
+        for (let k=0;k<Math.max(1,lines.length);k+=per){ const part=lines.slice(k,k+per), fs=Math.max(11,Math.min(20,Math.floor(340/Math.max(1,part.length))));
+          out.push({xml:frame(L('Panel','Dashboard'), t + (k ? L(' (cont.)',' (cont.)') : '')) + box(M0,1.55,CW,5.25,part,{size:fs,color:PCN.ink}),media:lgM}); } continue; }
       if (d.kind === 'chart'){ const a = await img(chartSVG(d, {w:1300, h:600, screen:true}), M0, 1.65, CW, 5.25); out.push({xml:frame(L('Panel', 'Dashboard'), t) + (d.sub ? box(M0, 1.34, CW, 0.25, d.sub, {size:10.5, color:PCN.muted}) : '') + a.xml, media:[...lgM, a.media]}); continue; }
       const a = await img(itemSVG(it, {w:1300, h:620}), M0, 1.5, CW, 5.4); out.push({xml:frame(L('Panel', 'Dashboard'), t) + (d.sub ? box(M0, 1.32, CW, 0.22, d.sub, {size:10, color:PCN.muted}) : '') + a.xml, media:[...lgM, a.media]}); }
     return out.map((s, i) => ({xml:s.xml.replace(/§P§/g, String(i + 1)), media:s.media}));
@@ -471,6 +477,7 @@ function makeKit(A){
   // Mismo orden y agrupación que la exportación a PowerPoint, pero en HTML/SVG: portada, indicadores (hasta 8 por
   // diapositiva), tarjetas de media anchura de la misma fila de dos en dos, cuadros paginados y gráficos a todo el ancho.
   const PW = 1280, PH = 720, BW = PW - 112, BH = 516;
+  function noteLines(text, max){ return String(text || '').split('\n').flatMap(s => { const a=[]; while(s.length>max){ let i=s.lastIndexOf(' ',max); if(i<1)i=max; a.push(s.slice(0,i)); s=s.slice(i).trimStart(); } a.push(s); return a; }); }
   function presSlides(){
     const I = items().slice().sort((a, b) => a.y - b.y || a.x - b.x), title = A.name() || A.appName(), lg = A.logo && A.logo(), out = [];
     const date = new Date().toLocaleDateString(A.loc(), {day:'numeric', month:'long', year:'numeric'});
@@ -492,12 +499,15 @@ function makeKit(A){
     for (let s = 0; s < KP.length; s += 8){ const part = KP.slice(s, s + 8), n = part.length, cols = n <= 4 ? n : Math.ceil(n / 2);
       frame(L('Indicadores clave', 'Key indicators') + (s ? L(' (cont.)', ' (cont.)') : ''), '', `<div class="kp-kpis${n <= 4 ? ' one' : ''}" style="grid-template-columns:repeat(${cols},minmax(0,${n <= 2 ? '380px' : '1fr'}))">${part.map(({i, d}, j) => kpiCard(i, d, j, n)).join('')}</div>`); }
     // resto
-    const R = I.filter(i => i.k !== 'kpi'), pairable = d => d && !(d.kind === 'table' && (d.rows.length > 11 || d.head.length > 6));
+    const R = I.filter(i => i.k !== 'kpi'), pairable = d => d && d.kind !== 'note' && !(d.kind === 'table' && (d.rows.length > 11 || d.head.length > 6));
     for (let n = 0; n < R.length; n++){ const it = R[n], d = itemData(it); if (!d) continue; const t = it.title || d.title, nx = R[n + 1], dn = nx && itemData(nx);
       if ((+it.w || 6) <= 6 && nx && (+nx.w || 6) <= 6 && Math.abs((nx.y || 0) - (it.y || 0)) < 60 && pairable(d) && pairable(dn)){
         const hw = (BW - 48) / 2, col = (q, dq) => `<div class="kp-col"><h3>${esc(q.title || dq.title)}</h3>${dq.sub ? `<div class="s">${esc(dq.sub)}</div>` : '<div class="s"></div>'}
           <div class="kp-cb">${dq.kind === 'table' ? table(dq, dq.rows, true) : chart(dq, hw, BH - 70)}</div></div>`;
         frame(`${t} · ${nx.title || dn.title}`.slice(0, 80), '', `<div class="kp-pair">${col(it, d)}${col(nx, dn)}</div>`); n++; continue; }
+      if (d.kind === 'note'){ const lines=noteLines(d.text,100), per=12;
+        for(let k=0;k<Math.max(1,lines.length);k+=per){ const part=lines.slice(k,k+per), fs=Math.max(14,Math.min(28,Math.floor(480/Math.max(1,part.length)/1.55)));
+          frame(t + (k ? L(' (cont.)',' (cont.)') : ''), '', `<div class="kp-note" style="font-size:${fs}px">${part.map(s=>`<div>${esc(s || ' ')}</div>`).join('')}</div>`); } continue; }
       if (d.kind === 'table'){ const per = d.head.length > 12 ? 14 : 12;
         for (let k = 0; k < Math.max(1, d.rows.length); k += per) frame(t + (k ? L(' (cont.)', ' (cont.)') : ''), k ? '' : d.sub, `<div class="kp-tw">${table(d, d.rows.slice(k, k + per))}</div>`);
         continue; }
@@ -662,6 +672,13 @@ function makeKit(A){
       case 'pAdd': return addModal();
       case 'pAddOk': return addApply();
       case 'pAddClose': { const m = document.getElementById('kitModal'); if (m) m.remove(); return; }
+      case 'pNote': { const it={id:uid(),k:'note',title:L('Comentario','Comment'),text:'',w:12,x:0,y:0}; it.h=defH(it); const I=items(); I.push(it); settle(I,it); return A.commit(); }
+      case 'pAi': { if (!A.aiComments) return; const b=t; b.disabled=true; b.textContent=L('Generando…','Generating…');
+        try{ const r=await A.aiComments(), period=String(r.period || ''), I=items(); let it=I.find(x=>x.k==='note'&&x.ai&&String(x.period||'')===period);
+          if(it&&it.edited&&!await A.confirm(L('Este comentario se ha editado. ¿Sustituirlo por el nuevo?','This comment has been edited. Replace it with the new one?'))) return;
+          if(!it){ it={id:uid(),k:'note',w:12,x:0,y:0}; I.push(it); }
+          Object.assign(it,{title:r.title||L('Comentario','Comment'),text:String(r.text||''),ai:true,period,edited:false}); it.h=defH(it); settle(I,it); return A.commit();
+        }catch(e){ A.alert(e&&e.message||String(e)); }finally{ b.disabled=false; b.textContent='✨ '+L('Generar comentarios','Generate comments'); } }
       case 'pTr': S().panel.transp = d.v === '1'; return A.commit();
       case 'pPres': return present();
       case 'pPptx': return exportDeck(false);
@@ -697,6 +714,12 @@ function makeKit(A){
       let sel = Array.isArray(P.fsel[k]) ? [...P.fsel[k]] : vals.slice(); if (t.checked){ if (!sel.includes(d.v)) sel.push(d.v); } else sel = sel.filter(x => x !== d.v);
       if (vals.every(x => sel.includes(x))) delete P.fsel[k]; else P.fsel[k] = sel; return done(); }
   }
+  function onEdit(ev){ const t=ev.target,d=t.dataset||{}; if(!d.kedit)return; ev.stopImmediatePropagation(); const it=itemById(d.kid); if(!it)return;
+    if(d.kedit==='text'){ it.text=t.value; it.edited=true; it.h=defH(it); settle(items(),it); } else { it.title=t.value; it.edited=true; }
+    if(pDown) pendC=true; else A.commit(); }
+  let pDown=false, pendC=false;   // si el foco sale de la nota pulsando un botón, se repinta tras el clic para no perderlo
+  window.addEventListener('pointerdown', () => { pDown=true; }, true);
+  window.addEventListener('pointerup', () => { pDown=false; if(pendC){ pendC=false; setTimeout(() => A.commit(), 0); } }, true);
   // abrir el análisis sobre un origen concreto (p. ej. un EAC)
   K.openSource = src => { const u = U(); u.pv = pvNorm(Object.assign(cfg(), {src, fsel:{}})); u.pvViewId = null; A.saveUi(); };
   let mv = null;
@@ -705,6 +728,7 @@ function makeKit(A){
     window.addEventListener('resize', () => { clearTimeout(K._rz); K._rz = setTimeout(() => { const el = R.querySelector('.kfree'); if (el && el.clientWidth && Math.abs(el.clientWidth - K.lastW) > 30){ K.lastW = el.clientWidth; A.render(); } }, 150); });
     R.addEventListener('click', onClick, true);
     R.addEventListener('change', onChange, true);
+    R.addEventListener('change', onEdit, true);
     R.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.kitq){ ev.stopImmediatePropagation(); clearTimeout(t._t); t._t = setTimeout(() => { cfg().q = t.value; done(); setTimeout(() => { const el = R.querySelector('[data-kitq]'); if (el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); }, 280); } }, true);
     // arrastrar campos del análisis y tarjetas del panel
     R.addEventListener('dragstart', ev => {
@@ -719,6 +743,7 @@ function makeKit(A){
     // mover (título) y redimensionar (bordes) con el ratón; al soltar, la tarjeta se ajusta a la rejilla de 12 columnas y a los bordes de las demás
     R.addEventListener('pointerdown', ev => {
       const h = ev.target.closest && (ev.target.closest('[data-kres]') || ev.target.closest('[data-kmove]')); if (!h || ev.button !== 0) return;
+      if (ev.target.closest('input,textarea,select,button')) return;
       if (h.dataset.kmove && ev.target.closest('.kc-tools')) return;
       const card = h.closest('.kc'), box = card.parentElement, it = itemById(card.dataset.kid); if (!it) return;
       ev.preventDefault(); ev.stopImmediatePropagation();
@@ -758,6 +783,7 @@ function makeKit(A){
 .kc-tools select.cell{width:auto;padding:2px 4px;font-size:12px;min-width:0}.kc-tools button.ghost{padding:2px 6px}
 .kc-k .kc-tools{position:absolute;right:6px;top:6px;background:var(--panel);border-radius:4px;opacity:0}.kc-k:hover .kc-tools{opacity:1}.kc-k .kc-ti b{white-space:normal;overflow:visible}
 .kc-b{padding:10px 12px 12px;min-width:0;flex:1;min-height:0;overflow:auto}.kc-chart .kc-b{overflow:hidden;display:flex;align-items:center;justify-content:center}.kc-chart .kc-svg{width:100%;height:100%}
+.kc-ntext{display:block;width:100%;height:100%;min-height:80px;resize:none;box-sizing:border-box;border:0;outline:0;background:transparent;color:var(--ink);font-family:inherit;font-size:13px;line-height:1.5;white-space:pre-wrap;padding:2px}.kc-note-title{width:100%;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--ink);border:0;background:transparent;outline:0;padding:0}.kp-note{line-height:1.55;white-space:pre-wrap;color:#1F2937}.kp-note>div{margin:0 0 .32em}
 .kc-tools .kc-wbtn{font-size:15px;line-height:1}.kc-k .kc-b{padding-top:6px}
 .kc-svg{width:100%;height:auto;display:block}
 .kc-tw{border:0}.kc-t th,.kc-t td{padding:5px 10px}

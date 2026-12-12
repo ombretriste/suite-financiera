@@ -1416,7 +1416,7 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 // dentro de Google Apps Script (aplicación web) Guardar/Abrir y las exportaciones trabajan con Google Drive
 const GAS = typeof google!=='undefined' && !!(google.script&&google.script.run);
 const gas = (fn,...args) => new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e&&e.message?e:new Error(String(e))))[fn](...args));
-const APP_VERSION = '4.37.1';
+const APP_VERSION = '4.37.3';
 const STORE_KEY = 'consolidacion-poc-v1';
 const OLD_KEY = 'omt-consolidacion-poc-v1';
 

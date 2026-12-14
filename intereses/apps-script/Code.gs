@@ -111,6 +111,13 @@ function saveFile(name, base64, mime) {
   return folder_().createFile(blob).getUrl();
 }
 
+// guarda un PDF adjunto en la subcarpeta «Adjuntos» de la aplicación
+function saveAttachment(name, base64, mime) {
+  const root = folder_(), it = root.getFoldersByName('Adjuntos'), dir = it.hasNext() ? it.next() : root.createFolder('Adjuntos');
+  const f = dir.createFile(Utilities.newBlob(Utilities.base64Decode(base64), mime || 'application/octet-stream', name));
+  return {id: f.getId(), url: f.getUrl()};
+}
+
 // exporta a Hojas de cálculo (target 'sheets', a partir de un .xlsx) o a Presentaciones (target 'slides', a partir de un .pptx):
 // sube el archivo a la carpeta pidiendo a Drive que lo convierta al formato de Google, y devuelve su dirección
 function saveConverted(name, base64, mime, target) {

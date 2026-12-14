@@ -178,6 +178,7 @@ td input.cell:focus,td select.cell:focus{border-color:var(--accent);background:v
 input.cell.num{text-align:right;font-variant-numeric:tabular-nums}
 td:has(> input.cell.num){text-align:right}
 input.cell.d.dman{background:var(--warn-soft);border-color:var(--warn);font-weight:600}
+.attrow{display:flex;align-items:center;gap:6px;min-width:0}.attchip{display:inline-flex;align-items:center;gap:5px;max-width:260px;padding:2px 6px;border:1px solid var(--line);border-radius:12px;background:var(--head)}.attchip a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent)}
 input.cell[readonly]{background:transparent;border-color:transparent}
 input.cell.d{width:128px;min-width:128px;padding:3px 4px}
 input.cell.warn{color:var(--warn)}
@@ -422,7 +423,7 @@ function uiPrompt(text, value, title){ return uiDlg({kind:'prompt', text, value:
 // todo el código va en su propio ámbito: sin variables globales que choquen con las que añade Google Apps Script a la página
 (() => {
 'use strict';
-const APP_VERSION = '1.16.3';
+const APP_VERSION = '1.17.0';
 // dentro de Google Apps Script (aplicación web): los cálculos y las exportaciones se guardan en Google Drive
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
@@ -534,6 +535,10 @@ const REF_SHORT = k => ({mro:'MRO', dfr:'DFR', mlf:'MLF', fixed:LG('Fijo', 'Fixe
 const defCats = () => [{id:'pp', name:LG('Producto principal', 'Main product'), ret:true}, {id:'ot', name:LG('Otros', 'Other'), ret:false}, {id:'pen', name:LG('Penalizaciones', 'Penalties'), ret:false}];
 const CFG0 = {base:360, conv:'excel', method:'month', pick:'first', floor:true};
 const blank = () => ({app:'intereses-demora', v:1, name:'', dec:2, thou:true, cfg:Object.assign({}, CFG0), cats:defCats(), years:[new Date().getFullYear()], rates:{}, prev:{}, sups:[]});
+// adjunto válido: solo enlaces de Google Drive/Docs (nunca javascript: u otros esquemas) o PDF en base64 (versión local)
+function attOk(a){ if (!a || typeof a !== 'object') return null; const name = String(a.name || 'factura.pdf').slice(0, 200);
+  const url = typeof a.url === 'string' && /^https:\/\/(drive|docs)\.google\.com\//.test(a.url) ? a.url : '', b64 = typeof a.b64 === 'string' && /^[A-Za-z0-9+/=\s]+$/.test(a.b64) ? a.b64 : '';
+  if (!url && !b64) return null; const o = {name}; if (a.id) o.id = String(a.id); if (url) o.url = url; else o.b64 = b64; return o; }
 function normalize(s){
   s = Object.assign(blank(), s || {}); s.dec = [0, 2].includes(+s.dec) ? +s.dec : 2; s.thou = s.thou !== false;
   s.cfg = Object.assign({}, CFG0, s.cfg || {}); s.cfg.base = +s.cfg.base === 365 ? 365 : 360; s.cfg.conv = s.cfg.conv === 'std' ? 'std' : 'excel'; s.cfg.method = s.cfg.method === 'avg' ? 'avg' : 'month';
@@ -546,7 +551,7 @@ function normalize(s){
   if (!Array.isArray(s.sups)) s.sups = [];
   s.sups = s.sups.filter(p => p && typeof p === 'object');
   s.sups.forEach(p => { p.id = p.id || uid(); p.name = p.name ?? ''; p.tipo = String(p.tipo ?? '').trim(); p.ref = REFS.includes(p.ref) ? p.ref : 'mro'; p.spread = N(p.spread) ?? 0; p.fixed = N(p.fixed); p.term = N(p.term) ?? 30; p.notes = p.notes ?? '';
-    if (!p.yrs || typeof p.yrs !== 'object') p.yrs = {}; Object.keys(p.yrs).forEach(y => { const o = p.yrs[y] || {}; p.yrs[y] = {apa:o.apa || '', po:o.po == null ? '' : String(o.po).trim()}; });
+    if (!p.yrs || typeof p.yrs !== 'object') p.yrs = {}; Object.keys(p.yrs).forEach(y => { const o = p.yrs[y] || {}; p.yrs[y] = {apa:o.apa || '', po:o.po == null ? '' : String(o.po).trim(), invno:o.invno == null ? '' : String(o.invno), billed:o.billed == null || o.billed === '' ? null : N(o.billed), poAtt:attOk(o.poAtt), invAtt:attOk(o.invAtt)}; });
     if (!Array.isArray(p.items)) p.items = []; p.items = p.items.filter(it => it && typeof it === 'object');
     p.items.forEach(it => { it.id = it.id || uid(); if (it.cat !== '' && !s.cats.some(c => c.id === it.cat)) it.cat = s.cats[0].id; ['prod', 'ctr', 'doc', 'concept', 'note'].forEach(k => it[k] = it[k] == null ? '' : String(it[k])); ['amt', 'price', 'esc', 'ret'].forEach(k => it[k] = N(it[k])); it.inv = it.inv || ''; it.pays = Array.isArray(it.pays) ? it.pays.filter(x => x && x.d && isFinite(+x.a) && +x.a).map(x => ({d:String(x.d), a:+x.a})).sort((a, b) => a.d < b.d ? -1 : 1) : []; it.paid = it.paid || ''; it.pm = N(it.pm); }); });
   return s;
@@ -558,8 +563,9 @@ let dirty = false, fileHandle = null, fileName = '', lastSnap = JSON.stringify(s
 let driveId = '', driveStamp = '', driveFolder = '', driveRO = false;   // driveRO: archivo de Drive compartido conmigo solo para ver
 try{ dirty = localStorage.getItem(STORE_KEY+'-dirty') === '1'; fileName = localStorage.getItem(STORE_KEY+'-fname') || '';
   const dv = localStorage.getItem(STORE_KEY+'-drive') || ''; if (dv){ const o = JSON.parse(dv); driveId = o.id || ''; driveStamp = o.stamp || ''; driveFolder = o.folder || ''; driveRO = !!o.ro; } }catch(e){}
+var persistWarned = false;
 function persist(){
-  try{ localStorage.setItem(STORE_KEY, lastSnap); localStorage.setItem(STORE_KEY+'-dirty', dirty ? '1' : '0'); localStorage.setItem(STORE_KEY+'-fname', fileName); localStorage.setItem(STORE_KEY+'-drive', JSON.stringify({id:driveId, stamp:driveStamp, folder:driveFolder, ro:driveRO})); }catch(e){}
+  try{ localStorage.setItem(STORE_KEY, lastSnap); localStorage.setItem(STORE_KEY+'-dirty', dirty ? '1' : '0'); localStorage.setItem(STORE_KEY+'-fname', fileName); localStorage.setItem(STORE_KEY+'-drive', JSON.stringify({id:driveId, stamp:driveStamp, folder:driveFolder, ro:driveRO})); persistWarned = false; }catch(e){ if (!persistWarned){ persistWarned = true; try{ toast(LG('No se ha podido guardar la copia automática en este navegador (falta espacio, quizá por PDF adjuntos): guarda el archivo', 'The automatic copy could not be saved in this browser (out of space, maybe due to attached PDFs): save the file')); }catch(x){} } }
 }
 // nube (solo en Apps Script, con el almacén de la suite configurado): suite/store/cloud.js pone window.SuiteCloud
 const CLOUD = () => !!(window.SuiteCloud && SuiteCloud.active());
@@ -586,8 +592,9 @@ const addArr = (a, b) => a.map((v, i) => v + (b[i] || 0));
 const freshIds = new Set();   // facturas recién añadidas (al final de la lista hasta completarlas)
 const catOf = id => id === '' ? {id:'', name:LG('Sin categoría', 'No category'), ret:false} : state.cats.find(c => c.id === id) || state.cats[0];   // '' = factura nueva aún sin categoría
 const cName = c => c.name || LG('Sin nombre', 'Unnamed');
-const syr = (p, y) => p.yrs[y] || {apa:'', po:''};
-const syw = (p, y) => p.yrs[y] || (p.yrs[y] = {apa:'', po:''});
+const syr = (p, y) => p.yrs[y] || {apa:'', po:'', invno:'', billed:null, poAtt:null, invAtt:null};
+const syw = (p, y) => p.yrs[y] || (p.yrs[y] = {apa:'', po:'', invno:'', billed:null, poAtt:null, invAtt:null});
+const invOf = (p, y) => { const i = state.years.indexOf(+y), prev = i > 0 && state.years[i - 1] === +y - 1 ? invOf(p, +y - 1).out : 0, c = calcSup(p, +y).total, b = syr(p, y).billed; let d = null, out = prev; if (b != null){ d = Math.round((c + prev - b) * 100) / 100; if (Math.abs(d) < .005) d = 0; out = d; } return {calc:c, carry:prev, toInv:c + prev, billed:b, diff:d, out}; };
 const slug = () => (state.name || 'intereses-de-demora').replace(/[^\w.-]+/g, '_');
 const Y = () => ui.year;
 
@@ -774,6 +781,7 @@ function viewSum(){
   if (!hasData()) return `<div class="crumb"><h1>${APP_NAME()}</h1><span>${LG('gasto financiero por facturas de proveedores pendientes de pago, con el tipo del Banco Central Europeo', 'financial expense on unpaid supplier invoices, at the European Central Bank rate')}</span></div>` + noSup();
   const S = state.sups.map(p => ({p, c:calcSup(p, y)})), months = Array(12).fill(0); S.forEach(({c}) => c.months.forEach((v, m) => months[m] += v));
   const tot = sum(months), cum = cumOf(months);
+  const invs = S.map(({p}) => ({p, ...invOf(p, y)})), invTotal = sum(invs.map(x => x.billed || 0)), invDiff = sum(invs.map(x => x.diff || 0)), invPending = invs.some(x => x.billed == null);
   const now = new Date(), curM = now.getFullYear() === y ? now.getMonth() : now.getFullYear() > y ? 11 : -1;
   const open = S.reduce((s, {c}) => s + c.rows.filter(r => r.c.total).length, 0);
   let h = `<div class="crumb"><h1>${LG('Resumen', 'Summary')} ${y}</h1><span>${LG('gasto financiero devengado por proveedor y mes', 'financial expense accrued by supplier and month')}</span><span class="grow"></span>
@@ -781,7 +789,8 @@ function viewSum(){
     <div class="kpis"><div class="kpi"><div class="l">${LG('Gasto financiero', 'Financial expense')} ${y}</div><div class="v">${fmt(tot)}</div><div class="s">${LG('todo el año', 'whole year')}</div></div>
     ${curM >= 0 && curM < 11 ? `<div class="kpi"><div class="l">${LG('Acumulado a', 'Accrued to')} ${MONL()[curM]}</div><div class="v">${fmt(cum[curM])}</div><div class="s">${LG('hasta el cierre del mes', 'to month-end')}</div></div>` : ''}
     
-    <div class="kpi"><div class="l">${LG('Proveedores', 'Suppliers')}</div><div class="v">${state.sups.length}</div><div class="s">${open} ${LG('facturas con intereses en', 'invoices with interest in')} ${y}</div></div></div>`;
+    <div class="kpi"><div class="l">${LG('Proveedores', 'Suppliers')}</div><div class="v">${state.sups.length}</div><div class="s">${open} ${LG('facturas con intereses en', 'invoices with interest in')} ${y}</div></div>
+    <div class="kpi"><div class="l">${LG('Facturado', 'Invoiced')} ${y}</div><div class="v">${fmt(invTotal)}</div><div class="s">${invPending ? LG('pendiente', 'pending') : LG('diferencia', 'difference') + ` ${fmt(invDiff)} → ${y + 1}`}</div></div></div>`;
   const supRow = ({p, c}, multi) => { const po = syr(p, y).po;
     let r = `<tr${multi ? ' class="gi"' : ''}><td><a href="#" data-sup="${p.id}" data-go="1">${esc(gRowName(p, multi))}</a>${c.miss ? ' <span class="badge manual" title="' + LG('faltan tipos', 'rates missing') + '">!</span>' : ''}</td>${c.months.map(v => numTd(v)).join('')}${numTd(c.total, 'tcol')}<td>${esc(po)}</td></tr>`;
     if (ui.sumCat) state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a && a.some(v => v)) r += `<tr class="sub"><td>${esc(cName(ct))}</td>${a.map(v => numTd(v)).join('')}${numTd(sum(a), 'tcol')}<td></td></tr>`; });
@@ -792,6 +801,10 @@ function viewSum(){
     <tr class="tot"><td>Total</td>${months.map(v => numTd(v)).join('')}${numTd(tot, 'tcol')}<td></td></tr>
     <tr class="acc"><td>${LG('Acumulado', 'Cumulative')}</td>${cum.map(v => numTd(v)).join('')}${numTd(tot, 'tcol')}<td></td></tr>
     </tbody></table></div></div>`;
+  const invRows = supGroups(invs).map(g => { const multi = g.length > 1, rows = g.map(x => { const a = syr(x.p,y).invAtt, link = a ? `<a href="${a.url ? esc(a.url) : '#'}" target="_blank" rel="noopener" data-att-open="${x.p.id}" data-y="${y}" data-kind="inv" title="${esc(a.name)}">📎</a>` : ''; return `<tr${multi ? ' class="gi"' : ''}><td><a href="#" data-sup="${x.p.id}" data-go="1">${esc(gRowName(x.p,multi))}</a></td>${numTd(x.calc)}${numTd(x.carry)}${numTd(x.toInv)}<td>${esc(syr(x.p,y).invno)} ${link}</td><td>${x.billed == null ? `<span class="muted">${LG('sin facturar','not invoiced')}</span>` : fmt(x.billed)}</td><td class="${x.diff == null ? 'muted' : x.diff < 0 ? 'neg' : x.diff > 0 ? 'pos' : ''}">${x.diff == null ? '' : fmt(x.diff)}</td></tr>`; }).join('');
+    if (!multi) return rows; const cc = g.reduce((a,x) => ({calc:a.calc+x.calc,carry:a.carry+x.carry,toInv:a.toInv+x.toInv,billed:a.billed+(x.billed||0),diff:a.diff+(x.diff||0)}), {calc:0,carry:0,toInv:0,billed:0,diff:0}); return rows + `<tr class="gt"><td>${esc(gTotName(g))}</td>${numTd(cc.calc)}${numTd(cc.carry)}${numTd(cc.toInv)}<td></td>${g.some(x => x.billed != null) ? numTd(cc.billed) : `<td class="muted">${LG('sin facturar','not invoiced')}</td>`}${g.every(x => x.billed != null) ? numTd(cc.diff) : '<td></td>'}</tr>`;
+  }).join('');
+  h += `<div class="card"><div class="ehead"><h2>${LG('Facturación del año','Year invoicing')} · ${y}</h2></div><div class="tw"><table class="mon"><thead><tr><th>${LG('Proveedor','Supplier')}</th><th class="num">${LG('Calculado','Calculated')} ${y}</th><th class="num">${LG('Arrastre','Carry')} ${y-1}</th><th class="num">${LG('A facturar','To invoice')}</th><th>${LG('Nº de factura','Invoice no.')}</th><th class="num">${LG('Facturado','Invoiced')}</th><th class="num">${LG('Diferencia','Difference')} → ${y+1}</th></tr></thead><tbody>${invRows}<tr class="tot"><td>Total</td>${numTd(sum(invs.map(x=>x.calc)))}${numTd(sum(invs.map(x=>x.carry)))}${numTd(sum(invs.map(x=>x.toInv)))}<td></td>${numTd(invTotal)}<td class="${invDiff < 0 ? 'neg' : invDiff > 0 ? 'pos' : ''}">${invPending ? '' : fmt(invDiff)}</td></tr></tbody></table></div></div>`;
   h += `<div class="grid2"><div class="card chart"><div class="ehead"><h2>${LG('Evolución mensual', 'Monthly trend')} · ${y}</h2><span class="sp"></span><span class="tag">${LG('barras: gasto del mes · línea: acumulado', 'bars: month expense · line: cumulative')}</span></div>${monthChart(months, cum)}</div>`;
   // resumen por años
   const yrs = state.years, Ty = yrs.map(yy => sum(state.sups.map(p => calcSup(p, yy).total)));
@@ -819,6 +832,7 @@ function monthChart(months, cum){
 const SORT_KEYS = {cat:({it}) => state.cats.findIndex(c => c.id === it.cat), prod:({it}) => it.prod, ctr:({it}) => it.ctr, doc:({it}) => it.doc, concept:({it}) => it.concept, amt:({it}) => it.amt, price:({it}) => catOf(it.cat).ret ? it.price : null,
   esc:({it}) => catOf(it.cat).ret ? it.esc : null, ret:({it}) => catOf(it.cat).ret ? it.ret : null, retv:({c}) => c.ret, net:({c}) => c.net, inv:({it}) => it.inv, due:({it}, p) => dueOf(p, it), paid:({it}, p) => paidOf(p, it), days:({c}) => c.days, total:({c}) => c.total};
 const inNum = (f, id, v, d, cls, x) => `<input class="cell num ${cls || ''}" data-f="${f}" data-i="${id}" data-k="${f}:${id}"${v == null ? '' : ` data-raw="${v}"`} value="${v == null ? '' : x ? fmtX(v, d) : fmtN(v, d)}">`;
+const attUI = (a, p, y, k) => `<span class="attrow noprint"><button type="button" class="ghost" data-att-pick="${p.id}" data-y="${y}" data-kind="${k}" title="${LG('Adjuntar PDF', 'Attach PDF')}">📎</button>${a ? `<span class="attchip"><a href="${a.url ? esc(a.url) : '#'}" target="_blank" rel="noopener" data-att-open="${p.id}" data-y="${y}" data-kind="${k}">${esc(a.name)}</a><button type="button" class="ghost" data-att-del="${p.id}" data-y="${y}" data-kind="${k}" title="${LG('Quitar adjunto', 'Remove attachment')}">✕</button></span>` : ''}<input hidden type="file" accept=".pdf,application/pdf" data-f="attFile" data-i="${p.id}" data-y="${y}" data-kind="${k}"></span>`;
 // facturas que se ven en la pestaña del proveedor: las que afectan al año, con los filtros y el orden elegidos (también para exportarlas)
 function supView(p, y, C){
   const Y0 = dn(y + '-01-01'), YE = dn(y + '-12-31'), inYear = ({it, c}) => !it.inv || c.total || (dn(it.inv) <= YE && !(paidOf(p, it) && dn(paidOf(p, it)) < Y0));
@@ -852,7 +866,10 @@ function viewSup(){
     <label>${LG('Plazo de pago (días)', 'Payment term (days)')}</label><input class="cell num w120" data-f="p.term" data-k="pterm" value="${fmtX(p.term, 0)}"><div class="hint">${LG('Los intereses corren desde el día siguiente al vencimiento (fecha de factura + plazo)', 'Interest runs from the day after the due date (invoice date + term)')}</div>
     <label>${LG('Pago APA', 'APA payment')} ${y}</label><input type="date" class="cell w160" data-f="py.apa" data-k="papa" value="${sy.apa}"><div class="hint">${LG(`Las facturas con fecha de pago «APA ${y}» se dan por pagadas en esta fecha; las que no tienen fecha de pago siguen devengando hasta que se paguen`, `Invoices with payment date “APA ${y}” are taken as paid on this date; invoices with no payment date keep accruing until paid`)}</div>
     <label>${LG('Pago APA', 'APA payment')} ${y + 1}</label><input type="date" class="cell w160" data-f="py1.apa" data-k="papa1" value="${syr(p, y + 1).apa}"><div class="hint">${LG(`Las facturas con fecha de pago «APA ${y + 1}» se dan por pagadas en esta fecha`, `Invoices with payment date “APA ${y + 1}” are taken as paid on this date`)}</div>
-    <label>${LG('Nº de pedido (PO)', 'Order no. (PO)')} ${y}</label><input class="cell w160" data-f="py.po" data-k="ppo" value="${esc(sy.po)}"><div class="hint">${LG('Número del pedido en el sistema con el que se registra el gasto de este año', 'Number of the order in the system under which this year’s expense is booked')}</div>
+    <label>${LG('Nº de pedido (PO)', 'Order no. (PO)')} ${y}</label><div class="attrow"><input class="cell w160" data-f="py.po" data-k="ppo" value="${esc(sy.po)}">${attUI(sy.poAtt, p, y, 'po')}</div><div class="hint">${LG('Número del pedido en el sistema con el que se registra el gasto de este año', 'Number of the order in the system under which this year’s expense is booked')}</div>
+    <label>${LG('Nº de factura', 'Invoice no.')} ${y}</label><div class="attrow"><input class="cell w160" data-f="py.invno" data-k="pinvno" value="${esc(sy.invno)}">${attUI(sy.invAtt, p, y, 'inv')}</div>
+    <label>${LG('Importe facturado', 'Invoiced amount')} ${y}</label><input class="cell num w120" data-f="py.billed" data-k="pbilled"${sy.billed == null ? '' : ` data-raw="${sy.billed}"`} value="${sy.billed == null ? '' : fmtN(sy.billed, 2)}"><div class="hint">${LG('Factura emitida al proveedor por el gasto financiero de todo el año; si no coincide con el cálculo, la diferencia pasa al año siguiente', 'Invoice issued to the supplier for the full year’s financial expense; if it differs from the calculation, the difference carries forward to next year')}</div>
+    <div></div><div class="hint">${LG(`Calculado ${y} + Arrastre de ${y - 1} = A facturar:`, `Calculated ${y} + Carry from ${y - 1} = To invoice:`)} <b>${fmt(invOf(p,y).calc)} + ${fmt(invOf(p,y).carry)} = ${fmt(invOf(p,y).toInv)}</b> · ${LG('Facturado', 'Invoiced')}: ${sy.billed == null ? '—' : fmt(sy.billed)} · ${LG(`Diferencia → ${y + 1}`, `Difference → ${y + 1}`)}: <b class="${invOf(p,y).diff == null ? '' : invOf(p,y).diff < 0 ? 'neg' : 'pos'}">${invOf(p,y).diff == null ? '—' : fmt(invOf(p,y).diff)}</b></div>
     <label>${LG('Notas', 'Notes')}</label><input class="cell" data-f="p.notes" data-k="pnotes" value="${esc(p.notes)}">
     </div></div>
     <div class="card"><h2>${LG('Tipo aplicado', 'Applied rate')} · ${y}<span class="minsum">${LG('Gasto del año', 'Year expense')}: <b>${fmt(C.total)}</b></span><span class="sp"></span>${minB}</h2><p class="sub">${p.ref === 'fixed' ? LG('Tipo fijo', 'Fixed rate') : REF_SHORT(p.ref)} ${p.spread ? (p.spread > 0 ? '+ ' : '− ') + fmtX(Math.abs(p.spread), 4) + ' %' : ''} · ${LG('base', 'basis')} ${LG('real', 'actual')}/${state.cfg.base}</p>
@@ -1166,8 +1183,20 @@ function addYear(y){
   const src = state.rates[y - 1] || state.rates[y + 1]; state.rates[y] = {at:''}; ECB_REFS.forEach(k => { const last = src ? (y > Math.min(...state.years.filter(x => x !== y)) ? src[k][11] : src[k][0]) : null; state.rates[y][k] = Array(12).fill(last ?? null); });
   state.prev[y] = Array(12).fill(null); ui.year = y; saveUi(); commit(); toast(LG(`Año ${y} añadido: revisa los tipos del BCE`, `Year ${y} added: check the ECB rates`));
 }
-function onChange(ev){
+async function onChange(ev){
   const t = ev.target, f = t.dataset.f; if (!f) return;
+  if (f === 'attFile'){
+    const file = t.files && t.files[0], p = state.sups.find(x => x.id === t.dataset.i), y = +t.dataset.y, k = t.dataset.kind; t.value = '';
+    if (!file || !p) return;
+    if (!/\.pdf$/i.test(file.name)) return uiAlert(LG('Adjunta un archivo PDF.', 'Attach a PDF file.'));
+    if (!GAS && file.size > 700 * 1024) return uiAlert(LG('El PDF supera 700 KB; en la versión local no se puede guardar. En Google se guarda en Drive.', 'The PDF is over 700 KB and cannot be saved in the local version. Google saves it to Drive.'));
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onerror = () => rej(new Error('No se pudo leer el PDF')); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(file); }).catch(e => { uiAlert(e.message); return null; });
+    if (!b64) return;
+    const a = {name:file.name};
+    if (GAS){ try{ const r = await gas('saveAttachment', file.name, b64, file.type || 'application/pdf'); a.id = r.id; a.url = r.url; }catch(e){ return uiAlert(LG('No se pudo subir el PDF: ', 'Could not upload the PDF: ') + e.message); } }
+    else a.b64 = b64;
+    syw(p, y)[k === 'po' ? 'poAtt' : 'invAtt'] = a; return commit();
+  }
   // fecha tecleada a mano: se guarda al salir de la casilla o con Intro (si no, cada dígito redibuja y el cursor vuelve al día)
   if (t.type === 'date' && !ev.force && Date.now() - dateKeyT < 2000){ t._pend = true; setTimeout(() => { if (document.activeElement !== t) flushDate(t); }, 2100); return; }
   if (t.type === 'date' && t.value && +t.value.slice(0, 4) < 1900){ t._pend = false; return render(); }
@@ -1191,7 +1220,7 @@ function onChange(ev){
   else if (f === 'cat.name' || f === 'cat.ret'){ const c = state.cats.find(x => x.id === t.dataset.i); if (c){ if (f === 'cat.ret') c.ret = val; else c.name = val; } }
   else if (f.startsWith('p.') || f.startsWith('py')){ const p = curSup(); if (!p) return; const k = f.split('.')[1];
     if (f.startsWith('py1.')){ syw(p, y + 1).apa = val; }
-    else if (f.startsWith('py.')){ const o = syw(p, y); if (k === 'apa') o.apa = val; else o.po = String(val).trim(); }
+    else if (f.startsWith('py.')){ const o = syw(p, y); if (k === 'apa') o.apa = val; else if (k === 'po') o.po = String(val).trim(); else if (k === 'invno') o.invno = String(val); else if (k === 'billed') o.billed = parseNum(val); }
     else if (k === 'name' || k === 'notes' || k === 'ref') p[k] = val;
     else if (k === 'tipo') p.tipo = String(val).trim();
     else if (k === 'term') p.term = Math.max(0, Math.round(parseNum(val) || 0));
@@ -1202,6 +1231,9 @@ function onChange(ev){
   commit();
 }
 async function onClick(ev){
+  const pick = ev.target.closest('[data-att-pick]'); if (pick){ const input = pick.parentElement.querySelector('input[type=file]'); if (input) input.click(); return; }
+  const delAtt = ev.target.closest('[data-att-del]'); if (delAtt){ if (!await uiConfirm(LG('¿Quitar este PDF adjunto?', 'Remove this attached PDF?'))) return; const sp = state.sups.find(x => x.id === delAtt.dataset.attDel), sy = sp && syw(sp, +delAtt.dataset.y); if (sy) sy[delAtt.dataset.kind === 'po' ? 'poAtt' : 'invAtt'] = null; return commit(); }
+  const openAtt = ev.target.closest('[data-att-open]'); if (openAtt){ const sp = state.sups.find(x => x.id === openAtt.dataset.attOpen), sy = sp && syr(sp, +openAtt.dataset.y), a = sy && sy[openAtt.dataset.kind === 'po' ? 'poAtt' : 'invAtt']; if (a && a.b64){ ev.preventDefault(); const bytes = Uint8Array.from(atob(a.b64), c => c.charCodeAt(0)), url = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'})); window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000); return; } if (a && a.url) return; }
   const go = ev.target.closest('[data-tab],[data-sup]'); if (go && !ev.target.closest('header [data-m]')){ ev.preventDefault();
     if (go.dataset.tab){ ui.tab = go.dataset.tab; } else { ui.sup = go.dataset.sup; ui.tab = 'sup'; ui.fq = ''; } saveUi(); MD = null; return render(); }
   const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, p = curSup(), y = Y();
@@ -1386,6 +1418,11 @@ function bookSheets(opt = {}){
     if (multi) rs.push([Object.assign({v:gTotName(g)}, gtot), ...gm.map(v => n(v, gtot)), n(sum(gm), gtot), Object.assign({v:''}, gtot)]); });
   const tt = sum(months), cum = cumOf(months);
   rs.push([Object.assign({v:'Total'}, tot), ...months.map(v => n(v, tot)), n(tt, tot), Object.assign({v:''}, tot)], [LG('Acumulado', 'Cumulative'), ...cum.map(v => n(v))]);
+  rs.push([], [], [H(LG('Proveedor', 'Supplier')), H(`${LG('Calculado', 'Calculated')} ${y}`, 'right'), H(`${LG('Arrastre', 'Carry')} ${y - 1}`, 'right'), H(LG('A facturar', 'To invoice'), 'right'), H(LG('Nº de factura', 'Invoice no.')), H(LG('Facturado', 'Invoiced'), 'right'), H(`${LG('Diferencia', 'Difference')} → ${y + 1}`, 'right')]);
+  const II = state.sups.map(p => ({p, ...invOf(p,y)})); let billedAll = true;
+  supGroups(II).forEach(g => { const multi = g.length > 1, vals = g.map(x => { if (x.billed == null) billedAll = false; rs.push([(multi ? '  ' : '') + gRowName(x.p,multi), n(x.calc), n(x.carry), n(x.toInv), syr(x.p,y).invno || '', x.billed == null ? LG('sin facturar','not invoiced') : n(x.billed), x.diff == null ? '' : n(x.diff)]); return x; });
+    if (multi){ const sums = k => sum(vals.map(x => x[k] || 0)), complete = vals.every(x => x.billed != null); rs.push([Object.assign({v:gTotName(g)}, gtot), n(sums('calc'),gtot), n(sums('carry'),gtot), n(sums('toInv'),gtot), Object.assign({v:''},gtot), n(sums('billed'),gtot), complete ? n(sums('diff'),gtot) : Object.assign({v:''},gtot)]); } });
+  rs.push([Object.assign({v:'Total'}, tot), n(sum(II.map(x=>x.calc)),tot), n(sum(II.map(x=>x.carry)),tot), n(sum(II.map(x=>x.toInv)),tot), Object.assign({v:''},tot), n(sum(II.map(x=>x.billed||0)),tot), billedAll ? n(sum(II.map(x=>x.diff||0)),tot) : Object.assign({v:''},tot)]);
   rs.push([], [], [H(LG('Proveedor', 'Supplier')), ...state.years.map(yy => H(String(yy), 'right')), H('Total', 'right')]);
   supGroups(state.sups.map(p => ({p, t:state.years.map(yy => calcSup(p, yy).total)}))).forEach(g => { const multi = g.length > 1;
     g.forEach(({p, t}) => rs.push([(multi ? '  ' : '') + gRowName(p, multi), ...t.map(v => n(v)), n(sum(t), {b:true})]));

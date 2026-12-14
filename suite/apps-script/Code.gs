@@ -1511,8 +1511,15 @@ const APP_intereses = (function () {
   // pase para el almacén: dice quién es el usuario (el almacén se ejecuta con la cuenta de quien lo implementó y no ve el
   // correo de las cuentas de Gmail ajenas). Misma clave que STORE_SECRET de suite/store/Code.gs.
   const STORE_SECRET = 'PEGA_AQUI_STORE_SECRET';
+  // correo de quien usa la app: si Google no lo da (proyecto sin el permiso de ver el correo), el dueño de su propia unidad de Drive
+  function userEmail_() {
+    let e = ''; try { e = Session.getActiveUser().getEmail(); } catch (x) {}
+    if (!e) try { e = Session.getEffectiveUser().getEmail(); } catch (x) {}
+    if (!e) try { const o = DriveApp.getRootFolder().getOwner(); e = o && o.getEmail(); } catch (x) {}
+    return String(e || '').toLowerCase();
+  }
   function storeTicket() {
-    const e = (Session.getActiveUser().getEmail() || '').toLowerCase(); if (!e) return '';
+    const e = userEmail_(); if (!e) return '';
     const ts = String(Date.now());
     return e + '|' + ts + '|' + Utilities.computeHmacSha256Signature(e + '|' + ts, STORE_SECRET).map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
   }

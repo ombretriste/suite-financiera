@@ -425,7 +425,7 @@ function uiPrompt(text, value, title){ return uiDlg({kind:'prompt', text, value:
 // todo el código va en su propio ámbito: sin variables globales que choquen con las que añade Google Apps Script a la página
 (() => {
 'use strict';
-const APP_VERSION = '1.17.1';
+const APP_VERSION = '1.17.2';
 // dentro de Google Apps Script (aplicación web): los cálculos y las exportaciones se guardan en Google Drive
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));

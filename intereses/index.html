@@ -284,6 +284,8 @@ table.mon tr.gt td{font-weight:600;border-top:1px solid var(--line2)}
 table.mon tr.prev td input.cell{min-width:70px}
 table.mon td.tcol,table.mon th.tcol{border-left:1px solid var(--line2);font-weight:600}
 table.mon td.neg{color:var(--neg)}
+table.inv{table-layout:fixed;width:100%;min-width:900px}table.inv col.cp{width:22%}table.inv col.ct{width:13%}table.inv col.cn{width:10.4%}
+table.inv th.c,table.inv td.c{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table.inv td.pos{color:var(--pos,#1a7f37)}table.inv thead th.c{white-space:normal;overflow:visible;line-height:1.25;vertical-align:bottom}
 .chart svg{display:block;width:100%;height:auto}
 .formula{font:12.5px ui-monospace,Consolas,Menlo,monospace;background:var(--head);border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:6px 0 10px;white-space:pre-wrap}
 .steps{margin:0;padding-left:20px}.steps li{margin:4px 0}
@@ -423,7 +425,7 @@ function uiPrompt(text, value, title){ return uiDlg({kind:'prompt', text, value:
 // todo el código va en su propio ámbito: sin variables globales que choquen con las que añade Google Apps Script a la página
 (() => {
 'use strict';
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.17.1';
 // dentro de Google Apps Script (aplicación web): los cálculos y las exportaciones se guardan en Google Drive
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
@@ -766,12 +768,12 @@ async function copyRows(rows){
 }
 function copySum(){
   const y = Y(), S = state.sups.map(p => ({p, c:calcSup(p, y)})), months = Array(12).fill(0); S.forEach(({c}) => c.months.forEach((v, m) => months[m] += v));
-  const r2 = v => v, rows = [{cells:[LG('Proveedor', 'Supplier'), ...MON().map(m => `${m}-${String(y).slice(2)}`), 'Total', LG('Nº de pedido (PO)', 'Order no. (PO)')]}];
+  const r2 = v => v, rows = [{cells:[LG('Proveedor', 'Supplier'), ...MON().map(m => `${m}-${String(y).slice(2)}`), 'Total']}];
   supGroups(S).forEach(g => { const multi = g.length > 1; let gm = Array(12).fill(0);
-    g.forEach(({p, c}) => { gm = addArr(gm, c.months); rows.push({cells:[gRowName(p, multi), ...c.months.map(r2), r2(c.total), syr(p, y).po || '']});
-      if (ui.sumCat) state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a && a.some(v => v)) rows.push({sub:true, cells:[cName(ct), ...a.map(r2), r2(sum(a)), '']}); }); });
-    if (multi) rows.push({b:true, cells:[gTotName(g), ...gm.map(r2), r2(sum(gm)), '']}); });
-  rows.push({b:true, fill:'#DDEBF7', cells:['Total', ...months.map(r2), r2(sum(months)), '']}, {cells:[LG('Acumulado', 'Cumulative'), ...cumOf(months).map(r2), r2(sum(months)), '']});
+    g.forEach(({p, c}) => { gm = addArr(gm, c.months); rows.push({cells:[gRowName(p, multi), ...c.months.map(r2), r2(c.total)]});
+      if (ui.sumCat) state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a && a.some(v => v)) rows.push({sub:true, cells:[cName(ct), ...a.map(r2), r2(sum(a))]}); }); });
+    if (multi) rows.push({b:true, cells:[gTotName(g), ...gm.map(r2), r2(sum(gm))]}); });
+  rows.push({b:true, fill:'#DDEBF7', cells:['Total', ...months.map(r2), r2(sum(months))]}, {cells:[LG('Acumulado', 'Cumulative'), ...cumOf(months).map(r2), r2(sum(months))]});
   copyRows(rows);
 }
 
@@ -791,20 +793,25 @@ function viewSum(){
     
     <div class="kpi"><div class="l">${LG('Proveedores', 'Suppliers')}</div><div class="v">${state.sups.length}</div><div class="s">${open} ${LG('facturas con intereses en', 'invoices with interest in')} ${y}</div></div>
     <div class="kpi"><div class="l">${LG('Facturado', 'Invoiced')} ${y}</div><div class="v">${fmt(invTotal)}</div><div class="s">${invPending ? LG('pendiente', 'pending') : LG('diferencia', 'difference') + ` ${fmt(invDiff)} → ${y + 1}`}</div></div></div>`;
-  const supRow = ({p, c}, multi) => { const po = syr(p, y).po;
-    let r = `<tr${multi ? ' class="gi"' : ''}><td><a href="#" data-sup="${p.id}" data-go="1">${esc(gRowName(p, multi))}</a>${c.miss ? ' <span class="badge manual" title="' + LG('faltan tipos', 'rates missing') + '">!</span>' : ''}</td>${c.months.map(v => numTd(v)).join('')}${numTd(c.total, 'tcol')}<td>${esc(po)}</td></tr>`;
-    if (ui.sumCat) state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a && a.some(v => v)) r += `<tr class="sub"><td>${esc(cName(ct))}</td>${a.map(v => numTd(v)).join('')}${numTd(sum(a), 'tcol')}<td></td></tr>`; });
+  const supRow = ({p, c}, multi) => {
+    let r = `<tr${multi ? ' class="gi"' : ''}><td><a href="#" data-sup="${p.id}" data-go="1">${esc(gRowName(p, multi))}</a>${c.miss ? ' <span class="badge manual" title="' + LG('faltan tipos', 'rates missing') + '">!</span>' : ''}</td>${c.months.map(v => numTd(v)).join('')}${numTd(c.total, 'tcol')}</tr>`;
+    if (ui.sumCat) state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a && a.some(v => v)) r += `<tr class="sub"><td>${esc(cName(ct))}</td>${a.map(v => numTd(v)).join('')}${numTd(sum(a), 'tcol')}</tr>`; });
     return r; };
   const supRows = supGroups(S).map(g => { const multi = g.length > 1, gm = g.reduce((a, {c}) => addArr(a, c.months), Array(12).fill(0));
-    return g.map(e => supRow(e, multi)).join('') + (multi ? `<tr class="gt"><td>${esc(gTotName(g))}</td>${gm.map(v => numTd(v)).join('')}${numTd(sum(gm), 'tcol')}<td></td></tr>` : ''); }).join('');
-  h += `<div class="card"><div class="ehead"><h2>${LG('Gasto financiero por proveedor', 'Financial expense by supplier')} · ${y}</h2><span class="sp"></span><button class="noprint" data-a="copySum" title="${LG('Copia el cuadro para pegarlo directamente en Excel', 'Copies the table to paste it straight into Excel')}">${IC_COPY}${LG('Copiar cuadro', 'Copy table')}</button></div><div class="tw"><table class="mon">${monHead(LG('Proveedor', 'Supplier'), `<th>${LG('Nº de pedido (PO)', 'Order no. (PO)')}</th>`)}<tbody>${supRows}
-    <tr class="tot"><td>Total</td>${months.map(v => numTd(v)).join('')}${numTd(tot, 'tcol')}<td></td></tr>
-    <tr class="acc"><td>${LG('Acumulado', 'Cumulative')}</td>${cum.map(v => numTd(v)).join('')}${numTd(tot, 'tcol')}<td></td></tr>
+    return g.map(e => supRow(e, multi)).join('') + (multi ? `<tr class="gt"><td>${esc(gTotName(g))}</td>${gm.map(v => numTd(v)).join('')}${numTd(sum(gm), 'tcol')}</tr>` : ''); }).join('');
+  h += `<div class="card"><div class="ehead"><h2>${LG('Gasto financiero por proveedor', 'Financial expense by supplier')} · ${y}</h2><span class="sp"></span><button class="noprint" data-a="copySum" title="${LG('Copia el cuadro para pegarlo directamente en Excel', 'Copies the table to paste it straight into Excel')}">${IC_COPY}${LG('Copiar cuadro', 'Copy table')}</button></div><div class="tw"><table class="mon">${monHead(LG('Proveedor', 'Supplier'))}<tbody>${supRows}
+    <tr class="tot"><td>Total</td>${months.map(v => numTd(v)).join('')}${numTd(tot, 'tcol')}</tr>
+    <tr class="acc"><td>${LG('Acumulado', 'Cumulative')}</td>${cum.map(v => numTd(v)).join('')}${numTd(tot, 'tcol')}</tr>
     </tbody></table></div></div>`;
-  const invRows = supGroups(invs).map(g => { const multi = g.length > 1, rows = g.map(x => { const a = syr(x.p,y).invAtt, link = a ? `<a href="${a.url ? esc(a.url) : '#'}" target="_blank" rel="noopener" data-att-open="${x.p.id}" data-y="${y}" data-kind="inv" title="${esc(a.name)}">📎</a>` : ''; return `<tr${multi ? ' class="gi"' : ''}><td><a href="#" data-sup="${x.p.id}" data-go="1">${esc(gRowName(x.p,multi))}</a></td>${numTd(x.calc)}${numTd(x.carry)}${numTd(x.toInv)}<td>${esc(syr(x.p,y).invno)} ${link}</td><td>${x.billed == null ? `<span class="muted">${LG('sin facturar','not invoiced')}</span>` : fmt(x.billed)}</td><td class="${x.diff == null ? 'muted' : x.diff < 0 ? 'neg' : x.diff > 0 ? 'pos' : ''}">${x.diff == null ? '' : fmt(x.diff)}</td></tr>`; }).join('');
-    if (!multi) return rows; const cc = g.reduce((a,x) => ({calc:a.calc+x.calc,carry:a.carry+x.carry,toInv:a.toInv+x.toInv,billed:a.billed+(x.billed||0),diff:a.diff+(x.diff||0)}), {calc:0,carry:0,toInv:0,billed:0,diff:0}); return rows + `<tr class="gt"><td>${esc(gTotName(g))}</td>${numTd(cc.calc)}${numTd(cc.carry)}${numTd(cc.toInv)}<td></td>${g.some(x => x.billed != null) ? numTd(cc.billed) : `<td class="muted">${LG('sin facturar','not invoiced')}</td>`}${g.every(x => x.billed != null) ? numTd(cc.diff) : '<td></td>'}</tr>`;
+  const attLink = (x, k) => { const a = syr(x.p, y)[k === 'po' ? 'poAtt' : 'invAtt']; return a ? ` <a href="${a.url ? esc(a.url) : '#'}" target="_blank" rel="noopener" data-att-open="${x.p.id}" data-y="${y}" data-kind="${k}" title="${esc(a.name)}">📎</a>` : ''; };
+  const cTd = (v, cls) => `<td class="c${cls ? ' ' + cls : ''}${v != null && v < 0 ? ' neg' : ''}">${v == null ? '' : fmt(v)}</td>`, nob = `<span class="muted">${LG('sin facturar', 'not invoiced')}</span>`;
+  const diffTd = v => `<td class="c${v == null ? '' : v < 0 ? ' neg' : v > 0 ? ' pos' : ''}">${v == null ? '' : fmt(v)}</td>`;
+  const invRows = supGroups(invs).map(g => { const multi = g.length > 1, rows = g.map(x => { const sy = syr(x.p, y);
+      return `<tr${multi ? ' class="gi"' : ''}><td><a href="#" data-sup="${x.p.id}" data-go="1">${esc(gRowName(x.p, multi))}</a></td><td class="c">${esc(sy.po)}${attLink(x, 'po')}</td><td class="c">${esc(sy.invno)}${attLink(x, 'inv')}</td>${cTd(x.calc)}${cTd(x.carry)}${cTd(x.toInv)}${x.billed == null ? `<td class="c">${nob}</td>` : cTd(x.billed)}${diffTd(x.diff)}</tr>`; }).join('');
+    if (!multi) return rows; const cc = k => sum(g.map(x => x[k] || 0));
+    return rows + `<tr class="gt"><td>${esc(gTotName(g))}</td><td></td><td></td>${cTd(cc('calc'))}${cTd(cc('carry'))}${cTd(cc('toInv'))}${g.some(x => x.billed != null) ? cTd(cc('billed')) : `<td class="c">${nob}</td>`}${g.every(x => x.billed != null) ? diffTd(cc('diff')) : '<td></td>'}</tr>`;
   }).join('');
-  h += `<div class="card"><div class="ehead"><h2>${LG('Facturación del año','Year invoicing')} · ${y}</h2></div><div class="tw"><table class="mon"><thead><tr><th>${LG('Proveedor','Supplier')}</th><th class="num">${LG('Calculado','Calculated')} ${y}</th><th class="num">${LG('Arrastre','Carry')} ${y-1}</th><th class="num">${LG('A facturar','To invoice')}</th><th>${LG('Nº de factura','Invoice no.')}</th><th class="num">${LG('Facturado','Invoiced')}</th><th class="num">${LG('Diferencia','Difference')} → ${y+1}</th></tr></thead><tbody>${invRows}<tr class="tot"><td>Total</td>${numTd(sum(invs.map(x=>x.calc)))}${numTd(sum(invs.map(x=>x.carry)))}${numTd(sum(invs.map(x=>x.toInv)))}<td></td>${numTd(invTotal)}<td class="${invDiff < 0 ? 'neg' : invDiff > 0 ? 'pos' : ''}">${invPending ? '' : fmt(invDiff)}</td></tr></tbody></table></div></div>`;
+  h += `<div class="card"><div class="ehead"><h2>${LG('Facturación del año','Year invoicing')} · ${y}</h2></div><div class="tw"><table class="mon inv"><colgroup><col class="cp"><col class="ct"><col class="ct">${'<col class="cn">'.repeat(5)}</colgroup><thead><tr><th>${LG('Proveedor','Supplier')}</th><th class="c">${LG('Nº de pedido (PO)', 'Order no. (PO)')}</th><th class="c">${LG('Nº de factura','Invoice no.')}</th><th class="c">${LG('Calculado','Calculated')} ${y}</th><th class="c">${LG('Arrastre','Carry')} ${y-1}</th><th class="c">${LG('A facturar','To invoice')}</th><th class="c">${LG('Facturado','Invoiced')}</th><th class="c">${LG('Diferencia','Difference')} → ${y+1}</th></tr></thead><tbody>${invRows}<tr class="tot"><td>Total</td><td></td><td></td>${cTd(sum(invs.map(x => x.calc)))}${cTd(sum(invs.map(x => x.carry)))}${cTd(sum(invs.map(x => x.toInv)))}${cTd(invTotal)}${invPending ? '<td></td>' : diffTd(invDiff)}</tr></tbody></table></div></div>`;
   h += `<div class="grid2"><div class="card chart"><div class="ehead"><h2>${LG('Evolución mensual', 'Monthly trend')} · ${y}</h2><span class="sp"></span><span class="tag">${LG('barras: gasto del mes · línea: acumulado', 'bars: month expense · line: cumulative')}</span></div>${monthChart(months, cum)}</div>`;
   // resumen por años
   const yrs = state.years, Ty = yrs.map(yy => sum(state.sups.map(p => calcSup(p, yy).total)));
@@ -1410,19 +1417,19 @@ function bookSheets(opt = {}){
   const n = (v, x) => Object.assign({v:v == null ? '' : v, nf:NF}, x || {}), tot = {b:true, fill:'DDEBF7'}, mh = first => [H(first), ...MON().map(m => H(`${m}-${String(y).slice(2)}`, 'right')), H('Total', 'right')];
   const out = [], S = state.sups.map(p => ({p, c:calcSup(p, y)})), months = Array(12).fill(0); S.forEach(({c}) => c.months.forEach((v, m) => months[m] += v));
   // resumen
-  const rs = [T(`${state.name || APP_NAME()} · ${LG('Resumen', 'Summary')} ${y}`), [{v:LG('Gasto financiero por proveedor y mes', 'Financial expense by supplier and month'), fc:'5B6676'}], [], [...mh(LG('Proveedor', 'Supplier')), H(LG('Nº de pedido (PO)', 'Order no. (PO)'))]];
+  const rs = [T(`${state.name || APP_NAME()} · ${LG('Resumen', 'Summary')} ${y}`), [{v:LG('Gasto financiero por proveedor y mes', 'Financial expense by supplier and month'), fc:'5B6676'}], [], [...mh(LG('Proveedor', 'Supplier'))]];
   const gtot = {b:true, fill:'F2F2F2'};
   supGroups(S).forEach(g => { const multi = g.length > 1; let gm = Array(12).fill(0);
-    g.forEach(({p, c}) => { gm = addArr(gm, c.months); const po = syr(p, y).po; rs.push([(multi ? '  ' : '') + gRowName(p, multi), ...c.months.map(v => n(v)), n(c.total, {b:true}), po || '']);
+    g.forEach(({p, c}) => { gm = addArr(gm, c.months); rs.push([(multi ? '  ' : '') + gRowName(p, multi), ...c.months.map(v => n(v)), n(c.total, {b:true})]);
       if (ui.sumCat) state.cats.forEach(ct => { const a = c.byCat[ct.id]; if (a && a.some(v => v)) rs.push([{v:'   ' + cName(ct), fc:'5B6676'}, ...a.map(v => n(v, {fc:'5B6676'})), n(sum(a), {fc:'5B6676'})]); }); });
-    if (multi) rs.push([Object.assign({v:gTotName(g)}, gtot), ...gm.map(v => n(v, gtot)), n(sum(gm), gtot), Object.assign({v:''}, gtot)]); });
+    if (multi) rs.push([Object.assign({v:gTotName(g)}, gtot), ...gm.map(v => n(v, gtot)), n(sum(gm), gtot)]); });
   const tt = sum(months), cum = cumOf(months);
-  rs.push([Object.assign({v:'Total'}, tot), ...months.map(v => n(v, tot)), n(tt, tot), Object.assign({v:''}, tot)], [LG('Acumulado', 'Cumulative'), ...cum.map(v => n(v))]);
-  rs.push([], [], [H(LG('Proveedor', 'Supplier')), H(`${LG('Calculado', 'Calculated')} ${y}`, 'right'), H(`${LG('Arrastre', 'Carry')} ${y - 1}`, 'right'), H(LG('A facturar', 'To invoice'), 'right'), H(LG('Nº de factura', 'Invoice no.')), H(LG('Facturado', 'Invoiced'), 'right'), H(`${LG('Diferencia', 'Difference')} → ${y + 1}`, 'right')]);
+  rs.push([Object.assign({v:'Total'}, tot), ...months.map(v => n(v, tot)), n(tt, tot)], [LG('Acumulado', 'Cumulative'), ...cum.map(v => n(v))]);
+  rs.push([], [], [H(LG('Proveedor', 'Supplier')), H(LG('Nº de pedido (PO)', 'Order no. (PO)')), H(`${LG('Calculado', 'Calculated')} ${y}`, 'right'), H(`${LG('Arrastre', 'Carry')} ${y - 1}`, 'right'), H(LG('A facturar', 'To invoice'), 'right'), H(LG('Nº de factura', 'Invoice no.')), H(LG('Facturado', 'Invoiced'), 'right'), H(`${LG('Diferencia', 'Difference')} → ${y + 1}`, 'right')]);
   const II = state.sups.map(p => ({p, ...invOf(p,y)})); let billedAll = true;
-  supGroups(II).forEach(g => { const multi = g.length > 1, vals = g.map(x => { if (x.billed == null) billedAll = false; rs.push([(multi ? '  ' : '') + gRowName(x.p,multi), n(x.calc), n(x.carry), n(x.toInv), syr(x.p,y).invno || '', x.billed == null ? LG('sin facturar','not invoiced') : n(x.billed), x.diff == null ? '' : n(x.diff)]); return x; });
-    if (multi){ const sums = k => sum(vals.map(x => x[k] || 0)), complete = vals.every(x => x.billed != null); rs.push([Object.assign({v:gTotName(g)}, gtot), n(sums('calc'),gtot), n(sums('carry'),gtot), n(sums('toInv'),gtot), Object.assign({v:''},gtot), n(sums('billed'),gtot), complete ? n(sums('diff'),gtot) : Object.assign({v:''},gtot)]); } });
-  rs.push([Object.assign({v:'Total'}, tot), n(sum(II.map(x=>x.calc)),tot), n(sum(II.map(x=>x.carry)),tot), n(sum(II.map(x=>x.toInv)),tot), Object.assign({v:''},tot), n(sum(II.map(x=>x.billed||0)),tot), billedAll ? n(sum(II.map(x=>x.diff||0)),tot) : Object.assign({v:''},tot)]);
+  supGroups(II).forEach(g => { const multi = g.length > 1, vals = g.map(x => { if (x.billed == null) billedAll = false; rs.push([(multi ? '  ' : '') + gRowName(x.p,multi), syr(x.p,y).po || '', n(x.calc), n(x.carry), n(x.toInv), syr(x.p,y).invno || '', x.billed == null ? LG('sin facturar','not invoiced') : n(x.billed), x.diff == null ? '' : n(x.diff)]); return x; });
+    if (multi){ const sums = k => sum(vals.map(x => x[k] || 0)), complete = vals.every(x => x.billed != null); rs.push([Object.assign({v:gTotName(g)}, gtot), Object.assign({v:''},gtot), n(sums('calc'),gtot), n(sums('carry'),gtot), n(sums('toInv'),gtot), Object.assign({v:''},gtot), n(sums('billed'),gtot), complete ? n(sums('diff'),gtot) : Object.assign({v:''},gtot)]); } });
+  rs.push([Object.assign({v:'Total'}, tot), Object.assign({v:''},tot), n(sum(II.map(x=>x.calc)),tot), n(sum(II.map(x=>x.carry)),tot), n(sum(II.map(x=>x.toInv)),tot), Object.assign({v:''},tot), n(sum(II.map(x=>x.billed||0)),tot), billedAll ? n(sum(II.map(x=>x.diff||0)),tot) : Object.assign({v:''},tot)]);
   rs.push([], [], [H(LG('Proveedor', 'Supplier')), ...state.years.map(yy => H(String(yy), 'right')), H('Total', 'right')]);
   supGroups(state.sups.map(p => ({p, t:state.years.map(yy => calcSup(p, yy).total)}))).forEach(g => { const multi = g.length > 1;
     g.forEach(({p, t}) => rs.push([(multi ? '  ' : '') + gRowName(p, multi), ...t.map(v => n(v)), n(sum(t), {b:true})]));

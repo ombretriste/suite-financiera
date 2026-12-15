@@ -126,7 +126,9 @@ function list(app) {
 function listAll() {
   const e = me_(), d = readIdx_().docs, out = [], r = root_(), folder = r.getId();
   // dueño del almacén = dueño de su carpeta en Drive (sin pedir permisos nuevos): solo él puede abrir esas rutas
+  // en una unidad compartida (empresa) la carpeta no tiene dueño: vale quien implementa el almacén (se ejecuta como él)
   let own = ''; try { const o = r.getOwner(); own = String(o && o.getEmail() || '').toLowerCase(); } catch (x) {}
+  if (!own) try { own = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (x) {}
   for (const id in d) { const m = d[id]; if (roleOf_(m, e)) { const p = pub_(m, e); p.drive = e === own ? {file:'https://drive.google.com/file/d/' + m.file + '/view', folder:'https://drive.google.com/drive/folders/' + folder} : null; out.push(p); } }
   out.sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
   return {email:e, docs:out};

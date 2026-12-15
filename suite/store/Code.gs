@@ -129,7 +129,9 @@ function listAll() {
   // en una unidad compartida (empresa) la carpeta no tiene dueño: vale quien implementa el almacén (se ejecuta como él)
   let own = ''; try { const o = r.getOwner(); own = String(o && o.getEmail() || '').toLowerCase(); } catch (x) {}
   if (!own) try { own = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (x) {}
-  for (const id in d) { const m = d[id]; if (roleOf_(m, e)) { const p = pub_(m, e); p.drive = e === own ? {file:'https://drive.google.com/file/d/' + m.file + '/view', folder:'https://drive.google.com/drive/folders/' + folder} : null; out.push(p); } }
+  // enlace y ruta en Drive para el dueño del almacén y para tus propios archivos (Drive pide la cuenta del almacén al abrirlos)
+  let path = STORE_NAME; try { path = r.getName(); } catch (x) {}
+  for (const id in d) { const m = d[id], ro = roleOf_(m, e); if (ro) { const p = pub_(m, e); p.drive = e === own || ro === 'owner' ? {file:'https://drive.google.com/file/d/' + m.file + '/view', folder:'https://drive.google.com/drive/folders/' + folder, path:path} : null; out.push(p); } }
   out.sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
   return {email:e, docs:out};
 }

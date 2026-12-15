@@ -66,7 +66,7 @@ window.SuiteCloud = (function () {
   const MOCK = {
     whoami: () => ({email:mUser()}),
     list: app => { const e = mUser(), o = mGet(); return {email:e, docs:Object.values(o.docs).filter(m => m.app === app && roleOf(m, e)).map(m => pub(m, e)).sort((a, b) => b.updated.localeCompare(a.updated))}; },
-    listAll: () => { const e = mUser(), o = mGet(); return {email:e, docs:Object.values(o.docs).filter(m => roleOf(m, e)).map(m => Object.assign(pub(m, e), {drive:{file:'https://drive.google.com/file/d/mock/view', folder:'https://drive.google.com/drive/folders/mock'}})).sort((a, b) => b.updated.localeCompare(a.updated))}; },
+    listAll: () => { const e = mUser(), o = mGet(); return {email:e, docs:Object.values(o.docs).filter(m => roleOf(m, e)).map(m => Object.assign(pub(m, e), {drive:{file:'https://drive.google.com/file/d/mock/view', folder:'https://drive.google.com/drive/folders/mock', path:'Suite Financiera · Almacén'}})).sort((a, b) => b.updated.localeCompare(a.updated))}; },
     create: (app, name, content) => { const e = mUser(), o = mGet(), id = 'd' + Date.now().toString(36), t = new Date().toISOString();
       const m = {id, app, name:name || 'Sin nombre', owner:e, editors:[], viewers:[], created:t, updated:t, updatedBy:e, rev:1, size:content.length};
       o.docs[id] = m; o.files[id] = content; snap(o, m, content, e); m.lastSession = ''; mPut(o); return pub(m, e); },

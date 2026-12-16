@@ -36,7 +36,9 @@ const APPS_ = {
   intereses: ['Intereses de Demora', () => APP_intereses],
   calendario: ['Calendario de Auditoría', () => APP_calendario],
   auditoria: ['Gestión de Auditoría', () => APP_auditoria],
-  graficos: ['Cuadros y Gráficos', () => APP_graficos]
+  graficos: ['Cuadros y Gráficos', () => APP_graficos],
+  flujoscaja: ['Flujos de caja', () => APP_flujoscaja],
+  reportecierre: ['Reporte cierre', () => APP_reportecierre]
 };
 // funciones que usan los responsables desde su formulario (se protegen con la clave personal del enlace, no con la de administrador)
 const FORM_FNS_ = ['formData', 'formUpload', 'formSubmit'];

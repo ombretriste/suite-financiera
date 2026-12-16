@@ -11,6 +11,7 @@
      tables()       cuadros propios [{id, title, sub, head:[…], rows:[{c:[…], cls:'tot'|'grp'}], align:['l','r',…]}]
      charts()       series propias [{id, title, sub, cats:[…], series:[{n, v:[…]}], kind}]
      defPanel()     tarjetas del panel por defecto [{k, ref, w, show}]
+     targets(), sendTo(id, tarjeta, vista)  opcionales: pestañas a las que se puede enviar el cuadro del análisis
      name(), appName(), logo() (data:image/png), download(nombre, blob), gas (función de Apps Script o null)
      root           elemento <main> sobre el que el kit escucha clics, cambios y arrastres */
 function makeKit(A){
@@ -111,6 +112,7 @@ function makeKit(A){
         ${modified ? `<span class="badge manual">${L('modificada', 'modified')}</span>` : ''}
         <button data-kit="pvSave">${L('Guardar vista', 'Save view')}</button><button data-kit="pvSaveAs">${L('Guardar como…', 'Save as…')}</button>
         <button data-kit="pvPin" class="${pinned ? '' : 'primary'}" title="${esc(L('Llevar este cuadro al Panel (se guarda como vista si aún no lo está)', 'Put this table on the Dashboard (it is saved as a view if it is not yet)'))}">${pinned ? L('★ En el Panel', '★ On the Dashboard') : L('☆ Al Panel', '☆ To Dashboard')}</button>
+        ${A.targets ? `<select class="cell" style="width:auto;max-width:220px" data-kitf="pvSend" title="${esc(L('Llevar este cuadro a una pestaña de informe (se guarda como vista si aún no lo está)', 'Put this table on a report tab (it is saved as a view if it is not yet)'))}"><option value="">${L('→ Enviar a pestaña…', '→ Send to tab…')}</option>${A.targets().map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>` : ''}
         ${cur ? `<button data-kit="pvRen">${L('Renombrar', 'Rename')}</button><button class="danger" data-kit="pvDelV">${L('Eliminar', 'Delete')}</button>` : ''}
         <button data-kit="pvReset">${L('Restablecer', 'Reset')}</button></div>
       <div class="pvcfg"><div class="pvbar" data-kit="pvToggle"><span class="pvcaret">${u.pvColl ? '▸' : '▾'}</span><b>${L('Campos, filtros y valores', 'Fields, filters and values')}</b>
@@ -702,6 +704,14 @@ function makeKit(A){
       case 'pDel': { const I = items(), i = I.findIndex(x => x.id === d.kid); if (i >= 0){ I.splice(i, 1); A.commit(); } return; }
     }
   }
+  // envía el cuadro actual del análisis a una pestaña de la app (A.targets / A.sendTo, opcionales): se guarda como vista si aún no lo está
+  async function sendView(target){
+    const u = U(), P = cfg(), V = S().views; let cur = V.find(x => x.id === u.pvViewId);
+    if (!cur){ const name = ((await A.prompt(L('Nombre de la vista:', 'View name:'), `${L('Vista', 'View')} ${V.length + 1}`)) || '').trim(); if (!name) return; cur = {id:uid(), name, cfg:null}; V.push(cur); u.pvViewId = cur.id; A.saveUi(); }
+    if (JSON.stringify(pvNorm(cur.cfg)) !== JSON.stringify(P)) cur.cfg = JSON.parse(JSON.stringify(P));
+    A.sendTo(target, {id:uid(), k:'view', ref:cur.id, w:6, show:'table'}, cur);
+    A.commit();
+  }
   function onChange(ev){
     const t = ev.target, d = t.dataset; if (!d || !d.kitf) return; ev.stopImmediatePropagation();
     const u = U(), v = t.value;
@@ -709,6 +719,7 @@ function makeKit(A){
     if (d.kitf === 'src'){ const P = cfg(); P.src = v; P.fsel = {}; return done(); }
     if (d.kitf === 'show' || d.kitf === 'sub' || d.kitf === 'heat'){ cfg()[d.kitf] = t.type === 'checkbox' ? t.checked : v; return done(); }
     if (d.kitf === 'agg'){ const x = cfg().vals[+d.i]; if (x) x.agg = v; return done(); }
+    if (d.kitf === 'pvSend'){ t.value = ''; if (v && A.sendTo) sendView(v); return; }
     if (d.kitf === 'view'){ const x = S().views.find(x => x.id === v); u.pvViewId = x ? x.id : null; if (x) u.pv = pvNorm(JSON.parse(JSON.stringify(x.cfg))); u.pvOpen = null; return done(); }
     if (d.kitf === 'fv'){ const P = cfg(), k = d.k, d2 = dim(k), vals = [...new Set(rowsOf(P.src).filter(o => qok(P, o) && pass(P, o, k)).map(o => String(d2[2](o))))];
       let sel = Array.isArray(P.fsel[k]) ? [...P.fsel[k]] : vals.slice(); if (t.checked){ if (!sel.includes(d.v)) sel.push(d.v); } else sel = sel.filter(x => x !== d.v);

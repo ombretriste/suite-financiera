@@ -519,7 +519,9 @@ function makeKit(A){
   function compact(I){
     const placed = []; I.slice().sort((a, b) => a.y - b.y || a.x - b.x).forEach(b => { const above = placed.filter(a => a.x < b.x + b.w && b.x < a.x + a.w); b.y = above.length ? Math.max(...above.map(a => a.y + a.h)) + GAP : 0; placed.push(b); });
   }
-  const items = () => { const s = S(); if (!s.panel.items) s.panel.items = (A.defPanel() || []).map(i => Object.assign({id:uid()}, i)); pack(s.panel.items); return s.panel.items; };
+  // el panel por defecto solo se guarda si trae tarjetas (o si se va a escribir en él): así no se queda vacío para siempre
+  // cuando se pide antes de que lleguen los datos (carga de la nube, otra pestaña…)
+  const items = w => { const s = S(); if (!s.panel.items){ const d = (A.defPanel() || []).map(i => Object.assign({id:uid()}, i)); if (!d.length && !w) return d; s.panel.items = d; } pack(s.panel.items); return s.panel.items; };
   K.lastW = 0;
   K.resetPanel = () => { S().panel.items = null; items(); };
   // contenido de una tarjeta: {title, sub, kind:'kpi'|'table'|'chart', ...}
@@ -568,7 +570,7 @@ function makeKit(A){
         <button class="primary kp-go" data-kit="pPres" title="${esc(L('Ver el panel como diapositivas a pantalla completa', 'Show the dashboard as full-screen slides'))}">▶ ${L('Presentar', 'Present')}</button>
         <button data-kit="pPptx">${L('Exportar a PowerPoint', 'Export to PowerPoint')}</button>${A.gas ? `<button data-kit="pSlides">${L('Exportar a Google Slides', 'Export to Google Slides')}</button>` : ''}
         <button data-kit="pReset" title="${esc(L('Volver a las tarjetas propuestas por defecto', 'Back to the default cards'))}">${L('Restablecer', 'Reset')}</button></div>
-      ${I.length ? `<div class="kfree" style="height:${H}px">${I.map(card).join('')}</div>` : `<div class="card empty">${L('El panel está vacío: pulsa «+ Añadir al panel».', 'The dashboard is empty: click “+ Add to dashboard”.')}</div>`}</div>`;
+      ${I.length ? `<div class="kfree" style="height:${H}px">${I.map(card).join('')}</div>` : !Array.isArray(S().panel.items) ? '' : `<div class="card empty">${L('El panel está vacío: pulsa «+ Añadir al panel».', 'The dashboard is empty: click “+ Add to dashboard”.')}</div>`}</div>`;
   };
   function addModal(){
     const I = items(), has = (k, r) => I.some(i => i.k === k && i.ref === r), K2 = A.kpis() || [], T = A.tables() || [], C = A.charts() || [], V = S().views;
@@ -582,7 +584,7 @@ function makeKit(A){
     m.innerHTML = `<div class="kit-modal kit-scope">${html}</div>`;
   }
   function addApply(){
-    const m = document.getElementById('kitModal'); if (!m) return; const I = items();
+    const m = document.getElementById('kitModal'); if (!m) return; const I = items(true);
     m.querySelectorAll('[data-kadd]').forEach(cb => { const k = cb.dataset.kadd, r = cb.dataset.ref, i = I.findIndex(x => x.k === k && x.ref === r);
       if (cb.checked && i < 0) I.push({id:uid(), k, ref:r, w:k === 'kpi' ? 3 : 6, show:k === 'view' ? 'table' : undefined});   // sin x/y: items() la pone debajo
       if (!cb.checked && i >= 0) I.splice(i, 1); });
@@ -1033,7 +1035,7 @@ function makeKit(A){
       case 'pvSave': case 'pvSaveAs': case 'pvPin': { const P = cfg(), V = S().views; let cur = V.find(v => v.id === u.pvViewId);
         if (a === 'pvSaveAs' || !cur){ const name = ((await A.prompt(L('Nombre de la vista:', 'View name:'), `${L('Vista', 'View')} ${V.length + 1}`)) || '').trim(); if (!name) return; cur = {id:uid(), name, cfg:null}; V.push(cur); u.pvViewId = cur.id; A.saveUi(); }
         if (a !== 'pvPin' || JSON.stringify(pvNorm(cur.cfg)) !== JSON.stringify(P)) cur.cfg = JSON.parse(JSON.stringify(P));
-        if (a === 'pvPin'){ const I = items(), i = I.findIndex(x => x.k === 'view' && x.ref === cur.id); if (i >= 0){ I.splice(i, 1); A.toast(L('Quitado del Panel', 'Removed from the Dashboard')); } else { I.push({id:uid(), k:'view', ref:cur.id, w:6, show:'table'}); A.toast(L(`«${cur.name}» está en el Panel`, `“${cur.name}” is on the Dashboard`)); } }
+        if (a === 'pvPin'){ const I = items(true), i = I.findIndex(x => x.k === 'view' && x.ref === cur.id); if (i >= 0){ I.splice(i, 1); A.toast(L('Quitado del Panel', 'Removed from the Dashboard')); } else { I.push({id:uid(), k:'view', ref:cur.id, w:6, show:'table'}); A.toast(L(`«${cur.name}» está en el Panel`, `“${cur.name}” is on the Dashboard`)); } }
         else A.toast(L(`Vista «${cur.name}» guardada`, `View “${cur.name}” saved`));
         return A.commit(); }
       case 'pvRen': { const v = S().views.find(v => v.id === u.pvViewId); if (!v) return; const name = ((await A.prompt(L('Nuevo nombre de la vista:', 'New view name:'), v.name)) || '').trim(); if (!name) return; v.name = name; return A.commit(); }
@@ -1046,9 +1048,9 @@ function makeKit(A){
       case 'pAdd': return addModal();
       case 'pAddOk': return addApply();
       case 'pAddClose': { const m = document.getElementById('kitModal'); if (m) m.remove(); return; }
-      case 'pNote': { const it={id:uid(),k:'note',title:L('Comentario','Comment'),text:'',w:12,x:0,y:0}; it.h=defH(it); const I=items(); I.push(it); settle(I,it); return A.commit(); }
+      case 'pNote': { const it={id:uid(),k:'note',title:L('Comentario','Comment'),text:'',w:12,x:0,y:0}; it.h=defH(it); const I=items(true); I.push(it); settle(I,it); return A.commit(); }
       case 'pAi': { if (!A.aiComments) return; const b=t; b.disabled=true; b.textContent=L('Generando…','Generating…');
-        try{ const r=await A.aiComments(), period=String(r.period || ''), I=items(); let it=I.find(x=>x.k==='note'&&x.ai&&String(x.period||'')===period);
+        try{ const r=await A.aiComments(), period=String(r.period || ''), I=items(true); let it=I.find(x=>x.k==='note'&&x.ai&&String(x.period||'')===period);
           if(it&&it.edited&&!await A.confirm(L('Este comentario se ha editado. ¿Sustituirlo por el nuevo?','This comment has been edited. Replace it with the new one?'))) return;
           if(!it){ it={id:uid(),k:'note',w:12,x:0,y:0}; I.push(it); }
           Object.assign(it,{title:r.title||L('Comentario','Comment'),text:String(r.text||''),ai:true,period,edited:false}); it.h=defH(it); settle(I,it); return A.commit();
@@ -1204,7 +1206,7 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 // todo el código va en su propio ámbito: sin variables globales que choquen con las que añade Google Apps Script a la página
 (() => {
 'use strict';
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 // Dentro de Google Apps Script, los modelos y las exportaciones se guardan en Google Drive.
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));

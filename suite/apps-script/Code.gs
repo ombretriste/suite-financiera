@@ -2883,5 +2883,68 @@ const APP_reportecierre = (function () {
     return to.length;
   }
 
-  return {listModels: listModels, browse: browse, loadModel: loadModel, saveModel: saveModel, saveFile: saveFile, listReadings: listReadings, getReadings: getReadings, listVersions: listVersions, loadVersion: loadVersion, saveConverted: saveConverted, translateTexts: translateTexts, storeUrl: storeUrl, shareMail: shareMail};
+  // Configuración y comentarios IA por usuario.
+  function aiCfg_() { const up = PropertiesService.getUserProperties(), raw = up.getProperty('ai_cfg'); let c = {}; try { c = JSON.parse(raw || '{}') || {}; } catch (e) {} c.p = c.p || {}; return c; }
+  function aiConfig() {
+    const c = aiCfg_(), up = PropertiesService.getUserProperties(), sp = PropertiesService.getScriptProperties(), g = c.p.gemini || {}, d = c.p.daisei || {}, sk = sp.getProperty('GEMINI_API_KEY') || '';
+    const clean = (x, n, u) => ({name: x.name || n, url: x.url || u, model: x.model || '', auth: x.auth || 'bearer', via: x.via === 'browser' ? 'browser' : 'server', hasOwnKey: !!x.key, hasKey: !!(x.key || (n === 'Gemini' && sk)), keyTail: (x.key || '').slice(-4)});
+    const p = {gemini: clean(g, 'Gemini', 'https://generativelanguage.googleapis.com'), daisei: clean(d, 'Daisei', '')}, ready = x => !!(x.via === 'browser' ? x.hasOwnKey : x.hasKey);
+    return {def: c.def === 'daisei' ? 'daisei' : 'gemini', p, ready: {gemini: ready(p.gemini), daisei: !!(p.daisei.url && ready(p.daisei))}};
+  }
+  function aiSaveConfig(cfgJson) {
+    const n = typeof cfgJson === 'string' ? JSON.parse(cfgJson) : cfgJson, c = aiCfg_(); c.def = n.def === 'daisei' ? 'daisei' : 'gemini'; c.p = c.p || {};
+    ['gemini', 'daisei'].forEach(k => { const x = n.p && n.p[k] || {}, old = c.p[k] || {}, y = Object.assign({}, old, x); if (x.key === '-') delete y.key; else if (!x.key) y.key = old.key || ''; y.auth = ['bearer', 'api-key', 'x-api-key'].includes(y.auth) ? y.auth : 'bearer'; y.via = ['server', 'browser'].includes(y.via) ? y.via : 'server'; if (k === 'daisei' && y.url && !/^https:\/\//i.test(y.url)) throw new Error('La URL de Daisei debe empezar por https://'); c.p[k] = y; });
+    PropertiesService.getUserProperties().setProperty('ai_cfg', JSON.stringify(c)); return aiConfig();
+  }
+  function aiBrowserKey(provider) {
+    const c = aiCfg_(), x = c.p[provider], via = x && x.via || 'server'; if (via !== 'browser') throw new Error('Este proveedor está configurado para llamarse desde el servidor');
+    const k = x && x.key || ''; if (!k) throw new Error('No hay clave configurada para este proveedor'); return k;
+  }
+  function prompt_(data, lang) {
+    return lang === 'en'
+      ? 'You are a management control analyst commenting on a monthly closing report from the tables provided. Write one concise summary paragraph followed by 4–8 bullet points, each beginning "- ". Use the figures and formatting in the tables, and describe variances against the compared month when present. Do not invent causes or facts; report only what the data supports. Plain text only. Respond in English.'
+      : 'Eres analista de control de gestión y comentas un reporte de cierre mensual a partir de los cuadros proporcionados. Escribe un párrafo breve de resumen seguido de 4–8 viñetas, cada una iniciada por «- ». Usa las cifras y su formato tal como aparecen en los cuadros, e indica las variaciones frente al mes comparado cuando estén disponibles. No inventes causas ni hechos; limita las conclusiones a lo que muestran los datos. Texto plano. Responde en español.';
+  }
+  function aiPrompt(json, lang) {
+    let d; try { d = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { throw new Error('Los cuadros del cierre no tienen un formato válido'); }
+    return {system: prompt_(d, lang), user: 'Cuadros del reporte de cierre:\n' + JSON.stringify(d)};
+  }
+  function aiTest(provider) { return aiComments(provider, '{}', 'es', true); }
+  function aiComments(provider, json, lang, test) {
+    const cfg = aiCfg_(), name = provider || cfg.def, x = cfg.p[name] || {}, pr = PropertiesService.getScriptProperties(), key = x.key || (name === 'gemini' ? pr.getProperty('GEMINI_API_KEY') : '');
+    if (!key) throw new Error('Falta la clave de ' + name + '. Configúrala en Configurar IA.');
+    lang = lang === 'en' ? 'en' : 'es';
+    let data; try { data = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { throw new Error('Los cuadros del cierre no tienen un formato válido'); }
+    if (name === 'daisei') {
+      if (x.via === 'browser') throw new Error('Daisei está configurado para llamarse desde el navegador');
+      const h = {}, auth = x.auth === 'api-key' || x.auth === 'x-api-key'; h[auth ? x.auth : 'Authorization'] = auth ? key : 'Bearer ' + key;
+      let rr; try { rr = UrlFetchApp.fetch(x.url, {method: 'post', contentType: 'application/json', headers: h, payload: JSON.stringify({model: x.model || undefined, messages: [{role: 'system', content: test ? 'Responde solo: OK' : prompt_(data, lang)}, {role: 'user', content: test ? 'Prueba de conexión' : 'Cuadros del reporte de cierre:\n' + JSON.stringify(data)}], temperature: 0.3, max_tokens: 4000}), muteHttpExceptions: true}); }
+      catch (e) { let m = String(e.message || e).replaceAll(key, '[oculta]'); if (/not permitted by your admin|no permitid|permission/i.test(m)) m = 'UrlFetch está bloqueado por el administrador; usa «Desde mi navegador» en Configurar IA.'; throw new Error(m); }
+      const code = rr.getResponseCode(), body = rr.getContentText() || ''; let o = {}; try { o = JSON.parse(body); } catch (e) {}
+      if (code >= 300) throw new Error('Daisei devolvió ' + code + ': ' + String(o.error && o.error.message || body.slice(0, 300)).replaceAll(key, '[oculta]'));
+      const z = o.choices && o.choices[0] || {}, tx = z.message && z.message.content || z.text || o.output_text || o.text || o.response || o.content;
+      if (!tx) throw new Error('Daisei devolvió una respuesta vacía'); return {text: tx, model: x.model || '', provider: 'daisei'};
+    }
+    if (name !== 'gemini') throw new Error('Proveedor de IA no válido');
+    if (x.via === 'browser') throw new Error('Gemini está configurado para llamarse desde el navegador');
+    const model = String(x.model || pr.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash').replace(/^models\//, ''), p = test ? 'Responde solo: OK\n\nPrueba de conexión' : prompt_(data, lang) + '\n\nCuadros del reporte de cierre:\n' + JSON.stringify(data);
+    const req = m => ({method: 'post', contentType: 'application/json', headers: {'x-goog-api-key': key}, payload: JSON.stringify({contents: [{role: 'user', parts: [{text: p}]}], generationConfig: {temperature: 0.3, maxOutputTokens: 8192, ...(/^gemini-2\.5/.test(m) ? {thinkingConfig: {thinkingBudget: 0}} : /^gemini-[3-9]/.test(m) ? {thinkingConfig: {thinkingLevel: 'low'}} : {})}}), muteHttpExceptions: true});
+    // Prueba modelos conocidos y los disponibles en la API, omitiendo los que no existen o no tienen cuota.
+    const API = 'https://generativelanguage.googleapis.com/v1beta/models/', cache = CacheService.getScriptCache(), tried = {};
+    const cands = [x.model || pr.getProperty('GEMINI_MODEL'), cache.get('gemini_ok_model'), 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'].filter(Boolean).map(m => String(m).replace(/^models\//, ''));
+    const listed = () => { try { const mr = UrlFetchApp.fetch(API, {method: 'get', headers: {'x-goog-api-key': key}, muteHttpExceptions: true}); if (mr.getResponseCode() >= 300) return []; return (JSON.parse(mr.getContentText() || '{}').models || []).filter(y => /flash/i.test(y.name || '') && !/image|tts|audio|live|embed|thinking|exp/i.test(y.name || '') && (y.supportedGenerationMethods || []).includes('generateContent')).map(y => String(y.name).replace(/^models\//, '')).sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || b.localeCompare(a)); } catch (e) { return []; } };
+    let used = '', res = null, didList = false, noQuota = [];
+    for (let i = 0, calls = 0; calls < 10; i++) { if (i >= cands.length) { if (didList) break; didList = true; listed().forEach(y => { if (cands.indexOf(y) < 0) cands.push(y); }); if (i >= cands.length) break; } const m = cands[i]; if (tried[m]) continue; tried[m] = 1; calls++; const r = UrlFetchApp.fetch(API + encodeURIComponent(m) + ':generateContent', req(m)), c = r.getResponseCode(), t = r.getContentText() || ''; used = m; res = r; const skip = c === 404 || (c === 429 && /limit:\s*0\b/.test(t)) || (c === 400 && /not (found|supported)/i.test(t)); if (!skip) break; if (c === 429) noQuota.push(m); }
+    if (!res) throw new Error('Gemini no encontró modelos disponibles');
+    if (res.getResponseCode() < 300) cache.put('gemini_ok_model', used, 21600);
+    else if (noQuota.length && res.getResponseCode() === 429 && /limit:\s*0\b/.test(res.getContentText() || '')) throw new Error('Tu clave de Gemini no tiene cuota gratuita para ningún modelo disponible (' + noQuota.slice(0, 4).join(', ') + '). Activa la facturación del proyecto en Google AI Studio o crea la clave en otro proyecto con cuota gratuita.');
+    const code = res.getResponseCode(), body = res.getContentText() || ''; let out; try { out = JSON.parse(body); } catch (e) { out = {}; }
+    if (code >= 300) throw new Error('Gemini no pudo generar los comentarios (' + code + '): ' + String(out.error && out.error.message || 'error del servicio').replaceAll(key, '[oculta]'));
+    const cand = out.candidates && out.candidates[0], text = cand && cand.content && cand.content.parts && cand.content.parts.map(y => y.text || '').join('').trim();
+    if (!text) { const why = out.promptFeedback && out.promptFeedback.blockReason || cand && cand.finishReason; throw new Error(why ? 'Gemini no pudo responder por una restricción de contenido (' + why + ').' : 'Gemini devolvió una respuesta vacía.'); }
+    let txt = text; if (cand.finishReason === 'MAX_TOKENS') { const k = Math.max(txt.lastIndexOf('.\n'), txt.lastIndexOf('. '), txt.endsWith('.') ? txt.length - 1 : -1); if (k > txt.length * 0.5) txt = txt.slice(0, k + 1); }
+    return {text: txt, model: used, provider: 'gemini'};
+  }
+
+  return {listModels: listModels, browse: browse, loadModel: loadModel, saveModel: saveModel, saveFile: saveFile, listReadings: listReadings, getReadings: getReadings, listVersions: listVersions, loadVersion: loadVersion, saveConverted: saveConverted, translateTexts: translateTexts, storeUrl: storeUrl, shareMail: shareMail, aiConfig: aiConfig, aiSaveConfig: aiSaveConfig, aiBrowserKey: aiBrowserKey, aiPrompt: aiPrompt, aiTest: aiTest, aiComments: aiComments};
 })();

@@ -245,7 +245,10 @@ details summary:hover{color:var(--ink)}
         <hr id="mCloudH" hidden>
         <hr>
         <button data-m="export"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M2 10h12M6 2v12"/></svg>Exportar datos a Excel</button>
+        <button data-m="reportPptx" data-en="Report presentation (.pptx)">Presentación del informe (.pptx)</button>
+        <button data-m="reportSlides" id="mReportSlides" data-en="Report presentation (Google Slides)" hidden>Presentación del informe (Google Slides)</button>
         <button data-m="print"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6V2h8v4M4 12H2V6h12v6h-2"/><path d="M4 10h8v4H4z"/></svg>Imprimir la vista</button>
+        <button data-m="aiSettings">Configurar IA…</button>
         <hr>
         <div class="mlbl">Formato de los importes</div>
         <div class="mrow"><span>Decimales</span><div class="seg" id="decSeg"><button data-m="dec0">Sin</button><button data-m="dec2">2</button></div></div>
@@ -360,7 +363,9 @@ function makeKit(A){
 
   /* ======================= análisis: tabla dinámica ======================= */
   const PV_AGG = () => [['sum', L('Suma', 'Sum')], ['avg', L('Media', 'Average')], ['min', L('Mín.', 'Min.')], ['max', L('Máx.', 'Max.')], ['cnt', L('Recuento', 'Count')]];
-  const dim = k => A.dims().find(d => d[0] === k), mea = k => A.meas().find(m => m[0] === k);
+  let activeSrc = '';
+  const dimsOf = () => A.sourceAware ? A.dims(activeSrc) : A.dims(), measOf = () => A.sourceAware ? A.meas(activeSrc) : A.meas();
+  const dim = k => dimsOf().find(d => d[0] === k), mea = k => measOf().find(m => m[0] === k);
   const lab = (k, v) => v === '' || v == null ? L('(vacío)', '(empty)') : isMon(v) ? monLab(v) : String(v);
   const valName = v => `${(PV_AGG().find(a => a[0] === v.agg) || [0, L('Suma', 'Sum')])[1]} ${L('de', 'of')} ${(mea(v.m) || [0, ''])[1]}`;
   const cmp = k => { const d = dim(k); return d && typeof d[3] === 'function' ? d[3] : natCmp; };
@@ -368,26 +373,29 @@ function makeKit(A){
     if (ag === 'avg') return a.reduce((s, v) => s + v, 0) / a.length; if (ag === 'min') return Math.min(...a); if (ag === 'max') return Math.max(...a); return a.reduce((s, v) => s + v, 0); }
   function pvNorm(P){
     P = Object.assign({src:'', rows:[], cols:[], vals:[], fz:[], fsel:{}, show:'val', heat:true, sub:true, q:''}, A.defView(), P || {});
-    ['rows', 'cols', 'fz'].forEach(z => P[z] = (P[z] || []).filter(dim)); P.vals = (P.vals || []).filter(v => mea(v.m)); if (!P.fsel || typeof P.fsel !== 'object') P.fsel = {};
     if (P.src && !A.sources().some(s => s.id === P.src)) P.src = '';
+    activeSrc = P.src;
+    ['rows', 'cols', 'fz'].forEach(z => P[z] = (P[z] || []).filter(dim)); P.vals = (P.vals || []).filter(v => mea(v.m)); if (!P.fsel || typeof P.fsel !== 'object') P.fsel = {};
     return P;
   }
   K.pvNorm = pvNorm;
   const cfg = () => { const u = U(); u.pv = pvNorm(u.pv); return u.pv; };
   const zone = (P, z) => z === 'rows' ? P.rows : z === 'cols' ? P.cols : z === 'fz' ? P.fz : P.vals;
   const pass = (P, o, skip) => P.fz.every(k => { const al = P.fsel[k]; return k === skip || !Array.isArray(al) || al.includes(String(dim(k)[2](o))); });
-  const qok = (P, o) => { const q = norm(P.q); return !q || norm(A.dims().slice(0, 6).map(d => d[2](o)).join(' ')).includes(q); };
+  const qok = (P, o) => { const q = norm(P.q); return !q || norm(dimsOf().slice(0, 6).map(d => d[2](o)).join(' ')).includes(q); };
   const rowsOf = src => A.rows(src) || [];
   const srcLabel = src => (A.sources().find(s => s.id === src) || A.sources()[0] || {label:''}).label;
   K.srcLabel = srcLabel;
   function compute(P){
-    const data = rowsOf(P.src).filter(o => qok(P, o) && pass(P, o)), R = P.rows, C = P.cols, V = P.vals, SEP = '\u0001', cell = new Map(), rowT = new Map(), colT = new Map();
-    data.forEach(o => { const rk = R.map(k => String(dim(k)[2](o) ?? '')), ck = C.map(k => String(dim(k)[2](o) ?? '')), vs = V.map(v => mea(v.m)[2](o));
+    activeSrc = P.src;
+      const data = rowsOf(P.src).filter(o => qok(P, o) && pass(P, o)), R = P.rows, C = P.cols, V = P.vals, SEP = '\u0001', cell = new Map(), orig = V.some(v => { const m = mea(v.m); return m && m[3] && typeof m[3] === 'object' && typeof m[3].calc === 'function'; }) ? new Map() : null, rowT = new Map(), colT = new Map();
+    data.forEach(o => { const rk = R.map(k => String(dim(k)[2](o) ?? '')), ck = C.map(k => String(dim(k)[2](o) ?? '')), vs = V.map(v => { const m = mea(v.m); return m ? m[2](o) : null; });
       rowT.set(rk.join(SEP), rk); colT.set(ck.join(SEP), ck);
       for (let i = 0; i <= rk.length; i++) for (let j = 0; j <= ck.length; j++){ const key = `${i}\u0002${j}\u0002${rk.slice(0, i).join(SEP)}\u0002${ck.slice(0, j).join(SEP)}`;
-        let a = cell.get(key); if (!a){ a = V.map(() => []); cell.set(key, a); } vs.forEach((v, n) => a[n].push(v)); } });
+        let a = cell.get(key); if (!a){ a = V.map(() => []); cell.set(key, a); } vs.forEach((v, n) => a[n].push(v)); if (orig){ let os = orig.get(key); if (!os){ os = []; orig.set(key, os); } os.push(o); } } });
     const sortT = (m, keys) => { const cs = keys.map(cmp); return [...m.values()].sort((a, b) => { for (let i = 0; i < keys.length; i++){ const r = cs[i](a[i], b[i]); if (r) return r; } return 0; }); };
-    const val = (rp, cp, n) => { const a = cell.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`); return a ? agg(a[n], V[n].agg) : null; };
+    const val = (rp, cp, n) => { const a = cell.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`); if (!a) return null; const m = mea(V[n].m); if (!m) return null; const calc = m[3] && typeof m[3] === 'object' && m[3].calc;
+      return calc ? calc(k => { const z = V.findIndex(v => v.m === k); if (z >= 0) return agg(a[z], 'sum'); const os = orig && orig.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`), mk = mea(k); return os && mk ? agg(os.map(o => mk[2](o)), 'sum') : null; }) : agg(a[n], V[n].agg); };
     return {data, rows:sortT(rowT, R), cols:sortT(colT, C), val, grand:V.map((v, n) => val([], [], n))};
   }
   function grid(P, X){
@@ -402,7 +410,7 @@ function makeKit(A){
     return {cols, withTot, body, foot:R.length ? vrow([]).map(c => ({...c, heat:false})) : null, truncated:C.length && X.cols.length > 300 ? X.cols.length : 0};
   }
   const pvFmt = (v, P, vd, X) => { if (v == null) return ''; if (P.show === 'pct' && X && X.grand[vd.n] ) v = v / X.grand[vd.n] * 100; if (P.show === 'pct') return A.fmtN(v, 1) + ' %';
-    const vv = P.vals[vd.n]; if (vv.m === 'n' || vv.agg === 'cnt') return A.fmtN(v, 0); const m = mea(vv.m); if (m && m[3] === 'f4') return A.fmtN(v, 4); if (m && m[3] === 'pct') return fmtv(v, 'pct'); return A.fmt(v); };
+    const vv = P.vals[vd.n]; if (vv.m === 'n' || vv.agg === 'cnt') return A.fmtN(v, 0); const m = mea(vv.m), f = m && m[3]; if (f === 'f4') return A.fmtN(v, 4); if (f === 'pct' || f && f.fmt === 'pct') return fmtv(v, 'pct'); return A.fmt(v); };
   const pctOK = P => P.vals.every(v => v.agg === 'sum' || v.agg === 'cnt');
   function headHTML(P, G){
     const R = P.rows, C = P.cols, V = P.vals, nH = Math.max(1, C.length + (V.length > 1 || !C.length ? 1 : 0)); let h = '';
@@ -423,7 +431,7 @@ function makeKit(A){
     const views = S().views, cur = views.find(v => v.id === u.pvViewId), modified = cur && JSON.stringify(pvNorm(cur.cfg)) !== JSON.stringify(P), pinned = cur && (S().panel.items || []).some(i => i.k === 'view' && i.ref === cur.id);
     const zn = (z, title, hint) => { const a = zone(P, z);
       return `<div class="pvzone" data-zone="${z}"><div class="pvzh">${title}</div><div class="pvzb">${a.map((it, i) => {
-        if (z === 'vals') return `<span class="pvchip val" draggable="true" data-drag="z:vals:${i}" data-i="${i}"><select data-kitf="agg" data-i="${i}">${PV_AGG().map(([k, l]) => `<option value="${k}" ${it.agg === k ? 'selected' : ''}>${l}</option>`).join('')}</select> ${esc(mea(it.m)[1])}<button class="x" data-kit="pvRm" data-zone="vals" data-i="${i}">×</button></span>`;
+        if (z === 'vals') return `<span class="pvchip val" draggable="true" data-drag="z:vals:${i}" data-i="${i}">${mea(it.m)[3] && typeof mea(it.m)[3] === 'object' && mea(it.m)[3].calc ? '' : `<select data-kitf="agg" data-i="${i}">${PV_AGG().map(([k, l]) => `<option value="${k}" ${it.agg === k ? 'selected' : ''}>${l}</option>`).join('')}</select> `}${esc(mea(it.m)[1])}<button class="x" data-kit="pvRm" data-zone="vals" data-i="${i}">×</button></span>`;
         const sel = P.fsel[it], nAll = z === 'fz' ? new Set(all.map(o => String(dim(it)[2](o)))).size : 0;
         return `<span class="pvchip${z === 'fz' && Array.isArray(sel) ? ' filtered' : ''}" draggable="true" data-drag="z:${z}:${i}" data-i="${i}">${z === 'fz' ? `<a href="#" data-kit="pvFopen" data-k="${it}">${esc(dim(it)[1])} <b>${Array.isArray(sel) ? `${sel.length}/${nAll}` : L('todos', 'all')}</b> ▾</a>` : esc(dim(it)[1])}<button class="x" data-kit="pvRm" data-zone="${z}" data-i="${i}">×</button></span>`; }).join('') || `<span class="tag">${hint}</span>`}</div></div>`; };
     let fp = '';
@@ -450,9 +458,9 @@ function makeKit(A){
       <div class="pvcfg"><div class="pvbar" data-kit="pvToggle"><span class="pvcaret">${u.pvColl ? '▸' : '▾'}</span><b>${L('Campos, filtros y valores', 'Fields, filters and values')}</b>
         ${u.pvColl ? `<span class="pvsum">${sum.filter(([, v]) => v).map(([l, v]) => `<span><span class="muted">${l}:</span> ${esc(v)}</span>`).join('')}</span>` : `<span class="tag">${L('pulsa para plegar', 'click to collapse')}</span>`}</div>
       ${u.pvColl ? '' : `<div class="pvwrap"><div class="pvfields" data-zone="list"><div class="pvzh">${L('Campos', 'Fields')} <span class="tag">${L('(arrástralos; suéltalos aquí para quitarlos)', '(drag them; drop here to remove)')}</span></div>
-          <div class="pvlist">${A.dims().map(d => chip('d:' + d[0], d[1], used.has(d[0]))).join('')}</div>
+          <div class="pvlist">${dimsOf().map(d => chip('d:' + d[0], d[1], used.has(d[0]))).join('')}</div>
           <div class="pvzh" style="margin-top:8px">${L('Medidas', 'Measures')}</div>
-          <div class="pvlist">${A.meas().map(m => chip('m:' + m[0], m[1], V.some(v => v.m === m[0]), '∑ ')).join('')}</div></div>
+          <div class="pvlist">${measOf().map(m => chip('m:' + m[0], m[1], V.some(v => v.m === m[0]), '∑ ')).join('')}</div></div>
         <div class="pvzones">${zn('fz', L('Filtros', 'Filters'), L('Arrastra aquí para filtrar', 'Drag here to filter'))}${zn('cols', L('Columnas', 'Columns'), L('Arrastra aquí campos para las columnas', 'Drag fields here for the columns'))}${zn('rows', L('Filas', 'Rows'), L('Arrastra aquí campos para las filas', 'Drag fields here for the rows'))}${zn('vals', L('Valores', 'Values'), L('Arrastra aquí medidas', 'Drag measures here'))}</div></div>${fp}`}</div>
       <div class="pvctl"><input class="cell" style="width:220px" placeholder="${esc(L('Buscar', 'Search'))}" data-kitq="1" value="${esc(P.q)}">
         <label>${L('Mostrar', 'Show')} <select class="cell" style="width:auto" data-kitf="show"><option value="val" ${P.show === 'val' ? 'selected' : ''}>${L('Valores', 'Values')}</option>${pctOK(P) ? `<option value="pct" ${P.show === 'pct' ? 'selected' : ''}>${L('% del total', '% of total')}</option>` : ''}</select></label>
@@ -487,7 +495,7 @@ function makeKit(A){
   function viewSeries(P){
     if (!P.vals.length || !P.rows.length) return null;
     const P1 = Object.assign({}, P, {rows:[P.rows[0]], cols:P.cols.slice(0, 1)}), X = compute(P1), cats = X.rows.map(r => r[0]).slice(0, 40);
-    const series = P1.cols.length ? X.cols.slice(0, 8).map(c => ({n:lab(P1.cols[0], c[0]), v:cats.map(k => X.val([k], c, 0))})) : P1.vals.slice(0, 8).map((v, n) => ({n:valName(v), v:cats.map(k => X.val([k], [], n))}));
+    const series = P1.cols.length ? X.cols.slice(0, 8).map(c => ({n:lab(P1.cols[0], c[0]), fmt:(mea(P1.vals[0].m)||[])[3]?.fmt, v:cats.map(k => X.val([k], c, 0))})) : P1.vals.slice(0, 8).map((v, n) => ({n:valName(v), fmt:(mea(v.m)||[])[3]?.fmt, v:cats.map(k => X.val([k], [], n))}));
     return {cats:cats.map(k => lab(P1.rows[0], k)), series};
   }
   K.viewTable = viewTable; K.viewSeries = viewSeries;
@@ -523,13 +531,20 @@ function makeKit(A){
     if (it.k === 'kpi'){ const d = (A.kpis() || []).find(x => x.id === it.ref); return d ? {title:d.label, kind:'kpi', kpi:d} : null; }
     if (it.k === 'tbl'){ const d = (A.tables() || []).find(x => x.id === it.ref); return d ? {title:d.title, sub:d.sub, kind:'table', head:d.head, rows:d.rows, align:d.align, lead:d.lead || 1} : null; }
     if (it.k === 'chart'){ const d = (A.charts() || []).find(x => x.id === it.ref); if (!d) return null;
-      return (it.show || d.kind || 'col') === 'table' ? {title:d.title, sub:d.sub, kind:'table', head:['', ...d.series.map(s => s.n)], rows:d.cats.map((c, i) => ({c:[c, ...d.series.map(s => s.v[i] == null ? '' : A.fmt(s.v[i]))]})), lead:1}
+      return (it.show || d.kind || 'col') === 'table' ? {title:d.title, sub:d.sub, kind:'table', head:['', ...d.series.map(s => s.n)], rows:d.cats.map((c, i) => ({c:[c, ...d.series.map(s => s.v[i] == null ? '' : fmtv(s.v[i], s.fmt))]})), lead:1}
         : {title:d.title, sub:d.sub, kind:'chart', type:it.show || d.kind || 'col', cats:d.cats, series:d.series}; }
     if (it.k === 'view'){ const v = S().views.find(x => x.id === it.ref); if (!v) return null; const P = pvNorm(JSON.parse(JSON.stringify(v.cfg))), sub = srcLabel(P.src);
       if ((it.show || 'table') !== 'table'){ const D = viewSeries(P); if (D) return {title:v.name, sub, kind:'chart', type:it.show, cats:D.cats, series:D.series}; }
       const T = viewTable(P); return {title:v.name, sub, kind:'table', head:T.head, rows:T.rows, lead:T.lead}; }
     return null;
   }
+  K.itemsData = list => (list || items()).map(it => { const d = itemData(it); if (!d) return null; const x = {title:it.title || d.title, kind:d.kind};
+    if (d.kind === 'table'){ x.head=d.head || []; x.rows=(d.rows || []).slice(0,60).map(r=>r.c || r); if(d.sub)x.sub=d.sub; }
+    else if (d.kind === 'chart'){ x.head=['', ...(d.series || []).map(s=>s.n)]; x.rows=(d.cats || []).slice(0,60).map((c,i)=>[c,...(d.series || []).map(s=>s.v[i] == null ? '' : fmtv(s.v[i],s.fmt))]); x.series=(d.series || []).map(s=>({n:s.n,c:s.c,fmt:s.fmt,v:(s.v || []).slice(0,60)})); if(d.sub)x.sub=d.sub; }
+    else if (d.kind === 'kpi') x.kpi=d.kpi;
+    else if (d.kind === 'note') x.rows=[[d.text || '']];
+    return x;
+  }).filter(Boolean);
   const canChart = it => it.k === 'chart' || it.k === 'view';
   const tblHTML = d => `<div class="tw kc-tw"><table class="dtbl kc-t"><thead><tr>${d.head.map((h, i) => `<th class="${i >= (d.lead || 1) ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${d.rows.slice(0, 80).map(r => `<tr class="${r.cls || ''}">${r.c.map((c, i) => `<td class="${i >= (d.lead || 1) || (d.align && d.align[i] === 'r') ? 'num' : ''}">${typeof c === 'number' ? A.fmt(c) : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${d.rows.length > 80 ? `<p class="tag">${L(`Se muestran 80 de ${d.rows.length} filas.`, `Showing 80 of ${d.rows.length} rows.`)}</p>` : ''}`;
   const kpiHTML = k => `<div class="kc-kpi"><div class="v ${k.tone || ''}">${esc(fmtv(k.value, k.fmt))}</div>${k.sub ? `<div class="s">${esc(k.sub)}</div>` : ''}
@@ -551,7 +566,7 @@ function makeKit(A){
     requestAnimationFrame(() => { const el = A.root.querySelector('.kfree'); if (el && el.clientWidth && Math.abs(el.clientWidth - K.lastW) > 30){ K.lastW = el.clientWidth; A.render(); } });
     return `<div class="kit-scope"><div class="kpanel-bar"><button class="primary" data-kit="pAdd">${L('+ Añadir al panel', '+ Add to dashboard')}</button>
         <span class="tag">${L('Arrastra las tarjetas por su título a cualquier sitio (se alinean con las demás) y por sus bordes para cambiar el tamaño.', 'Drag cards by their title anywhere (they align with the others) and by their edges to resize them.')}</span><span class="sp" style="flex:1"></span>
-        <button data-kit="pNote">${L('+ Comentario', '+ Comment')}</button>${A.aiComments ? `<button data-kit="pAi">✨ ${L('Generar comentarios', 'Generate comments')}</button>` : ''}<button data-kit="pCompact" title="${esc(L('Subir las tarjetas para quitar los huecos', 'Move the cards up to remove the gaps'))}">${L('Quitar huecos', 'Remove gaps')}</button>
+        <button data-kit="pNote">${L('+ Comentario', '+ Comment')}</button>${A.aiComments ? `${A.aiBar ? A.aiBar() : ''}<button data-kit="pAi">✨ ${L('Generar comentarios', 'Generate comments')}</button>` : ''}<button data-kit="pCompact" title="${esc(L('Subir las tarjetas para quitar los huecos', 'Move the cards up to remove the gaps'))}">${L('Quitar huecos', 'Remove gaps')}</button>
         <span class="tag">${L('Imágenes', 'Images')}</span><div class="seg"><button data-kit="pTr" data-v="0" class="${tr ? '' : 'on'}">${L('Fondo blanco', 'White')}</button><button data-kit="pTr" data-v="1" class="${tr ? 'on' : ''}">${L('Transparente', 'Transparent')}</button></div>
         <button class="primary kp-go" data-kit="pPres" title="${esc(L('Ver el panel como diapositivas a pantalla completa', 'Show the dashboard as full-screen slides'))}">▶ ${L('Presentar', 'Present')}</button>
         <button data-kit="pPptx">${L('Exportar a PowerPoint', 'Export to PowerPoint')}</button>${A.gas ? `<button data-kit="pSlides">${L('Exportar a Google Slides', 'Export to Google Slides')}</button>` : ''}
@@ -605,13 +620,13 @@ function makeKit(A){
     const dmx = Math.max(...vals), dmn = Math.min(...vals), lineFit = (type === 'line') && dmn > 0 && dmn > dmx * 0.4;
     let mx = Math.max(0, dmx), mn = Math.min(0, dmn), tp = mx > 0 ? nice(mx) : 0, bt = mn < 0 ? -nice(-mn) : 0, span = (tp - bt) || 1, step = nice(span / 5);
     if (lineFit){ step = nice(((dmx - dmn) || dmx * 0.1 || 1) / 5); bt = Math.floor(dmn / step) * step; tp = Math.ceil(dmx / step) * step; if (tp === bt) tp = bt + step; span = tp - bt; }
-    const dig = step < 1 ? Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)) : 0, tl = v => dig ? A.fmtN(v, dig) : short(v);
+    const pctAxis = S2.length > 0 && S2.every(s => s.fmt === 'pct'), dig = step < 1 ? Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)) : 0, tl = v => pctAxis ? fmtv(v, 'pct') : dig ? A.fmtN(v, dig) : short(v), chartFmt = (s,v) => s.fmt==='pct'?fmtv(v,'pct'):A.fmt(v);
     const ticks = []; for (let v = bt; v <= tp + 1e-9; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
     if (horiz){ const lw = Math.min(W * 0.32, Math.max(60, ...cats.map(c => tw(c, 11.5))) + 10), L0 = 16 + lw, R0 = W - 20, B0 = H - 26, ph = B0 - top, gh = ph / cats.length, bh = Math.max(3, Math.min(22, (gh - 6) / S2.length - 2)), x = v => L0 + (R0 - L0) * (v - bt) / span;
       ticks.forEach(v => out.push(`<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${B0}" stroke="${v === 0 ? '#9CA3AF' : GRID}"/>`, T(x(v), H - 8, tl(v), {a:'middle', fs:10.5, fill:MUT})));
       cats.forEach((c, i) => { out.push(T(L0 - 8, top + gh * i + gh / 2 + 4, c.length > 34 ? c.slice(0, 33) + '…' : c, {a:'end', fs:11.5}));
         S2.forEach((s, j) => { const v = +s.v[i] || 0, x1 = x(Math.min(0, v)), x2 = x(Math.max(0, v)), y = top + gh * i + (gh - S2.length * (bh + 2)) / 2 + j * (bh + 2);
-          if (v) out.push(`<rect x="${x1}" y="${y}" width="${Math.max(1, x2 - x1)}" height="${bh}" rx="2" fill="${s.c || PAL[j % PAL.length]}"><title>${xe(`${c} · ${s.n}: ${A.fmt(v)}`)}</title></rect>`); }); });
+          if (v) out.push(`<rect x="${x1}" y="${y}" width="${Math.max(1, x2 - x1)}" height="${bh}" rx="2" fill="${s.c || PAL[j % PAL.length]}"><title>${xe(`${c} · ${s.n}: ${chartFmt(s,v)}`)}</title></rect>`); }); });
       return {W, H, svg:wrap(W, H, out)}; }
     const L0 = 16 + Math.max(...ticks.map(v => tw(tl(v), 10.5))) + 8, R0 = W - 16, B0 = H - 30, ph = B0 - top, y = v => top + ph * (tp - v) / span, gw = (R0 - L0) / cats.length;
     ticks.forEach(v => out.push(`<line x1="${L0}" x2="${R0}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#9CA3AF' : GRID}"/>`, T(L0 - 6, y(v) + 4, tl(v), {a:'end', fs:10.5, fill:MUT})));
@@ -620,7 +635,7 @@ function makeKit(A){
     if (type === 'line' || type === 'area'){ S2.forEach((s, j) => { const col = s.c || PAL[j % PAL.length], pts = cats.map((_, i) => s.v[i] == null ? null : [L0 + gw * i + gw / 2, y(+s.v[i])]).filter(Boolean);
         if (type === 'area' && pts.length > 1) out.push(`<path d="M${pts[0][0]},${y(0)} ${pts.map(p => `L${p[0]},${p[1]}`).join(' ')} L${pts[pts.length - 1][0]},${y(0)} Z" fill="${col}" opacity="${S2.length > 1 ? 0.25 : 0.35}"/>`);
         out.push(`<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`);
-        if (pts.length <= 40) pts.forEach((p, i) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#fff" stroke="${col}" stroke-width="2"><title>${xe(`${cats[i]} · ${s.n}: ${A.fmt(+s.v[i])}`)}</title></circle>`)); }); }
+        if (pts.length <= 40) pts.forEach((p, i) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#fff" stroke="${col}" stroke-width="2"><title>${xe(`${cats[i]} · ${s.n}: ${chartFmt(s,+s.v[i])}`)}</title></circle>`)); }); }
     else { const bw = stack ? Math.max(3, Math.min(46, gw * 0.62)) : Math.max(2, Math.min(34, (gw * 0.78) / S2.length - 2));
       cats.forEach((c, i) => { let pp = 0, nn = 0; const x0 = L0 + gw * i + (gw - (stack ? bw : S2.length * (bw + 2))) / 2;
         S2.forEach((s, j) => { const v = +s.v[i] || 0; if (!v) return; let a, b; if (stack){ if (v >= 0){ a = pp; b = pp + v; pp = b; } else { a = nn + v; b = nn; nn = a; } } else { a = Math.min(0, v); b = Math.max(0, v); }
@@ -659,6 +674,30 @@ function makeKit(A){
     if (d.kind === 'table') return tableSVG(Object.assign({}, d, {title:t}));
     const w = Math.max(2, Math.min(12, +it.w || 6)); return chartSVG(Object.assign({}, d, {title:t}), {w:opt.w || (w >= 9 ? 1200 : 760), h:opt.h || (w >= 9 ? 460 : 460)});
   }
+  // Diapositiva de una pestaña con las mismas coordenadas de la rejilla editable.
+  K.slideSVG = (list, o = {}) => {
+    const I = (list || []).slice(); if (!I.every(i => i.x != null && i.y != null && i.h)) pack(I);
+    const maxY = Math.max(1, ...I.map(i => (+i.y || 0) + (+i.h || defH(i)))), top = 132, pad = 48, gap = GAP, col = (1280 - pad * 2 - gap * 11) / 12, step = col + gap, scale = Math.min(1, 500 / maxY), x0 = pad;
+    const es = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+    const out = [o.transp ? '' : '<rect width="1280" height="720" fill="#fff"/>', `<text x="48" y="52" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#1F2937">${es(o.title)}</text>`, `<text x="48" y="82" font-family="Arial,sans-serif" font-size="16" fill="#6B7280">${es(o.sub)}</text>`];
+    I.slice().sort((a,b)=>(+a.y||0)-(+b.y||0)||(+a.x||0)-(+b.x||0)).forEach(it => { const g = itemSVG(it); if (!g) return; const inner = g.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(o.transp ? /<rect[^>]*fill="#fff"[^>]*\/>/g : /$^/, '');
+      const x = x0 + (+it.x||0) * step * scale, y = top + (+it.y||0) * scale, w = ((+it.w||6) * step - gap) * scale, h = (+it.h||defH(it)) * scale;
+      out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${g.W} ${g.H}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`); });
+    const svg=wrap(1280,720,out); return {W:1280,H:720,svg:o.transp?svg.replace('<rect width="1280" height="720" fill="#fff"/>',''):svg};
+  };
+  const slideViews = new Map(); let slideSeq = 0;
+  K.slideView = o => { if (!(A.slides === true || A.present && A.present(o.tabId) === true)) return ''; slideViews.clear(); const id = 'sv' + (++slideSeq), g = K.slideSVG(o.items || [], o); slideViews.set(id, {o,g});
+    return `<div class="kit-scope" style="max-width:1280px;margin:0 auto"><div style="width:100%;aspect-ratio:16/9;background:${o.transp?'transparent':'#fff'};border:1px solid var(--line);overflow:hidden"><svg viewBox="0 0 1280 720" style="display:block;width:100%;height:100%">${g.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'')}</svg></div><div class="kpanel-bar" style="margin-top:10px"><button data-kit="sCopy" data-sv="${id}">${L('Copiar diapositiva','Copy slide')}</button><button data-kit="sPng" data-sv="${id}">PNG</button><button data-kit="sPptx" data-sv="${id}">.pptx</button>${A.gas?`<button data-kit="sSlides" data-sv="${id}">${L('Google Slides','Google Slides')}</button>`:''}</div></div>`;
+  };
+  K.deckPptx = async list => { const slides=[]; let n=0; for(const o of list||[]){const g=K.slideSVG(o.items||[],o), blob=await png(g,3,!!o.transp), media={rid:'rIdImg'+(++n),name:`deck${n}.png`,bytes:new Uint8Array(await blob.arrayBuffer())};slides.push({xml:pic(0,0,SW,SH,media.rid),media:[media]});}return pptx(slides); };
+  K.deckSlides = async (list,name) => {if(!A.gas)throw new Error(L('Google Slides no está disponible.','Google Slides is unavailable.'));const blob=await K.deckPptx(list),b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob);});return A.gas('saveConverted',fileName(name||'presentacion'),b64,blob.type,'slides');};
+  async function slideExport(id, mode){ const v=slideViews.get(id); if(!v)return; try{ const blob=await png(v.g,3,!!v.o.transp), name=fileName(v.o.title||'diapositiva');
+    if(mode==='copy'){ try{ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); A.toast(L('Diapositiva copiada','Slide copied')); } catch(e){ A.download(name+'.png',blob); } return; }
+    if(mode==='png'){ A.download(name+'.png',blob); return; }
+    const media={rid:'rIdImg1',name:'slide.png',bytes:new Uint8Array(await blob.arrayBuffer())}, deckBlob=pptx([{xml:pic(0,0,SW,SH,'rIdImg1'),media:[media]}]);
+    if(mode==='slides'&&A.gas){ const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(deckBlob);}); const url=await A.gas('saveConverted',name,b64,deckBlob.type,'slides'); if(await A.confirm(L('Presentación creada. ¿Abrirla?','Presentation created. Open it?'))) window.open(url,'_blank'); return; }
+    A.download(name+'.pptx',deckBlob);
+  }catch(e){ A.alert(L('No se pudo crear la diapositiva: ','Could not create the slide: ')+(e.message||e)); } }
   function png(g, sc = 3, transp){
     let svg = g.svg; if (transp) svg = svg.replace(/<rect width="[\d.]+" height="[\d.]+" fill="#fff"\/>/, '');
     return new Promise((res, rej) => { const img = new Image();
@@ -790,17 +829,17 @@ function makeKit(A){
   // exportación de la vista del análisis a Excel (hoja sencilla)
   function xlsx(name, rows){
     const x = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])), col = i => { let s = ''; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
-    const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v === '' || v == null ? '' : typeof v === 'number' ? `<c r="${col(ci)}${ri + 1}" s="1"><v>${v}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri < 2 ? ' s="2"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('');
+    const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v === '' || v == null ? '' : typeof v === 'number' || v && typeof v === 'object' && typeof v.v === 'number' ? `<c r="${col(ci)}${ri + 1}" s="${v && v.pct ? '3' : '1'}"><v>${typeof v === 'number' ? v : v.v}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri < 2 ? ' s="2"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('');
     return new Blob([zip([['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
       ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
       ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(name).slice(0, 31)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
       ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'],
       ['xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${data}</sheetData></worksheet>`]])], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   }
   function pvXls(){
     const P = cfg(), X = compute(P), G = grid(P, X), V = P.vals, R = P.rows, C = P.cols;
-    const num = c => c.v == null ? '' : P.show === 'pct' && X.grand[c.n] ? r2(c.v / X.grand[c.n] * 100) : c.v;
+    const num = c => { if(c.v==null)return'';const m=mea(V[c.n].m),f=m&&m[3]; if(f==='pct')return fmtv(c.v,'pct'); if(f&&f.fmt==='pct')return {v:c.v,pct:true}; return P.show==='pct'&&X.grand[c.n]?r2(c.v/X.grand[c.n]*100):c.v; };
     const hdr = [...(R.length ? R.map(k => dim(k)[1]) : ['']), ...G.cols.flatMap(ct => V.map(v => [...ct.map((x, i) => lab(C[i], x)), V.length > 1 || !C.length ? valName(v) : ''].filter(Boolean).join(' · '))), ...(G.withTot ? V.map(v => 'Total' + (V.length > 1 ? ' · ' + valName(v) : '')) : [])];
     const rows = [[`${L('Análisis', 'Analysis')} · ${A.name() || A.appName()} · ${srcLabel(P.src)}`], hdr, ...G.body.map(r => [...(R.length ? (r.full || r.labels) : r.labels), ...r.cells.map(num)])];
     if (G.foot) rows.push(['Total', ...R.slice(1).map(() => ''), ...G.foot.map(num)]);
@@ -1003,6 +1042,10 @@ function makeKit(A){
       case 'pvRen': { const v = S().views.find(v => v.id === u.pvViewId); if (!v) return; const name = ((await A.prompt(L('Nuevo nombre de la vista:', 'New view name:'), v.name)) || '').trim(); if (!name) return; v.name = name; return A.commit(); }
       case 'pvDelV': { const s = S(), v = s.views.find(v => v.id === u.pvViewId); if (!v || !await A.confirm(L(`¿Eliminar la vista «${v.name}»?`, `Delete view “${v.name}”?`))) return;
         s.views = s.views.filter(x => x !== v); if (s.panel.items) s.panel.items = s.panel.items.filter(i => !(i.k === 'view' && i.ref === v.id)); u.pvViewId = null; A.saveUi(); return A.commit(); }
+      case 'sCopy': return slideExport(d.sv,'copy');
+      case 'sPng': return slideExport(d.sv,'png');
+      case 'sPptx': return slideExport(d.sv,'pptx');
+      case 'sSlides': return slideExport(d.sv,'slides');
       case 'pAdd': return addModal();
       case 'pAddOk': return addApply();
       case 'pAddClose': { const m = document.getElementById('kitModal'); if (m) m.remove(); return; }
@@ -1045,7 +1088,7 @@ function makeKit(A){
     A.commit();
   }
   function onChange(ev){
-    const t = ev.target, d = t.dataset; if (!d || !d.kitf) return; ev.stopImmediatePropagation();
+    const t = ev.target, d = t.dataset; if (A.aiBarEvent && t.closest && t.closest('[data-ai-bar]')){ A.aiBarEvent(t); return; } if (!d || !d.kitf) return; ev.stopImmediatePropagation();
     const u = U(), v = t.value;
     if (d.kitf === 'show' && d.kid){ const it = itemById(d.kid); if (it){ it.show = v; A.commit(); } return; }
     if (d.kitf === 'src'){ const P = cfg(); P.src = v; P.fsel = {}; return done(); }
@@ -1164,7 +1207,7 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 // todo el código va en su propio ámbito: sin variables globales que choquen con las que añade Google Apps Script a la página
 (() => {
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 // Dentro de Google Apps Script, los modelos y las exportaciones se guardan en Google Drive.
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
@@ -1173,6 +1216,12 @@ const STORE_KEY = 'reporte-cierre-v1';
 /* ---------- utilidades ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function aiLocal(){try{return JSON.parse(localStorage.getItem(STORE_KEY+'-ai')||'{}');}catch(e){return {};}}
+async function aiConfigClient(){if(GAS)return gas('aiConfig');const c=aiLocal(),p=c.p||{},out={},ready={};['gemini','daisei'].forEach(k=>{const x=p[k]||{},own=!!x.key;out[k]=Object.assign({name:k==='gemini'?'Gemini':'Daisei',url:k==='gemini'?'https://generativelanguage.googleapis.com':'',model:'',auth:'bearer',via:'browser'},x,{hasKey:own,hasOwnKey:own,keyTail:own?String(x.key).slice(-4):''});ready[k]=!!(own&&((out[k].via||'browser')==='browser'||k==='gemini'||out[k].url));});return {def:c.def||'gemini',p:out,ready};}
+function aiHeaders(x,key){const h={};h[x.auth==='api-key'?'api-key':x.auth==='x-api-key'?'x-api-key':'Authorization']=x.auth==='api-key'||x.auth==='x-api-key'?key:'Bearer '+key;return h;}
+function aiResult(o){const z=o&&o.choices&&o.choices[0]||{};return z.message&&z.message.content||z.text||o.output_text||o.text||o.response||o.content||'';}
+async function aiBrowserCall(provider,cfg,key,json,lang,prompt){const test=json==='{}';let r,o={},t,s,system=prompt&&!test?prompt.system:test?(lang==='en'?'Reply only: OK':'Responde solo: OK'):(lang==='en'?'You are a financial controller analyst. Write concise monthly closing comments based only on the supplied data.':'Eres analista financiero/controller. Redacta comentarios de cierre concisos basados solo en los datos proporcionados.'),user=prompt&&!test?prompt.user:test?(lang==='en'?'Connection test':'Prueba de conexión'):(lang==='en'?'Closing summary JSON:\n':'Resumen JSON del cierre:\n')+json;if(provider==='daisei'){try{r=await fetch(cfg.url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},aiHeaders(cfg,key)),body:JSON.stringify({model:cfg.model||undefined,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:.3,max_tokens:4000})});}catch(e){if(e instanceof TypeError)throw new Error(LG('El navegador no pudo conectar con Daisei: comprueba la URL, la red de la empresa o que el servicio permita llamadas desde el navegador (CORS).','The browser could not connect to Daisei: check the URL, company network, or whether the service allows browser calls (CORS).'));throw e;}t=await r.text();try{o=JSON.parse(t);}catch(e){}if(!r.ok)throw new Error('Daisei ('+r.status+'): '+String(o.error&&o.error.message||t.slice(0,300)));s=String(aiResult(o)||'').trim();if(!s)throw new Error(LG('Daisei devolvió una respuesta vacía.','Daisei returned an empty response.'));return s;}const model=String(cfg.model||'gemini-2.5-flash').replace(/^models\//,'');try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:system+'\n\n'+user}]}],generationConfig:{temperature:.3,maxOutputTokens:8192,...(/^gemini-2\.5/.test(model)?{thinkingConfig:{thinkingBudget:0}}:{})}})});}catch(e){if(e instanceof TypeError)throw new Error(LG('El navegador no pudo conectar con Gemini: comprueba la URL, la red de la empresa o que el servicio permita llamadas desde el navegador (CORS).','The browser could not connect to Gemini: check the URL, company network, or whether the service allows browser calls (CORS).'));throw e;}t=await r.text();try{o=JSON.parse(t);}catch(e){}if(!r.ok)throw new Error('Gemini ('+r.status+'): '+String(o.error&&o.error.message||t.slice(0,300)));s=((((o.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('').trim();if(!s)throw new Error(LG('Gemini devolvió una respuesta vacía.','Gemini returned an empty response.'));return s;}
+async function aiSettings(){closeMenu();let c=await aiConfigClient(),p=c.p;aiCfgCache=c;if(!document.getElementById('ai-settings-css')){const st=document.createElement('style');st.id='ai-settings-css';st.textContent='.ai-settings{position:fixed;inset:0;z-index:4999;background:#0005;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}.ai-settings .box{background:var(--panel,#fff);color:var(--ink,#222);width:min(620px,100%);padding:18px;border-radius:8px;box-shadow:0 12px 40px #0004;font:13px/1.5 Arial}.ai-settings h2{margin:0 0 12px}.ai-settings .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ai-settings fieldset{border:1px solid var(--line2,#ccc);border-radius:6px;padding:10px}.ai-settings label{display:block;margin:7px 0}.ai-settings input,.ai-settings select{box-sizing:border-box;width:100%;padding:6px;background:var(--input,#fff);color:inherit}.ai-settings .inline{display:flex;align-items:center;gap:6px}.ai-settings .inline input{width:auto}.ai-settings .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.ai-settings button{padding:6px 12px;cursor:pointer}.ai-settings small{color:var(--muted,#666)}@media(max-width:600px){.ai-settings .cols{grid-template-columns:1fr}}';document.head.appendChild(st);}const m=document.createElement('div');m.className='ai-settings';const section=(k,title)=>{const x=p[k],tail=x.hasKey?'•••• guardada (…'+(x.keyTail||'••••')+')':'';return `<fieldset data-ai="${k}"><legend>${title}</legend>${k==='daisei'?`<label>${LG('Nombre','Name')}<input data-f="name" value="${esc(x.name||'Daisei')}"></label><label>${LG('URL del API','API URL')}<input data-f="url" type="url" value="${esc(x.url)}" placeholder="https://…"></label>`:''}<label>${LG('Modelo (opcional)','Model (optional)')}<input data-f="model" value="${esc(x.model)}"></label><label>${LG('Clave','Key')}<input data-f="key" type="password" placeholder="${esc(tail||LG('Vacío = no cambiar','Blank = keep current'))}"></label><button type="button" data-action="clear">${LG('Borrar clave','Clear key')}</button>${k==='daisei'?`<label>${LG('Autenticación','Authentication')}<select data-f="auth"><option value="bearer">Bearer</option><option value="api-key">api-key</option><option value="x-api-key">x-api-key</option></select></label>`:''}<label>${LG('Llamar desde','Call from')}<select data-f="via"><option value="server">${LG('Servidor de Google','Google server')}</option><option value="browser">${LG('Mi navegador','My browser')}</option></select></label><small>${LG('En redes de empresa que bloquean llamadas externas, usa Mi navegador.','On company networks that block external calls, use My browser.')}</small><label class="inline"><input type="radio" name="ai-def" value="${k}" ${c.def===k?'checked':''}> ${LG('Usar por defecto','Use by default')}</label><button type="button" data-action="test">${LG('Probar','Test')}</button></fieldset>`;};m.innerHTML=`<div class="box"><h2>${LG('Configurar IA','AI settings')}</h2><div class="cols">${section('gemini','Gemini')}${section('daisei','Daisei')}</div><div class="ft"><button data-action="cancel">${LG('Cancelar','Cancel')}</button><button class="ok" data-action="save">${LG('Guardar','Save')}</button></div></div>`;document.body.appendChild(m);m.querySelectorAll('[data-ai]').forEach(fs=>{const x=p[fs.dataset.ai];fs.querySelector('[data-f="via"]').value=x.via||'server';if(fs.querySelector('[data-f="auth"]'))fs.querySelector('[data-f="auth"]').value=x.auth||'bearer';});const read=()=>{const n={def:m.querySelector('[name="ai-def"]:checked')?.value||'gemini',p:{}};m.querySelectorAll('[data-ai]').forEach(fs=>{const x={};fs.querySelectorAll('[data-f]').forEach(el=>x[el.dataset.f]=el.value);n.p[fs.dataset.ai]=x;});return n;};const save=async()=>{const n=read();if(GAS)c=await gas('aiSaveConfig',JSON.stringify(n));else{const old=aiLocal();for(const k of ['gemini','daisei']){const prev=old.p&&old.p[k]||{};if(n.p[k].key==='-')delete n.p[k].key;else if(!n.p[k].key)n.p[k].key=prev.key||'';}localStorage.setItem(STORE_KEY+'-ai',JSON.stringify(n));c=await aiConfigClient();}p=c.p;aiCfgCache=c;};m.onclick=async ev=>{const b=ev.target.closest('[data-action]');if(!b)return;const act=b.dataset.action;if(act==='cancel'){m.remove();return;}const fs=b.closest('[data-ai]');if(act==='clear'){fs.querySelector('[data-f="key"]').value='-';return;}try{if(act==='save'){await save();await uiAlert(LG('Configuración guardada.','Settings saved.'));m.remove();return;}if(act==='test'){await save();const k=fs.dataset.ai,x=c.p[k];if(!c.ready[k]&&!(x.hasOwnKey||x.hasKey))throw new Error(LG('Guarda una clave antes de probar.','Save a key before testing.'));if(GAS){if(x.via==='browser'){const key=await gas('aiBrowserKey',k);await aiBrowserCall(k,x,key,'{}','es');}else await gas('aiTest',k);}else{if(x.via!=='browser')throw new Error(LG('En local, configura Mi navegador.','In local mode, choose My browser.'));await aiBrowserCall(k,x,x.key,'{}','es');}await uiAlert(LG('Conexión correcta.','Connection successful.'));}}catch(e){await uiAlert(String(e.message||e));}};}
 const uid = () => Math.random().toString(36).slice(2, 9);
 const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
 const pad = n => String(n).padStart(2, '0');
@@ -1204,7 +1253,8 @@ const natCmp = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'es', {n
 let ui = {tab:'datos', lang:'es', lang2:'', dec:2};
 try{ const u = JSON.parse(localStorage.getItem(STORE_KEY+'-ui') || 'null'); if (u) ui = Object.assign(ui, u); }catch(e){}
 if (!['datos','analisis','panel'].includes(ui.tab) && !String(ui.tab).startsWith('t:')) ui.tab = 'datos';
-function saveUi(){ try{ localStorage.setItem(STORE_KEY+'-ui', JSON.stringify(ui)); }catch(e){} }
+ui.present = {};
+function saveUi(){ try{ const u=Object.assign({},ui); delete u.present; localStorage.setItem(STORE_KEY+'-ui', JSON.stringify(u)); }catch(e){} }
 
 /* ---------- francés y alemán (traducción automática) ----------
    La app está escrita en español e inglés. En francés o alemán trabaja en inglés y cada texto pasa por __suiteT, que lo
@@ -1270,6 +1320,8 @@ if (ui.lang !== 'en') ui.lang = 'es';
 const EN = () => ui.lang === 'en';
 const LG = (es, en) => EN() ? (window.__suiteT ? __suiteT(en) : en) : es;
 const TXT_EN = {
+  'Configurar IA…':'AI settings…',
+  'Compartir':'Share',
   // textos heredados de Escalación de Pagos (diálogos de Drive, versiones, logo…); los propios de esta app van después y mandan
   'Escalación de Pagos':'Payment Escalation', 'Nombre del modelo':'Model name', 'Guardar':'Save', 'Guardar (Ctrl/Cmd+S)':'Save (Ctrl/Cmd+S)',
   'Guardar en Google Drive (Ctrl/Cmd+S)':'Save to Google Drive (Ctrl/Cmd+S)', 'Guardar como…':'Save as…', 'Guardar con otro nombre o en otra carpeta':'Save with another name or in another folder',
@@ -1508,8 +1560,10 @@ function applyLang(){
   if (EN()) trTree(document.body); else untrTree(document.body);
 }
 
-const blank = () => ({app:'reporte-cierre', v:1, name:'', src:{hdr:19, sheet:'', drive:null, dismissed:{}, types:{}}, data:null, kit:{views:[], panel:{}}, tabs:[]});
+const blank = () => ({app:'reporte-cierre', v:1, name:'', src:{hdr:19, sheet:'', drive:null, dismissed:{}, types:{}}, hist:[], cur:'', kit:{views:[], panel:{}}, tabs:[]});
+function bindData(s){ Object.defineProperty(s,'data',{configurable:true,enumerable:false,get(){return s.hist.find(x=>x.period===s.cur)||null;},set(d){if(!d)return;let p=d.period||s.cur||periodFromName(d.file)||String(d.loadedAt||new Date().toISOString()).slice(0,7);if(!/^\d{4}-\d{2}$/.test(p))p=new Date().toISOString().slice(0,7);d.period=p;const i=s.hist.findIndex(x=>x.period===p);if(i<0)s.hist.push(d);else s.hist[i]=d;s.hist.sort((a,b)=>a.period.localeCompare(b.period));s.cur=p;}});return s; }
 function normalize(s){
+  const legacy=s&&s.app==='reporte-cierre'&&!Array.isArray(s.hist)&&s.data&&Array.isArray(s.data.rows)?s.data:null;
   s = Object.assign(blank(), s && s.app === 'reporte-cierre' ? s : {});
   if (!s.src || typeof s.src !== 'object') s.src = blank().src;
   s.src = Object.assign(blank().src, s.src);
@@ -1517,34 +1571,47 @@ function normalize(s){
   if (!s.kit || typeof s.kit !== 'object') s.kit = {views:[], panel:{}};
   if (!Array.isArray(s.kit.views)) s.kit.views = []; if (!s.kit.panel) s.kit.panel = {}; if (!Object.prototype.hasOwnProperty.call(s.kit.panel, 'items')) s.kit.panel.items = null;
   if (!Array.isArray(s.tabs)) s.tabs = [];
+  if(!Array.isArray(s.hist))s.hist=[];
+  if(legacy&&!s.hist.length){const d=legacy,p=periodFromName(d.file)||String(d.loadedAt||new Date().toISOString()).slice(0,7);d.period=p;s.hist=[d];s.cur=p;}
+  s.hist=s.hist.filter(x=>x&&Array.isArray(x.rows)&&/^\d{4}-\d{2}$/.test(x.period)).sort((a,b)=>a.period.localeCompare(b.period));
+  s.cur=s.hist.some(x=>x.period===s.cur)?s.cur:((s.hist.length?s.hist[s.hist.length-1].period:''));
   s.tabs = s.tabs.filter(t => t && typeof t === 'object').map(t => Object.assign({id:uid(), name:'Informe', panel:{items:[]}}, t));
   const valid = new Set(s.kit.views.map(v=>v.id));
   [s.kit, ...s.tabs.map(t=>{if(!t.panel)t.panel={items:[]};return {panel:t.panel};})].forEach(x=>{if(Array.isArray(x.panel.items))x.panel.items=x.panel.items.filter(i=>i.k!=='view'||valid.has(i.ref));});
-  s.v = 1; s.app = 'reporte-cierre'; return s;
+  s.v = 1; s.app = 'reporte-cierre'; return bindData(s);
 }
 function load(){ try{ const t = localStorage.getItem(STORE_KEY); if (t) return normalize(JSON.parse(t)); }catch(e){} return null; }
 let state = load() || normalize(blank());
-let dirty = false, fileHandle = null, fileName = '', lastSnap = JSON.stringify(state), undoStack = [], redoStack = [];
+function stateSnap(s){const o=Object.assign({},s);delete o.hist;return JSON.stringify(o);}
+let dirty = false, fileHandle = null, fileName = '', lastSnap = stateSnap(state), undoStack = [], redoStack = [], histSnap = JSON.stringify(state.hist), histVersion = 0, lastSnapHistVersion = 0, histSnaps = new Map([[0,JSON.stringify(state.hist)]]), quotaWarned = false, rowsCache = new Map();
 // archivo de Drive del modelo abierto (solo en Apps Script): id, fecha de modificación conocida y carpeta
 let driveId = '', driveStamp = '', driveFolder = '', driveRO = false;   // driveRO: archivo de Drive compartido conmigo solo para ver
 try{ dirty = localStorage.getItem(STORE_KEY+'-dirty') === '1'; fileName = localStorage.getItem(STORE_KEY+'-fname') || '';
   const dv = localStorage.getItem(STORE_KEY+'-drive') || ''; if (dv){ try{ const o = JSON.parse(dv); driveId = o.id || ''; driveStamp = o.stamp || ''; driveFolder = o.folder || ''; driveRO = !!o.ro; }catch(e){ driveId = dv; } } }catch(e){}
 function persist(){
-  try{ localStorage.setItem(STORE_KEY, lastSnap); localStorage.setItem(STORE_KEY+'-dirty', dirty ? '1' : '0'); localStorage.setItem(STORE_KEY+'-fname', fileName); localStorage.setItem(STORE_KEY+'-drive', JSON.stringify({id:driveId, stamp:driveStamp, folder:driveFolder, ro:driveRO})); }catch(e){}
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); localStorage.setItem(STORE_KEY+'-dirty', dirty ? '1' : '0'); localStorage.setItem(STORE_KEY+'-fname', fileName); localStorage.setItem(STORE_KEY+'-drive', JSON.stringify({id:driveId, stamp:driveStamp, folder:driveFolder, ro:driveRO})); }catch(e){if(!quotaWarned&&e&&(/quota/i.test(e.name||'')||e.code===22||e.code===1014)){quotaWarned=true;uiAlert(LG('El histórico supera el espacio disponible del navegador. Se mantienen los datos en esta sesión; guarda el modelo en un archivo o Drive.','The history exceeds the browser storage limit. Data remains in this session; save the model to a file or Drive.'));}}
 }
 // cada cambio: guarda en el navegador, apila para deshacer y repinta (tras el foco, para no perder la casilla siguiente)
+function undoSnap(s,hv){return JSON.stringify({o:JSON.parse(s),h:hv});}
 function commit(){
-  const snap = JSON.stringify(state);
-  if (snap !== lastSnap){ undoStack.push(lastSnap); if (undoStack.length > 200) undoStack.shift(); redoStack = []; lastSnap = snap; dirty = true; persist(); }
+  const hs=JSON.stringify(state.hist);if(hs!==histSnap){histSnap=hs;histVersion++;histSnaps.set(histVersion,hs);rowsCache.clear();}
+  const snap = stateSnap(state);
+  if (snap !== lastSnap || histVersion!==lastSnapHistVersion){ undoStack.push(undoSnap(lastSnap,lastSnapHistVersion)); if (undoStack.length > 200) undoStack.shift(); redoStack = []; lastSnap = snap; lastSnapHistVersion=histVersion; dirty = true; persist(); }
   setTimeout(render, 0);
 }
-function restoreSnap(snap){ lastSnap = snap; state = normalize(JSON.parse(snap)); dirty = true; persist(); render(); }
-function undo(){ if (!undoStack.length) return; redoStack.push(lastSnap); restoreSnap(undoStack.pop()); toast('Cambio deshecho'); }
-function redo(){ if (!redoStack.length) return; undoStack.push(lastSnap); restoreSnap(redoStack.pop()); toast('Cambio rehecho'); }
+function restoreSnap(snap){let x=JSON.parse(snap);if(x&&x.o&&Number.isInteger(x.h)){x.o.hist=JSON.parse(histSnaps.get(x.h)||histSnap);x=x.o;}state=normalize(x);const hs=JSON.stringify(state.hist);if(hs!==histSnap){histSnap=hs;histVersion++;histSnaps.set(histVersion,hs);rowsCache.clear();}lastSnap=stateSnap(state);lastSnapHistVersion=histVersion;dirty=true;persist();render();}
+function undo(){ if (!undoStack.length) return; redoStack.push(undoSnap(lastSnap,lastSnapHistVersion)); restoreSnap(undoStack.pop()); toast('Cambio deshecho'); }
+function redo(){ if (!redoStack.length) return; undoStack.push(undoSnap(lastSnap,lastSnapHistVersion)); restoreSnap(redoStack.pop()); toast('Cambio rehecho'); }
 
 /* ---------- pintado ---------- */
 
 const VIEWS = {};
+function slideSub(tab){const refs=(tab?.panel?.items||[]).filter(i=>i.k==='view').map(i=>state.kit.views.find(v=>v.id===i.ref)?.cfg?.src||''),cmp=refs.find(s=>s.startsWith('cmp:'));let s=LG('Mes actual · ','Current month · ')+(state.cur?mLabel(state.cur):'');if(cmp){const id=cmp==='cmp:prev'?periodBefore(state.cur):cmp==='cmp:yoy'?`${+String(state.cur).slice(0,4)-1}-${String(state.cur).slice(5,7)}`:cmp.slice(4);s+=' · '+LG('comparado con ','compared with ')+mLabel(id);}return s;}
+async function exportReportDeck(slides){
+  closeMenu();if(!state.tabs.length){await uiAlert(LG('No hay pestañas de informe para incluir.','There are no report tabs to include.'));return;}
+  const deck=state.tabs.map(tab=>{const prev=ui.tab;let items=[];try{ui.tab='t:'+tab.id;items=curStore().panel.items||[];}finally{ui.tab=prev;}return {items,title:tab.name,sub:slideSub(tab),transp:!!tab.panel?.transp};});
+  try{if(slides){if(!GAS)return;await KIT.deckSlides(deck,LG('Presentación del informe','Report presentation'));toast(LG('Presentación de Google Slides creada en Drive.','Google Slides presentation created in Drive.'));}else downloadBlob('presentacion_informe.pptx',await KIT.deckPptx(deck));}catch(e){await uiAlert(LG('No se pudo crear la presentación: ','Could not create the presentation: ')+(e.message||e));}
+}
 function render(){
   const liveViews=new Set((state.kit.views||[]).map(v=>v.id));
   [state.kit,...state.tabs.map(t=>({panel:t.panel||{items:[]}}))].forEach(x=>{if(x.panel&&Array.isArray(x.panel.items))x.panel.items=x.panel.items.filter(i=>i.k!=='view'||liveViews.has(i.ref));});
@@ -1553,11 +1620,12 @@ function render(){
   if(!tabs.some(t=>t.id===ui.tab))ui.tab='datos';
   $('#tabs').innerHTML = tabs.map(t => `<button data-tab="${esc(t.id)}" class="${ui.tab === t.id ? 'on' : ''}" ${t.id.startsWith('t:')?'data-report="'+esc(t.id.slice(2))+'" data-notr':''}>${esc(t.name)}${t.id.startsWith('t:')&&ui.tab===t.id?' ▾':''}</button>`).join('') + '<button data-a="newTab" title="Nueva pestaña">+</button>';
   const title=ui.tab==='datos'?LG('Datos','Data'):ui.tab==='analisis'?LG('Análisis','Analysis'):ui.tab==='panel'?LG('Panel','Dashboard'):(state.tabs.find(t=>'t:'+t.id===ui.tab)?.name||LG('Informe','Report'));
-  const view=VIEWS[ui.tab]||(ui.tab.startsWith('t:')?()=>KIT.panelView():null);
-  $('#main').innerHTML = dataBanner() + `<div class="crumb"><h1>${esc(title)}</h1></div>` + (view?view():VIEWS.datos());
+  const isReport=ui.tab.startsWith('t:'), tabId=isReport?ui.tab.slice(2):'', tab=state.tabs.find(t=>t.id===tabId), present=!!(isReport&&ui.present&&ui.present[tabId]);
+  const view=VIEWS[ui.tab]||(isReport?()=>present?KIT.slideView({tabId,items:curStore().panel.items||[],title:tab?.name||title,sub:slideSub(tab),transp:!!curStore().panel.transp}):KIT.panelView():null);
+  $('#main').innerHTML = dataBanner() + `<div class="crumb"><h1${isReport?' data-notr':''}>${esc(title)}</h1><span class="sp"></span>${isReport?`<button data-present="${esc(tabId)}" data-value="${present?'0':'1'}">${present?LG('Editar','Edit'):LG('Presentación','Presentation')}</button>`:''}${state.hist.length?`<label class="muted">${LG('Mes actual','Current month')} <select data-data="cur" style="font-size:12px;width:auto">${state.hist.map(h=>`<option value="${h.period}" ${h.period===state.cur?'selected':''}>${h.period}</option>`).join('')}</select></label>`:''}</div>` + (view?view():VIEWS.datos());
   $('#potabs').hidden = true; updateUndoUI(); updateSaveState();
   $('#foot').textContent = `${LG('Reporte cierre','Closing report')} · ${LG('versión','version')} ${APP_VERSION}`;
-  $('#stInfo').textContent = state.data ? `${state.data.rows.length} ${LG('filas','rows')} · ${state.data.cols.length} ${LG('columnas','columns')}` : '';
+  const pvsrc=ui.pv?.src||'',cmpid=pvsrc==='cmp:prev'?periodBefore(state.cur):pvsrc==='cmp:yoy'?`${+String(state.cur).slice(0,4)-1}-${String(state.cur).slice(5,7)}`:pvsrc.startsWith('cmp:')?pvsrc.slice(4):'';$('#stInfo').textContent = state.data ? `${state.data.rows.length} ${LG('filas','rows')} · ${state.data.cols.length} ${LG('columnas','columns')}${pvsrc.startsWith('cmp:')&&!state.hist.some(h=>h.period===cmpid)?' · '+LG(`No hay ${mLabel(cmpid)} en el histórico`,`There is no ${mLabel(cmpid)} in history`):''}` : '';
 }
 
 $('#tabs').addEventListener('click', async ev => {
@@ -1598,6 +1666,7 @@ async function onChange(ev){
   if (t.dataset && t.dataset.dec){ ui.dec = Number(t.dataset.dec) || 0; saveUi(); return render(); }
 }
 async function onClick(ev){
+  const pres=ev.target.closest('[data-present]'); if(pres){ui.present=ui.present||{};ui.present[pres.dataset.present]=pres.dataset.value==='1';render();return;}
   const t = ev.target.closest('[data-a]'); if (!t) return;
   if (t.dataset.a === 'undo') undo(); else if (t.dataset.a === 'redo') redo();
   else if (t.dataset.a === 'close'){ mback.hidden = true; $('#modal').innerHTML = ''; }
@@ -1773,6 +1842,7 @@ function normalizeSheet(name, sheets){
   return {file:'',fileId:'',updated:'',loadedAt:new Date().toISOString(),sheet:sh.name,cols:specs.map(({c,...x})=>x),rows, sheetNames:sheets.map(x=>x.name)};
 }
 // fecha de Excel (número de serie) o texto dd/mm/aaaa, aaaa-mm-dd
+function periodFromName(name){ const s=norm(String(name||''));let m=s.match(/(?:^|\D)(20\d{2})[-_ ]?(0?[1-9]|1[0-2])(?:\D|$)/);if(m)return m[1]+'-'+pad(+m[2]);m=s.match(/(?:^|\D)(0?[1-9]|1[0-2])[-_ ](20\d{2})(?:\D|$)/);if(m)return m[2]+'-'+pad(+m[1]);const months={enero:1,ene:1,january:1,jan:1,febrero:2,feb:2,february:2,marzo:3,mar:3,march:3,abril:4,abr:4,april:4,apr:4,mayo:5,may:5,junio:6,jun:6,june:6,julio:7,jul:7,july:7,agosto:8,ago:8,august:8,aug:8,septiembre:9,setiembre:9,sep:9,september:9,octubre:10,oct:10,october:10,noviembre:11,nov:11,november:11,diciembre:12,dic:12,december:12,dec:12};m=s.match(/([a-z]+)[ ._-]+(\d{2,4})/);if(!m)m=s.match(/(\d{2,4})[ ._-]+([a-z]+)/);if(m){let mon,yr;if(/^\d/.test(m[1])){yr=m[1];mon=m[2];}else{mon=m[1];yr=m[2];}const n=months[mon];if(n){yr=yr.length===2?'20'+yr:yr;if(+yr>=2000&&+yr<=2099)return yr+'-'+pad(n);}}return ''; }
 function toDate(v){
   if (v == null || v === '') return '';
   if (typeof v === 'number'){ if (v < 20000 || v > 80000) return ''; const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; }
@@ -1990,7 +2060,7 @@ async function loadModel(text, handle, name){
   let s; try{ s = JSON.parse(text); if (!s || s.app !== 'reporte-cierre') throw 0; }catch(e){ uiAlert('El archivo no es un modelo de Reporte cierre válido.'); return false; }
   if (dirty && !await uiConfirm('Hay cambios sin guardar en el modelo actual. ¿Abrir el archivo de todos modos?')) return false;
   state = normalize(s);
-  undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); fileHandle = handle || null; fileName = name || ''; driveId = ''; driveStamp = ''; driveFolder = ''; driveRO = false; dirty = false; persist(); render(); if(GAS && state.src.drive) syncDataDrive();
+  undoStack = []; redoStack = []; lastSnap = stateSnap(state); lastSnapHistVersion=histVersion; fileHandle = handle || null; fileName = name || ''; driveId = ''; driveStamp = ''; driveFolder = ''; driveRO = false; dirty = false; persist(); render(); if(GAS && state.src.drive) syncDataDrive();
 }
 async function openFile(){
   if (GAS) return openFromDrive();
@@ -2018,9 +2088,9 @@ document.addEventListener('click', ev => {
   if (t){ ev.stopPropagation(); const m = document.getElementById(t.dataset.menu), was = m.hidden; closeMenu(); m.hidden = !was; return; }
   if (!ev.target.closest('.menuwrap')) closeMenu();
   const b = ev.target.closest('header [data-m]'); if (!b) return; if (!/^dec/.test(b.dataset.m)) closeMenu();
-  ({open:openFile, saveAs:saveAsFile, dec0:() => { ui.dec = 0; saveUi(); render(); }, dec2:() => { ui.dec = 2; saveUi(); render(); },
-    new:async () => { if (dirty && !await uiConfirm('Hay cambios sin guardar. ¿Empezar un modelo nuevo?')) return; state = normalize(blank()); fileHandle = null; fileName = ''; driveId = ''; driveStamp = ''; driveFolder = ''; driveRO = false; undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); dirty = false; persist(); render(); },
-    export:exportData, print:() => window.print(), sample:loadSample,
+  ({open:openFile, saveAs:saveAsFile, aiSettings, dec0:() => { ui.dec = 0; saveUi(); render(); }, dec2:() => { ui.dec = 2; saveUi(); render(); },
+    new:async () => { if (dirty && !await uiConfirm('Hay cambios sin guardar. ¿Empezar un modelo nuevo?')) return; state = normalize(blank()); fileHandle = null; fileName = ''; driveId = ''; driveStamp = ''; driveFolder = ''; driveRO = false; undoStack = []; redoStack = []; lastSnap = stateSnap(state); lastSnapHistVersion=histVersion; dirty = false; persist(); render(); },
+    export:exportData, reportPptx:()=>exportReportDeck(false), reportSlides:()=>exportReportDeck(true), print:() => window.print(), sample:loadSample,
     logo:() => $('#logoIn').click(), versions:openVersions, logoOff:() => { logoUrl = ''; try{ localStorage.removeItem(STORE_KEY+'-logo'); }catch(e){} showLogo(); toast('Logo quitado'); }})[b.dataset.m]?.(); });
 
 /* ---------- logo de la empresa (menú ⋯): se guarda en este navegador y sale a la izquierda de la barra azul ---------- */
@@ -2041,48 +2111,66 @@ $('#logoIn').onchange = ev => { const f = ev.target.files[0]; ev.target.value = 
 /* ---------- datos de ejemplo ---------- */
 async function loadSample(){
   const headers=['Sociedad','Cuenta','Descripción','Área','Fecha','Real','Presupuesto','Año anterior'];
-  const rows=[...Array.from({length:18},()=>[]),headers]; const areas=['Comercial','Operaciones','Finanzas','Tecnología','Personas','Marketing'];
-  for(let i=0;i<120;i++){const m=i%12,area=areas[i%areas.length],base=18000+(i*137)%22000;rows.push([`Sociedad ${1+i%3}`,String(600000+i%40),`Concepto ${1+i%18}`,area,`${2026}-${pad(m+1)}-${new Date(2026,m+1,0).getDate()}`,base,Math.round(base*(.92+(i%9)/100)),Math.round(base*(.86+(i%13)/100))]);}
-  state=normalize(blank());state.name=LG('Ejemplo de cierre','Closing report sample');state.data=normalizeSheet('',[{name:'Datos',rows}]);state.data.file=LG('Ejemplo de cierre','Closing report sample');
+  state=normalize(blank());state.name=LG('Ejemplo de cierre','Closing report sample');const areas=['Comercial','Operaciones','Finanzas','Tecnología','Personas','Marketing'];
+  state.hist=['2026-09','2026-10','2026-11'].map((period,mi)=>{const rows=[...Array.from({length:18},()=>[]),headers];for(let i=0;i<120;i++){const m=i%12,area=areas[i%areas.length],base=18000+(i*137)%22000,trend=1+mi*.035;rows.push([`Sociedad ${1+i%3}`,String(600000+i%40),`Concepto ${1+i%18}`,area,`${period}-${new Date(+period.slice(0,4),+period.slice(5,7),0).getDate()}`,Math.round(base*trend),Math.round(base*trend*(.92+(i%9)/100)),Math.round(base*(.86+(i%13)/100))]);}const d=normalizeSheet('',[{name:'Datos',rows}]);d.period=period;d.file=LG('Ejemplo de cierre','Closing report sample')+' '+period;return d;});state.cur='2026-11';
   const tab={id:uid(),name:LG('Resumen','Summary'),panel:{items:[]}};state.tabs=[tab];
-  state.kit.views=[{id:uid(),name:LG('Real por área','Actual by area'),cfg:{src:'',rows:['area'],cols:[],vals:[{m:'real',agg:'sum'}],fz:[],fsel:{},show:'val',heat:true,sub:true,q:''}}];
-  tab.panel.items.push({k:'view',ref:state.kit.views[0].id,w:6,show:'table'});ui.tab='datos';commit();toast(LG('Ejemplo cargado: 120 filas','Sample loaded: 120 rows'));
+  state.kit.views=[{id:uid(),name:LG('Real por área · comparado','Actual by area · compared'),cfg:{src:'cmp:prev',rows:['area'],cols:[],vals:[{m:'real__now',agg:'sum'},{m:'real__cmp',agg:'sum'},{m:'real__delta',agg:'sum'},{m:'real__pct',agg:'sum'}],fz:[],fsel:{},show:'val',heat:true,sub:true,q:''}},{id:uid(),name:LG('Real por periodo','Actual by period'),cfg:{src:'hist',rows:['period'],cols:[],vals:[{m:'real',agg:'sum'}],fz:[],fsel:{},show:'val',heat:true,sub:true,q:''}}];
+  tab.panel.items.push({k:'view',ref:state.kit.views[0].id,w:12,show:'table'},{k:'view',ref:state.kit.views[1].id,w:12,show:'chart'});ui.tab='datos';commit();toast(LG('Ejemplo cargado: 120 filas por mes','Sample loaded: 120 rows per month'));
 }
 
 /* ---------- arranque ---------- */
 // acceso para depurar desde la consola del navegador
 /* ---------- Adaptador provisional del kit ---------- */
 function fmtWhen(v){ return v ? new Date(v).toLocaleString(EN()?'en-GB':'es-ES') : '—'; }
-function newestFile(){ const d=state.src.drive, data=state.data; if(!d)return null; return Object.entries(d.files||{}).map(([id,f])=>({id,...f})).filter(f=>f.new && state.src.dismissed[f.id]!==f.updated && !(data&&data.fileId===f.id&&data.updated===f.updated) && (!f.err)).sort((a,b)=>String(b.updated).localeCompare(String(a.updated)))[0]||null; }
+function newestFile(){ const d=state.src.drive;if(!d)return null;return Object.entries(d.files||{}).map(([id,f])=>({id,...f})).filter(f=>f.new&&state.src.dismissed[f.id]!==f.updated&&!state.hist.some(h=>h.fileId===f.id&&h.updated===f.updated)&&!f.err).sort((a,b)=>String(b.updated).localeCompare(String(a.updated)))[0]||null; }
 async function readFileObj(f){ try{ const sheets=await readSheetBuf(f.name,await f.arrayBuffer()); const d=normalizeSheet(state.src.sheet,sheets); d.file=f.name; return d; }catch(e){ uiAlert(LG('No se pudo leer el archivo: ','Could not read the file: ')+e.message); } }
-async function loadLocalFile(f){ const d=await readFileObj(f); if(!d)return; d.fileId=''; d.updated=''; state.data=d;if(!state.kit.panel.items?.length)state.kit.panel.items=null; ui.tab='datos'; commit(); toast(LG(`Cargado ${f.name}: ${d.rows.length} filas`,`Loaded ${f.name}: ${d.rows.length} rows`)); }
-async function loadDriveFile(id){ try{ const out=await gas('getReadings',[id]); const item=Array.isArray(out)?out[0]:out; if(item.error) throw Error(item.error); const bytes=Uint8Array.from(atob(item.b64),c=>c.charCodeAt(0)); const sheets=await readSheetBuf(item.name,new Uint8Array(bytes).buffer); const d=normalizeSheet(state.src.sheet,sheets); d.file=item.name; d.fileId=id; d.updated=item.updated||state.src.drive.files[id]?.updated||''; state.data=d;if(!state.kit.panel.items?.length)state.kit.panel.items=null; state.src.dismissed[id]=false; if(state.src.drive?.files?.[id])state.src.drive.files[id].new=false; commit(); toast(LG(`Cargado ${d.file}: ${d.rows.length} filas`,`Loaded ${d.file}: ${d.rows.length} rows`)); }catch(e){ uiAlert(LG('No se pudo leer: ','Could not read: ')+e.message+LG('; sube el archivo como .xlsx','; upload the file as .xlsx')); } }
+function nextPeriod(){const d=new Date();return state.hist.length?periodAfter(state.hist[state.hist.length-1].period):`${d.getFullYear()}-${pad(d.getMonth()+1)}`;}
+function periodAfter(p){const d=new Date(Number(p.slice(0,4)),Number(p.slice(5,7)),1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;}
+function periodBefore(p){if(!p)return'';const d=new Date(Number(p.slice(0,4)),Number(p.slice(5,7))-2,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;}
+async function choosePeriod(file){let p=periodFromName(file);if(!p){p=await uiPrompt(LG('Indica el periodo del archivo (AAAA-MM)','Enter the file period (YYYY-MM)'),nextPeriod());if(p==null)return '';p=p.trim();if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(p)){uiAlert(LG('El periodo debe tener formato AAAA-MM.','The period must use YYYY-MM format.'));return '';}}const old=state.hist.find(h=>h.period===p);if(old&&!await uiConfirm(LG(`¿Sustituir los datos de ${p}?`,`Replace the data for ${p}?`)))return '';return p;}
+function addHistory(d,p){d.period=p;const old=state.hist.findIndex(h=>h.period===p);if(old>=0)state.hist.splice(old,1);state.hist.push(d);state.hist.sort((a,b)=>a.period.localeCompare(b.period));state.cur=p;}
+async function loadLocalFile(f){ const d=await readFileObj(f);if(!d)return;const p=await choosePeriod(f.name);if(!p)return;d.fileId='';d.updated='';addHistory(d,p);if(!state.kit.panel.items?.length)state.kit.panel.items=null;ui.tab='datos';commit();toast(LG(`Cargado ${f.name}: ${d.rows.length} filas`,`Loaded ${f.name}: ${d.rows.length} rows`)); }
+async function loadDriveFile(id,quiet,period){ try{ const out=await gas('getReadings',[id]); const item=Array.isArray(out)?out[0]:out; if(item.error) throw Error(item.error);const p=period||await choosePeriod(item.name);if(!p)return;const bytes=Uint8Array.from(atob(item.b64),c=>c.charCodeAt(0));const sheets=await readSheetBuf(item.name,new Uint8Array(bytes).buffer);const d=normalizeSheet(state.src.sheet,sheets);d.file=item.name;d.fileId=id;d.updated=item.updated||state.src.drive.files[id]?.updated||'';addHistory(d,p);if(!state.kit.panel.items?.length)state.kit.panel.items=null;state.src.dismissed[id]=false;if(state.src.drive?.files?.[id])state.src.drive.files[id].new=false;commit();if(!quiet)toast(LG(`Cargado ${d.file}: ${d.rows.length} filas`,`Loaded ${d.file}: ${d.rows.length} rows`));return true;}catch(e){uiAlert(LG('No se pudo leer: ','Could not read: ')+e.message+LG('; sube el archivo como .xlsx','; upload the file as .xlsx'));return false;} }
 async function syncAllData(){ if(!GAS||!state.src.drive)return; await syncDataDrive(); }
 async function syncDataDrive(){ if(!GAS||!state.src.drive)return; try{ const list=await gas('listReadings',state.src.drive.id); const fs=Array.isArray(list)?list:(list.files||[]), old=state.src.drive.files||{}, next={}; fs.forEach(f=>{const changed=!old[f.id]||old[f.id].updated!==f.updated;next[f.id]={name:f.name,updated:f.updated,at:f.updated,new:changed||!!old[f.id]?.new};}); ui.driveLast=new Date().toISOString(); if(JSON.stringify(old)!==JSON.stringify(next)){state.src.drive.files=next;if(list.name)state.src.drive.name=list.name;commit();}else render(); }catch(e){ uiAlert(LG('No se pudo comprobar Drive: ','Could not check Drive: ')+e.message); } }
 function dataBanner(){ const f=newestFile(); return f?`<div class="card alert" style="padding:10px 14px">${esc(LG('Hay un archivo nuevo en la carpeta: ','There is a new file in the folder: ')+f.name)} · <button class="primary" data-data="loadDrive" data-id="${esc(f.id)}">${LG('Cargar','Load')}</button> <button data-data="dismiss" data-id="${esc(f.id)}">${LG('Ahora no','Not now')}</button></div>`:''; }
 function dataView(){ const d=state.data, drive=state.src.drive; const opts=(d?.sheetNames||[]).map(n=>`<option ${state.src.sheet===n?'selected':''}>${esc(n)}</option>`).join('');
- let html=`<div class="card"><h2>${LG('Origen de datos','Data source')}</h2><div class="row"><label>${LG('Fila de cabeceras','Header row')} <input style="width:90px" type="number" min="1" data-data="hdr" value="${esc(state.src.hdr)}"></label><span class="muted">${LG('Los datos empiezan en la fila siguiente.','Data starts on the next row.')}</span><label>${LG('Hoja','Sheet')} <select data-data="sheet"><option value="">${LG('Automática','Automatic')}</option>${opts}</select></label><button class="primary" data-data="pick">${LG('Abrir un Excel…','Open a spreadsheet…')}</button><input id="dataFile" type="file" accept=".xlsx,.xlsm,.xls,.csv,.txt,.tsv" hidden></div>${GAS?`<hr><div class="row"><b>${LG('Carpeta de Drive','Drive folder')}</b><span class="sp"></span><button data-data="chooseFolder">${LG('Elegir carpeta…','Choose folder…')}</button>${drive?`<span>${esc(drive.name)}</span><button data-data="sync">${LG('Comprobar ahora','Check now')}</button><button data-data="removeFolder">${LG('Quitar carpeta','Remove folder')}</button>`:''}</div>${drive?`<div class="tw" data-notr><table><thead><tr><th>${LG('Archivo','File')}</th><th>${LG('Modificado','Modified')}</th><th>${LG('Estado','Status')}</th><th></th></tr></thead><tbody>${Object.entries(drive.files||{}).map(([id,f])=>`<tr><td>${esc(f.name)}</td><td>${esc(fmtWhen(f.updated))}</td><td>${id===d?.fileId?LG('Cargado','Loaded'):newestFile()?.id===id?LG('Nuevo','New'):LG('Anterior','Previous')}</td><td><button data-data="loadDrive" data-id="${esc(id)}">${LG('Cargar','Load')}</button></td></tr>`).join('')}</tbody></table></div>`:''}`:''}</div><div class="drop" id="dataDrop">${LG('Arrastra aquí el archivo Excel o CSV','Drop an Excel or CSV file here')}</div>`;
+ let html=`<div class="card"><h2>${LG('Origen de datos','Data source')}</h2><div class="row"><label>${LG('Fila de cabeceras','Header row')} <input style="width:90px" type="number" min="1" data-data="hdr" value="${esc(state.src.hdr)}"></label><span class="muted">${LG('Los datos empiezan en la fila siguiente.','Data starts on the next row.')}</span><label>${LG('Hoja','Sheet')} <select data-data="sheet"><option value="">${LG('Automática','Automatic')}</option>${opts}</select></label><button class="primary" data-data="pick">${LG('Abrir un Excel…','Open a spreadsheet…')}</button><input id="dataFile" type="file" accept=".xlsx,.xlsm,.xls,.csv,.txt,.tsv" hidden></div>${GAS?`<hr><div class="row"><b>${LG('Carpeta de Drive','Drive folder')}</b><span class="sp"></span><button data-data="chooseFolder">${LG('Elegir carpeta…','Choose folder…')}</button>${drive?`<span>${esc(drive.name)}</span><button data-data="sync">${LG('Comprobar ahora','Check now')}</button><button data-data="removeFolder">${LG('Quitar carpeta','Remove folder')}</button>`:''}</div>${drive?`<div class="row"><button data-data="loadAll">${LG('Cargar todos los que faltan','Load all missing')}</button></div><div class="tw" data-notr><table><thead><tr><th>${LG('Archivo','File')}</th><th>${LG('Periodo','Period')}</th><th>${LG('Modificado','Modified')}</th><th>${LG('Estado','Status')}</th><th></th></tr></thead><tbody>${Object.entries(drive.files||{}).map(([id,f])=>`<tr><td>${esc(f.name)}</td><td>${periodFromName(f.name)||'—'}</td><td>${esc(fmtWhen(f.updated))}</td><td>${state.hist.some(h=>h.fileId===id)?LG('En histórico','In history'):id===d?.fileId?LG('Cargado','Loaded'):newestFile()?.id===id?LG('Nuevo','New'):LG('Anterior','Previous')}</td><td><button data-data="loadDrive" data-id="${esc(id)}">${LG('Cargar','Load')}</button></td></tr>`).join('')}</tbody></table></div>`:''}`:''}</div><div class="drop" id="dataDrop">${LG('Arrastra aquí el archivo Excel o CSV','Drop an Excel or CSV file here')}</div>`;
+ if(state.hist.length){html+=`<div class="card"><h2>${LG('Histórico','History')}</h2><div class="tw"><table><thead><tr><th>${LG('Periodo','Period')}</th><th>${LG('Archivo','File')}</th><th>${LG('Filas','Rows')}</th><th>${LG('Cargado el','Loaded on')}</th><th></th></tr></thead><tbody>${state.hist.map(h=>`<tr><td>${h.period}</td><td>${esc(h.file||'')}</td><td>${h.rows.length}</td><td>${esc(fmtWhen(h.loadedAt))}</td><td><button data-data="view" data-period="${h.period}">${LG('Ver','View')}</button> <button data-data="change" data-period="${h.period}">${LG('Cambiar mes…','Change month…')}</button> <button data-data="remove" data-period="${h.period}">${LG('Quitar','Remove')}</button></td></tr>`).join('')}</tbody></table></div></div>`;}
  if(d){ html+=`<div class="card"><h2>${LG('Archivo cargado','Loaded file')}</h2><p>${esc(d.file)} · ${esc(fmtWhen(d.loadedAt))} · ${esc(d.sheet)} · ${d.rows.length} ${LG('filas','rows')} · ${d.cols.length} ${LG('columnas','columns')}</p><div class="tw" data-notr><table><thead><tr><th>${LG('Columna','Column')}</th><th>${LG('Tipo','Type')}</th><th>${LG('Ejemplo','Example')}</th></tr></thead><tbody>${d.cols.map((c,i)=>`<tr><td>${esc(c.name)}</td><td><select data-data="type" data-key="${esc(c.k)}"><option value="num" ${c.t==='num'?'selected':''}>num</option><option value="date" ${c.t==='date'?'selected':''}>date</option><option value="txt" ${c.t==='txt'?'selected':''}>txt</option></select></td><td>${esc(String(d.rows.find(r=>r[i]!=='' )?.[i]??''))}</td></tr>`).join('')}</tbody></table></div><h3>${LG('Vista previa · primeras 50 filas','Preview · first 50 rows')}</h3><div class="tw" data-notr><table><thead><tr>${d.cols.map(c=>`<th>${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${d.rows.slice(0,50).map(r=>`<tr>${r.map((v,i)=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`; }
  return html; }
 VIEWS.datos = dataView;
-$('#main').addEventListener('click',ev=>{const b=ev.target.closest('[data-data]');if(!b)return;const a=b.dataset.data;if(a==='pick')$('#dataFile').click();if(a==='chooseFolder')drvBrowse('folder',driveFolder);if(a==='sync')syncDataDrive();if(a==='removeFolder'){state.src.drive=null;state.src.dismissed={};commit();}if(a==='loadDrive')loadDriveFile(b.dataset.id);if(a==='dismiss'){state.src.dismissed[b.dataset.id]=state.src.drive?.files?.[b.dataset.id]?.updated||'';commit();}});
-$('#main').addEventListener('change',ev=>{const e=ev.target;if(e.id==='dataFile'){if(e.files[0])loadLocalFile(e.files[0]);e.value='';}else if(e.dataset.data==='hdr'||e.dataset.data==='sheet'){if(e.dataset.data==='hdr')state.src.hdr=Math.max(1,+e.value||1);else state.src.sheet=e.value;if(state.data?.fileId)loadDriveFile(state.data.fileId);else if(state.data){toast(LG('Elige de nuevo el archivo local para aplicar el cambio','Choose the local file again to apply this change'));setTimeout(()=>$('#dataFile').click(),0);}commit();}else if(e.dataset.data==='type'){const c=state.data?.cols.find(x=>x.k===e.dataset.key);if(c){state.src.types[c.k]=e.value;if(state.data.fileId)loadDriveFile(state.data.fileId);else uiAlert(LG('Vuelve a cargar el archivo local para aplicar el tipo de columna.','Reload the local file to apply the column type.'));}}});
+$('#main').addEventListener('click',async ev=>{const b=ev.target.closest('[data-data]');if(!b)return;const a=b.dataset.data;if(a==='view'){state.cur=b.dataset.period;commit();}if(a==='change'){const p=await uiPrompt(LG('Indica el periodo (AAAA-MM)','Enter the period (YYYY-MM)'),b.dataset.period);if(p&&/^\d{4}-(0[1-9]|1[0-2])$/.test(p)){const h=state.hist.find(x=>x.period===b.dataset.period),target=state.hist.find(x=>x.period===p);if(h&&(!target||target===h||await uiConfirm(LG(`¿Sustituir los datos de ${p}?`,`Replace the data for ${p}?`)))){if(target&&target!==h)state.hist=state.hist.filter(x=>x!==target);h.period=p;state.cur=p;state.hist.sort((x,y)=>x.period.localeCompare(y.period));commit();}}}if(a==='remove'){if(await uiConfirm(LG(`¿Quitar ${b.dataset.period} del histórico?`,`Remove ${b.dataset.period} from history?`))){state.hist=state.hist.filter(h=>h.period!==b.dataset.period);if(!state.hist.some(h=>h.period===state.cur))state.cur=(state.hist.length?state.hist[state.hist.length-1].period:'');commit();}}if(a==='loadAll'){const missing=Object.entries(state.src.drive?.files||{}).filter(([id,f])=>!state.hist.some(h=>h.fileId===id)),skipped=[];for(let i=0;i<missing.length;i++){toast(LG(`Cargando ${i+1} de ${missing.length}: ${missing[i][1].name}`,`Loading ${i+1} of ${missing.length}: ${missing[i][1].name}`));const p=periodFromName(missing[i][1].name);if(p)await loadDriveFile(missing[i][0],true,p);else skipped.push(missing[i][1].name);}if(skipped.length)await uiAlert(LG('No se cargaron estos archivos porque no se pudo deducir el periodo: ','These files were skipped because their period could not be determined: ')+skipped.join(', '));}if(a==='pick')$('#dataFile').click();if(a==='chooseFolder')drvBrowse('folder',driveFolder);if(a==='sync')syncDataDrive();if(a==='removeFolder'){state.src.drive=null;state.src.dismissed={};commit();}if(a==='loadDrive')loadDriveFile(b.dataset.id);if(a==='dismiss'){state.src.dismissed[b.dataset.id]=state.src.drive?.files?.[b.dataset.id]?.updated||'';commit();}});
+$('#main').addEventListener('change',ev=>{const e=ev.target;if(e.id==='dataFile'){if(e.files[0])loadLocalFile(e.files[0]);e.value='';}else if(e.dataset.data==='cur'){state.cur=e.value;commit();}else if(e.dataset.data==='hdr'||e.dataset.data==='sheet'){if(e.dataset.data==='hdr')state.src.hdr=Math.max(1,+e.value||1);else state.src.sheet=e.value;if(state.hist.some(h=>h.fileId)){state.hist.filter(h=>h.fileId).slice().forEach(h=>loadDriveFile(h.fileId,true,h.period));}else if(state.data){toast(LG('Elige de nuevo el archivo local para aplicar el cambio','Choose the local file again to apply this change'));setTimeout(()=>$('#dataFile').click(),0);}commit();}else if(e.dataset.data==='type'){const key=e.dataset.key;state.src.types[key]=e.value;state.hist.forEach(d=>{const i=d.cols.findIndex(c=>c.k===key);if(i<0)return;d.cols[i].t=e.value;d.rows.forEach(r=>{const v=r[i];r[i]=v===''?'':e.value==='num'?(parseAmount(v)??''):e.value==='date'?(toDate(v)||String(v)):String(v);});});commit();}});
 $('#main').addEventListener('dragover',ev=>{if(ev.target.closest('#dataDrop'))ev.preventDefault();}); $('#main').addEventListener('drop',ev=>{if(!ev.target.closest('#dataDrop'))return;ev.preventDefault();const f=ev.dataTransfer.files[0];if(f)loadLocalFile(f);});
 VIEWS.panel = () => KIT.panelView();
 VIEWS.analisis = () => KIT.pivotView();
 const curStore=()=>{const t=ui.tab.startsWith('t:')&&state.tabs.find(x=>'t:'+x.id===ui.tab);if(!t)return state.kit;if(!t.panel)t.panel={items:[]};return {views:state.kit.views,panel:t.panel};};
-const KIT = makeKit({L:LG, esc, fmt:v => fmt(v), fmtN, loc:() => EN() ? 'en-GB' : 'es-ES', uid, toast, alert:uiAlert, prompt:uiPrompt, confirm:uiConfirm,
+let aiCfgCache=null;aiConfigClient().then(c=>{aiCfgCache=c;if(ui.tab.startsWith('t:'))render();}).catch(()=>{});
+function aiBar(){if(!ui.tab.startsWith('t:'))return '';const t=state.tabs.find(x=>'t:'+x.id===ui.tab);if(!t)return '';const def=aiCfgCache?.def||'gemini';return `<label data-ai-bar>${LG('IA:','AI:')} <select class="cell" data-ai-provider><option value="gemini" ${(t.ai||def)==='gemini'?'selected':''}>Gemini</option><option value="daisei" ${(t.ai||def)==='daisei'?'selected':''}>Daisei</option></select></label>`;}
+function aiBarEvent(el){const t=state.tabs.find(x=>'t:'+x.id===ui.tab);if(!t)return;t.ai=el.value;commit();}
+async function aiTabComments(){const tab=state.tabs.find(x=>'t:'+x.id===ui.tab),isTab=!!tab;if(!isTab&&ui.tab!=='panel')throw new Error(LG('Selecciona una pestaña de informe.','Select a report tab.'));const c=await aiConfigClient(),prov=(tab&&tab.ai)||c.def||'gemini',x=c.p[prov]||{},lang=EN()?'en':'es',items=KIT.itemsData(curStore().panel.items||[]),cmp=new Set();
+ (curStore().panel.items||[]).forEach(it=>{if(it.k==='view'){const v=state.kit.views.find(z=>z.id===it.ref),s=v&&v.cfg&&v.cfg.src;if(s&&s.startsWith('cmp:')){const q=s==='cmp:prev'?periodBefore(state.cur):s==='cmp:yoy'?`${+String(state.cur).slice(0,4)-1}-${String(state.cur).slice(5,7)}`:s.slice(4);if(q)cmp.add(q);}}});
+ const data={title:tab?tab.name:LG('Panel','Dashboard'),month:state.cur,compared:[...cmp].map(p=>({period:p,label:mLabel(p)})),items};let json=JSON.stringify(data);while(json.length>14500){let changed=false;for(let i=items.length-1;i>=0;i--){const a=items[i];if(a.rows&&a.rows.length){a.rows.pop();if(a.series)a.series.forEach(s=>s.v.pop());changed=true;break;}if(a.series&&a.series.some(s=>s.v.length)){a.series.forEach(s=>s.v.pop());changed=true;break;}if(a.series){delete a.series;changed=true;break;}}if(!changed){if(items.length){items.pop();changed=true;}else{data.title=String(data.title).slice(0,100);data.compared=[];changed=true;}}json=JSON.stringify(data);}
+ let text;if(new URLSearchParams(location.search).has('aimock'))text=LG('El cierre de '+mLabel(state.cur)+' muestra la evolución de los indicadores disponibles.\n\n- Los cuadros reflejan los datos visibles de esta pestaña.\n- Las variaciones se comparan con el periodo indicado cuando está disponible.\n- No se infieren causas que no aparezcan en los datos.\n- Revisa las cifras y fuentes antes de compartir el comentario.','The '+mLabel(state.cur)+' close shows the movement in the available indicators.\n\n- The tables reflect the data visible on this tab.\n- Variances use the comparison period when available.\n- No causes are inferred beyond the data.\n- Review figures and sources before sharing the comment.');
+ else if(x.via==='browser'){const key=GAS?await gas('aiBrowserKey',prov):x.key;if(!key)throw new Error(LG('Configura una clave para el proveedor elegido.','Configure a key for the selected provider.'));const prompt=GAS?await gas('aiPrompt',json,lang):{system:lang==='en'?'You are a management control analyst commenting on a monthly closing report from the visible tables. Write one concise summary paragraph and 4–8 bullets beginning "- ". Use formatted figures and comparisons when present. Do not invent causes or facts. Reply in English.':'Eres analista de control de gestión y comentas un reporte de cierre mensual a partir de los cuadros visibles. Escribe un párrafo breve de resumen y 4–8 viñetas iniciadas por «- ». Usa cifras formateadas y comparaciones cuando estén disponibles. No inventes causas ni hechos. Responde en español.',user:'Cuadros del reporte de cierre:\n'+json};text=await aiBrowserCall(prov,x,key,json,lang,prompt);}
+ else {if(!GAS)throw new Error(LG('En local, configura «Mi navegador» para el proveedor.','In local mode, set the provider to “My browser”.'));const r=await gas('aiComments',prov,json,lang);text=typeof r==='string'?r:r.text;}
+ return {period:state.cur,title:LG('Comentarios · ','Comments · ')+mLabel(state.cur)+' · '+(prov==='gemini'?'Gemini':'Daisei'),text};}
+const KIT = makeKit({sourceAware:true, L:LG, esc, fmt:v => fmt(v), fmtN, loc:() => EN() ? 'en-GB' : 'es-ES', uid, toast, alert:uiAlert, prompt:uiPrompt, confirm:uiConfirm,
+  slides:true, present:(tabId)=>!!(ui.present&&ui.present[tabId]),
   store:() => ui.tab==='panel'||ui.tab.startsWith('t:')?curStore():state.kit, commit:() => commit(), ui:() => ui, saveUi, render:() => render(),
-  dims:()=>{const d=state.data;if(!d)return[];return d.cols.flatMap(c=>{if(c.t==='txt')return [[c.k,c.name,o=>o[c.k]]];if(c.t==='date')return [[c.k,c.name,o=>o[c.k]],[c.k+'_year',c.name+' · '+LG('Año','Year'),o=>(o[c.k]||'').slice(0,4)],[c.k+'_quarter',c.name+' · '+LG('Trimestre','Quarter'),o=>o[c.k]?`${o[c.k].slice(0,4)}-Q${Math.floor((+o[c.k].slice(5,7)-1)/3)+1}`:''],[c.k+'_month',c.name+' · '+LG('Mes','Month'),o=>(o[c.k]||'').slice(0,7)]];return[];});},
-  meas:()=>[...(state.data?.cols||[]).filter(c=>c.t==='num').map(c=>[c.k,c.name,o=>o[c.k]]),['n',LG('Nº de filas','Row count'),()=>1]],
-  sources:()=>[{id:'',label:state.data?state.data.file:LG('Datos','Data')}], rows:()=> (state.data?.rows||[]).map(r=>Object.fromEntries(state.data.cols.map((c,i)=>[c.k,r[i]]))),
+  dims:(src)=>{const hs=state.hist,by=new Map();hs.forEach(h=>h.cols.forEach(c=>{const old=by.get(c.k);if(!old||c.t==='num'&&old.t!=='num')by.set(c.k,c);}));const cols=src==='hist'||src.startsWith('cmp:')?[...by.values()]:state.data?.cols||[];const out=cols.flatMap(c=>{if(c.t==='txt')return [[c.k,c.name,o=>o[c.k]]];if(c.t==='date')return [[c.k,c.name,o=>o[c.k]],[c.k+'_year',c.name+' · '+LG('Año','Year'),o=>(o[c.k]||'').slice(0,4)],[c.k+'_quarter',c.name+' · '+LG('Trimestre','Quarter'),o=>o[c.k]?`${o[c.k].slice(0,4)}-Q${Math.floor((+o[c.k].slice(5,7)-1)/3)+1}`:''],[c.k+'_month',c.name+' · '+LG('Mes','Month'),o=>(o[c.k]||'').slice(0,7)]];return[];});if(src==='hist'||src.startsWith('cmp:'))out.unshift(['period',LG('Periodo','Period'),o=>o.period,(a,b)=>String(a).localeCompare(String(b))]);return out;},
+  meas:(src)=>{const by=new Map();state.hist.forEach(h=>h.cols.forEach(c=>{if(c.t==='num'&&!by.has(c.k))by.set(c.k,c);}));const nums=(src==='hist'||src.startsWith('cmp:'))?[...by.values()]:(state.data?.cols||[]).filter(c=>c.t==='num');if(src==='hist')return [...nums.map(c=>[c.k,c.name,o=>o[c.k]]),['n',LG('Nº de filas','Row count'),()=>1]];if(!src.startsWith('cmp:'))return [...nums.map(c=>[c.k,c.name,o=>o[c.k]]),['n',LG('Nº de filas','Row count'),()=>1]];return nums.flatMap(c=>{const a=`${c.k}__now`,b=`${c.k}__cmp`;return [[a,c.name+' · '+LG('suma actual','current sum'),o=>o[a]],[b,c.name+' · '+LG('suma comparada','comparison sum'),o=>o[b]],[`${c.k}__delta`,LG('Δ ','Δ ')+c.name,o=>o[`${c.k}__now`]-o[`${c.k}__cmp`],{calc:s=>s(a)==null||s(b)==null?null:s(a)-s(b)}],[`${c.k}__pct`,LG('Δ% ','Δ% ')+c.name,o=>0,{calc:s=>{const den=s(b);return s(a)==null||den==null||den===0?null:(s(a)-den)/Math.abs(den);},fmt:'pct'}]];});},
+  sources:()=>{const p=state.cur,prev=periodBefore(p),yoy=p?`${+p.slice(0,4)-1}-${p.slice(5,7)}`:'';return [{id:'',label:LG('Mes actual · ','Current month · ')+(p?mLabel(p):'')},...(state.hist.length?[{id:'hist',label:LG('Histórico','History')},{id:'cmp:prev',label:(p?mLabel(p):LG('Mes actual','Current month'))+' · '+LG('vs','vs')+' '+(prev?mLabel(prev):LG('mes anterior','previous month'))},{id:'cmp:yoy',label:(p?mLabel(p):LG('Mes actual','Current month'))+' · '+LG('vs','vs')+' '+(yoy?mLabel(yoy):LG('año anterior','last year'))},...state.hist.map(h=>({id:'cmp:'+h.period,label:(p?mLabel(p):LG('Mes actual','Current month'))+' · '+LG('vs','vs')+' '+mLabel(h.period)}))]:[])];},
+  rows:(src)=>{const ck=`${histVersion}|${state.cur}|${src}`;if(rowsCache.has(ck))return rowsCache.get(ck);const conv=h=>(h?.rows||[]).map(r=>Object.fromEntries(h.cols.map((c,i)=>[c.k,r[i]])));let out;if(src==='hist')out=state.hist.flatMap(h=>conv(h).map(o=>({...o,period:h.period})));else if(!src||!src.startsWith('cmp:'))out=conv(state.data);else{const cur=state.hist.find(h=>h.period===state.cur),id=src==='cmp:prev'?periodBefore(state.cur):src==='cmp:yoy'?`${+String(state.cur).slice(0,4)-1}-${String(state.cur).slice(5,7)}`:src.slice(4),old=state.hist.find(h=>h.period===id);out=[];if(cur){const nums=new Set(state.hist.flatMap(z=>z.cols.filter(c=>c.t==='num').map(c=>c.k))),make=(h,side)=>conv(h).map(o=>{const x={period:h.period};nums.forEach(k=>{x[k+'__now']=0;x[k+'__cmp']=0;});Object.keys(o).forEach(k=>{const c=h.cols.find(c=>c.k===k);if(c&&c.t==='num')x[k+'__'+side]=Number(o[k])||0;else x[k]=o[k];});return x;});out=[...make(cur,'now'),...(old?make(old,'cmp'):[])];}}rowsCache.set(ck,out);return out;},
   defView:()=>({rows:(state.data?.cols||[]).filter(c=>c.t==='txt').slice(0,1).map(c=>c.k),cols:[],vals:(state.data?.cols||[]).filter(c=>c.t==='num').slice(0,1).map(c=>({m:c.k,agg:'sum'}))}),
-  kpis:()=>{const d=state.data;if(!d)return[];const out=[{id:'rows',label:LG('Filas','Rows'),value:d.rows.length,fmt:'num'}];d.cols.filter(c=>c.t==='num').slice(0,8).forEach(c=>out.push({id:c.k,label:c.name,value:d.rows.reduce((s,r)=>s+(Number(r[d.cols.indexOf(c)])||0),0),fmt:'money'}));return out;}, charts:()=>[], tables:()=>[], defPanel:()=>ui.tab.startsWith('t:')?[]:ui.tab==='panel'?[{k:'kpi',ref:'rows',w:3},...(state.data?.cols||[]).filter(c=>c.t==='num').slice(0,3).map(c=>({k:'kpi',ref:c.k,w:3}))]:[],
+  kpis:()=>{const d=state.data;if(!d)return[];const prev=state.hist.find(h=>h.period===periodBefore(state.cur)),deltaRows=prev?d.rows.length-prev.rows.length:null,out=[{id:'rows',label:LG('Filas','Rows'),value:d.rows.length,fmt:'num',tone:deltaRows==null?'':deltaRows>=0?'pos':'neg',cols:[{l:LG('Mes anterior','Previous month'),v:prev?.rows.length??null}]}];d.cols.filter(c=>c.t==='num').slice(0,8).forEach(c=>{const sum=h=>{const i=h?.cols.findIndex(x=>x.k===c.k)??-1;return i<0?null:h.rows.reduce((s,r)=>s+(Number(r[i])||0),0);},v=sum(d),p=sum(prev),delta=p==null?null:v-p;out.push({id:c.k,label:c.name,value:v,fmt:'money',tone:delta==null?'':delta>=0?'pos':'neg',cols:[{l:LG('Mes anterior','Previous month'),v:p}]});});return out;}, charts:()=>[], tables:()=>[], defPanel:()=>ui.tab.startsWith('t:')?[]:ui.tab==='panel'?[{k:'kpi',ref:'rows',w:3},...(state.data?.cols||[]).filter(c=>c.t==='num').slice(0,3).map(c=>({k:'kpi',ref:c.k,w:3}))]:[],
   targets:()=>state.tabs.map(t=>({id:t.id,name:t.name})),sendTo:(id,card)=>{const t=state.tabs.find(x=>x.id===id);if(t){(t.panel.items||(t.panel.items=[])).push(card);commit();toast(LG(`Enviado a «${t.name}»`,`Sent to “${t.name}”`));}},
+  aiBar, aiBarEvent, aiComments:aiTabComments,
   name:() => state.name, appName:() => LG('Reporte cierre','Closing report'), logo:() => logoUrl, download:(n,b) => downloadBlob(n,b), gas:GAS ? gas : null, root:main});
 KIT.attach();
 window.__reportecierre = {get state(){ return state; }, render, loadSample, exportData};
-if (GAS){ $('#bSave').title = 'Guardar en Google Drive (Ctrl/Cmd+S)'; const o = document.querySelector('[data-m=open] .lbl'); if (o) o.textContent = 'Abrir de Drive'; }
+if (GAS){ $('#bSave').title = 'Guardar en Google Drive (Ctrl/Cmd+S)'; const o = document.querySelector('[data-m=open] .lbl'); if (o) o.textContent = 'Abrir de Drive'; $('#mReportSlides').hidden=false; }
 $('#bLang').onclick = langMenu;   // menú de idioma: español, inglés, francés y alemán
 showLogo();
 render();
@@ -2095,12 +2183,12 @@ function cloudDoc(){ return CLOUD() ? SuiteCloud.doc() : null; }
 let cloudApplying = false;
 const CLOUD_APPNAME = () => LG('Reporte cierre', 'Closing report');
 function cloudBlank(){ state = normalize(blank()); fileHandle = null; fileName = ''; driveId = ''; driveStamp = ''; driveFolder = ''; try{ driveRO = false; }catch(e){}
-  undoStack = []; redoStack = []; lastSnap = JSON.stringify(state); dirty = false; persist(); render(); }
+  undoStack = []; redoStack = []; lastSnap = stateSnap(state); lastSnapHistVersion=histVersion; dirty = false; persist(); render(); }
 // contenido de la nube: se carga sin preguntas (es el archivo que se ha pedido abrir)
 async function cloudApply(text, d){
   cloudApplying = true; dirty = false; let r; try{ r = await loadModel(text, null, d ? d.name : ''); } finally { cloudApplying = false; }
   if (r === false) return false;
-  if (d && d.name && state.name !== d.name){ state.name = d.name; lastSnap = JSON.stringify(state); persist(); render(); }
+  if (d && d.name && state.name !== d.name){ state.name = d.name; lastSnap = stateSnap(state); lastSnapHistVersion=histVersion; persist(); render(); }
 }
 async function cloudOpenJson(){
   if (window.showOpenFilePicker){
@@ -2110,7 +2198,7 @@ async function cloudOpenJson(){
 }
 async function cloudNew(){
   const n = await SuiteCloud.askName(LG('Nuevo archivo', 'New file')); if (n == null) return;
-  SuiteCloud.detach(); cloudBlank(); state.name = n; lastSnap = JSON.stringify(state); persist(); render(); SuiteCloud.createFromCurrent(n).then(() => render());
+  SuiteCloud.detach(); cloudBlank(); state.name = n; lastSnap = stateSnap(state); lastSnapHistVersion=histVersion; persist(); render(); SuiteCloud.createFromCurrent(n).then(() => render());
 }
 function cloudChrome(){
   const cl = CLOUD(), cd = cloudDoc(), q = s => document.querySelector(s);
@@ -2158,7 +2246,7 @@ const cloudMockQ = () => /[?&]cloudmock\b/.test(location.search) || (() => { try
 if (window.SuiteCloud && (GAS || cloudMockQ())) SuiteCloud.init({
   app:'reportecierre', appName:CLOUD_APPNAME, L:LG, loc:typeof LOC === 'function' ? LOC : () => (EN() ? 'en-GB' : 'es-ES'), toast,
   storeUrl:() => GAS ? gas('storeUrl') : Promise.resolve(''),
-  getContent:() => JSON.stringify(state, null, 1), getName:() => state.name || '', setName:n => { state.name = n; lastSnap = JSON.stringify(state); persist(); render(); },
+  getContent:() => JSON.stringify(state, null, 1), getName:() => state.name || '', setName:n => { state.name = n; lastSnap = stateSnap(state); lastSnapHistVersion=histVersion; persist(); render(); },
   apply:cloudApply, blank:cloudBlank, saved:() => { dirty = false; persist(); }, onState:() => updateSaveState(),
   openJson:cloudOpenJson, openDrive:GAS ? openFromDrive : null,
   notify:o => GAS ? gas('shareMail', o.to, o.name, o.id, o.role, o.message || '', ui.lang) : new Promise(r => setTimeout(r, 200))

@@ -28,7 +28,9 @@ function makeKit(A){
 
   /* ======================= análisis: tabla dinámica ======================= */
   const PV_AGG = () => [['sum', L('Suma', 'Sum')], ['avg', L('Media', 'Average')], ['min', L('Mín.', 'Min.')], ['max', L('Máx.', 'Max.')], ['cnt', L('Recuento', 'Count')]];
-  const dim = k => A.dims().find(d => d[0] === k), mea = k => A.meas().find(m => m[0] === k);
+  let activeSrc = '';
+  const dimsOf = () => A.sourceAware ? A.dims(activeSrc) : A.dims(), measOf = () => A.sourceAware ? A.meas(activeSrc) : A.meas();
+  const dim = k => dimsOf().find(d => d[0] === k), mea = k => measOf().find(m => m[0] === k);
   const lab = (k, v) => v === '' || v == null ? L('(vacío)', '(empty)') : isMon(v) ? monLab(v) : String(v);
   const valName = v => `${(PV_AGG().find(a => a[0] === v.agg) || [0, L('Suma', 'Sum')])[1]} ${L('de', 'of')} ${(mea(v.m) || [0, ''])[1]}`;
   const cmp = k => { const d = dim(k); return d && typeof d[3] === 'function' ? d[3] : natCmp; };
@@ -36,26 +38,29 @@ function makeKit(A){
     if (ag === 'avg') return a.reduce((s, v) => s + v, 0) / a.length; if (ag === 'min') return Math.min(...a); if (ag === 'max') return Math.max(...a); return a.reduce((s, v) => s + v, 0); }
   function pvNorm(P){
     P = Object.assign({src:'', rows:[], cols:[], vals:[], fz:[], fsel:{}, show:'val', heat:true, sub:true, q:''}, A.defView(), P || {});
-    ['rows', 'cols', 'fz'].forEach(z => P[z] = (P[z] || []).filter(dim)); P.vals = (P.vals || []).filter(v => mea(v.m)); if (!P.fsel || typeof P.fsel !== 'object') P.fsel = {};
     if (P.src && !A.sources().some(s => s.id === P.src)) P.src = '';
+    activeSrc = P.src;
+    ['rows', 'cols', 'fz'].forEach(z => P[z] = (P[z] || []).filter(dim)); P.vals = (P.vals || []).filter(v => mea(v.m)); if (!P.fsel || typeof P.fsel !== 'object') P.fsel = {};
     return P;
   }
   K.pvNorm = pvNorm;
   const cfg = () => { const u = U(); u.pv = pvNorm(u.pv); return u.pv; };
   const zone = (P, z) => z === 'rows' ? P.rows : z === 'cols' ? P.cols : z === 'fz' ? P.fz : P.vals;
   const pass = (P, o, skip) => P.fz.every(k => { const al = P.fsel[k]; return k === skip || !Array.isArray(al) || al.includes(String(dim(k)[2](o))); });
-  const qok = (P, o) => { const q = norm(P.q); return !q || norm(A.dims().slice(0, 6).map(d => d[2](o)).join(' ')).includes(q); };
+  const qok = (P, o) => { const q = norm(P.q); return !q || norm(dimsOf().slice(0, 6).map(d => d[2](o)).join(' ')).includes(q); };
   const rowsOf = src => A.rows(src) || [];
   const srcLabel = src => (A.sources().find(s => s.id === src) || A.sources()[0] || {label:''}).label;
   K.srcLabel = srcLabel;
   function compute(P){
-    const data = rowsOf(P.src).filter(o => qok(P, o) && pass(P, o)), R = P.rows, C = P.cols, V = P.vals, SEP = '\u0001', cell = new Map(), rowT = new Map(), colT = new Map();
-    data.forEach(o => { const rk = R.map(k => String(dim(k)[2](o) ?? '')), ck = C.map(k => String(dim(k)[2](o) ?? '')), vs = V.map(v => mea(v.m)[2](o));
+    activeSrc = P.src;
+      const data = rowsOf(P.src).filter(o => qok(P, o) && pass(P, o)), R = P.rows, C = P.cols, V = P.vals, SEP = '\u0001', cell = new Map(), orig = V.some(v => { const m = mea(v.m); return m && m[3] && typeof m[3] === 'object' && typeof m[3].calc === 'function'; }) ? new Map() : null, rowT = new Map(), colT = new Map();
+    data.forEach(o => { const rk = R.map(k => String(dim(k)[2](o) ?? '')), ck = C.map(k => String(dim(k)[2](o) ?? '')), vs = V.map(v => { const m = mea(v.m); return m ? m[2](o) : null; });
       rowT.set(rk.join(SEP), rk); colT.set(ck.join(SEP), ck);
       for (let i = 0; i <= rk.length; i++) for (let j = 0; j <= ck.length; j++){ const key = `${i}\u0002${j}\u0002${rk.slice(0, i).join(SEP)}\u0002${ck.slice(0, j).join(SEP)}`;
-        let a = cell.get(key); if (!a){ a = V.map(() => []); cell.set(key, a); } vs.forEach((v, n) => a[n].push(v)); } });
+        let a = cell.get(key); if (!a){ a = V.map(() => []); cell.set(key, a); } vs.forEach((v, n) => a[n].push(v)); if (orig){ let os = orig.get(key); if (!os){ os = []; orig.set(key, os); } os.push(o); } } });
     const sortT = (m, keys) => { const cs = keys.map(cmp); return [...m.values()].sort((a, b) => { for (let i = 0; i < keys.length; i++){ const r = cs[i](a[i], b[i]); if (r) return r; } return 0; }); };
-    const val = (rp, cp, n) => { const a = cell.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`); return a ? agg(a[n], V[n].agg) : null; };
+    const val = (rp, cp, n) => { const a = cell.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`); if (!a) return null; const m = mea(V[n].m); if (!m) return null; const calc = m[3] && typeof m[3] === 'object' && m[3].calc;
+      return calc ? calc(k => { const z = V.findIndex(v => v.m === k); if (z >= 0) return agg(a[z], 'sum'); const os = orig && orig.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`), mk = mea(k); return os && mk ? agg(os.map(o => mk[2](o)), 'sum') : null; }) : agg(a[n], V[n].agg); };
     return {data, rows:sortT(rowT, R), cols:sortT(colT, C), val, grand:V.map((v, n) => val([], [], n))};
   }
   function grid(P, X){
@@ -70,7 +75,7 @@ function makeKit(A){
     return {cols, withTot, body, foot:R.length ? vrow([]).map(c => ({...c, heat:false})) : null, truncated:C.length && X.cols.length > 300 ? X.cols.length : 0};
   }
   const pvFmt = (v, P, vd, X) => { if (v == null) return ''; if (P.show === 'pct' && X && X.grand[vd.n] ) v = v / X.grand[vd.n] * 100; if (P.show === 'pct') return A.fmtN(v, 1) + ' %';
-    const vv = P.vals[vd.n]; if (vv.m === 'n' || vv.agg === 'cnt') return A.fmtN(v, 0); const m = mea(vv.m); if (m && m[3] === 'f4') return A.fmtN(v, 4); if (m && m[3] === 'pct') return fmtv(v, 'pct'); return A.fmt(v); };
+    const vv = P.vals[vd.n]; if (vv.m === 'n' || vv.agg === 'cnt') return A.fmtN(v, 0); const m = mea(vv.m), f = m && m[3]; if (f === 'f4') return A.fmtN(v, 4); if (f === 'pct' || f && f.fmt === 'pct') return fmtv(v, 'pct'); return A.fmt(v); };
   const pctOK = P => P.vals.every(v => v.agg === 'sum' || v.agg === 'cnt');
   function headHTML(P, G){
     const R = P.rows, C = P.cols, V = P.vals, nH = Math.max(1, C.length + (V.length > 1 || !C.length ? 1 : 0)); let h = '';
@@ -91,7 +96,7 @@ function makeKit(A){
     const views = S().views, cur = views.find(v => v.id === u.pvViewId), modified = cur && JSON.stringify(pvNorm(cur.cfg)) !== JSON.stringify(P), pinned = cur && (S().panel.items || []).some(i => i.k === 'view' && i.ref === cur.id);
     const zn = (z, title, hint) => { const a = zone(P, z);
       return `<div class="pvzone" data-zone="${z}"><div class="pvzh">${title}</div><div class="pvzb">${a.map((it, i) => {
-        if (z === 'vals') return `<span class="pvchip val" draggable="true" data-drag="z:vals:${i}" data-i="${i}"><select data-kitf="agg" data-i="${i}">${PV_AGG().map(([k, l]) => `<option value="${k}" ${it.agg === k ? 'selected' : ''}>${l}</option>`).join('')}</select> ${esc(mea(it.m)[1])}<button class="x" data-kit="pvRm" data-zone="vals" data-i="${i}">×</button></span>`;
+        if (z === 'vals') return `<span class="pvchip val" draggable="true" data-drag="z:vals:${i}" data-i="${i}">${mea(it.m)[3] && typeof mea(it.m)[3] === 'object' && mea(it.m)[3].calc ? '' : `<select data-kitf="agg" data-i="${i}">${PV_AGG().map(([k, l]) => `<option value="${k}" ${it.agg === k ? 'selected' : ''}>${l}</option>`).join('')}</select> `}${esc(mea(it.m)[1])}<button class="x" data-kit="pvRm" data-zone="vals" data-i="${i}">×</button></span>`;
         const sel = P.fsel[it], nAll = z === 'fz' ? new Set(all.map(o => String(dim(it)[2](o)))).size : 0;
         return `<span class="pvchip${z === 'fz' && Array.isArray(sel) ? ' filtered' : ''}" draggable="true" data-drag="z:${z}:${i}" data-i="${i}">${z === 'fz' ? `<a href="#" data-kit="pvFopen" data-k="${it}">${esc(dim(it)[1])} <b>${Array.isArray(sel) ? `${sel.length}/${nAll}` : L('todos', 'all')}</b> ▾</a>` : esc(dim(it)[1])}<button class="x" data-kit="pvRm" data-zone="${z}" data-i="${i}">×</button></span>`; }).join('') || `<span class="tag">${hint}</span>`}</div></div>`; };
     let fp = '';
@@ -118,9 +123,9 @@ function makeKit(A){
       <div class="pvcfg"><div class="pvbar" data-kit="pvToggle"><span class="pvcaret">${u.pvColl ? '▸' : '▾'}</span><b>${L('Campos, filtros y valores', 'Fields, filters and values')}</b>
         ${u.pvColl ? `<span class="pvsum">${sum.filter(([, v]) => v).map(([l, v]) => `<span><span class="muted">${l}:</span> ${esc(v)}</span>`).join('')}</span>` : `<span class="tag">${L('pulsa para plegar', 'click to collapse')}</span>`}</div>
       ${u.pvColl ? '' : `<div class="pvwrap"><div class="pvfields" data-zone="list"><div class="pvzh">${L('Campos', 'Fields')} <span class="tag">${L('(arrástralos; suéltalos aquí para quitarlos)', '(drag them; drop here to remove)')}</span></div>
-          <div class="pvlist">${A.dims().map(d => chip('d:' + d[0], d[1], used.has(d[0]))).join('')}</div>
+          <div class="pvlist">${dimsOf().map(d => chip('d:' + d[0], d[1], used.has(d[0]))).join('')}</div>
           <div class="pvzh" style="margin-top:8px">${L('Medidas', 'Measures')}</div>
-          <div class="pvlist">${A.meas().map(m => chip('m:' + m[0], m[1], V.some(v => v.m === m[0]), '∑ ')).join('')}</div></div>
+          <div class="pvlist">${measOf().map(m => chip('m:' + m[0], m[1], V.some(v => v.m === m[0]), '∑ ')).join('')}</div></div>
         <div class="pvzones">${zn('fz', L('Filtros', 'Filters'), L('Arrastra aquí para filtrar', 'Drag here to filter'))}${zn('cols', L('Columnas', 'Columns'), L('Arrastra aquí campos para las columnas', 'Drag fields here for the columns'))}${zn('rows', L('Filas', 'Rows'), L('Arrastra aquí campos para las filas', 'Drag fields here for the rows'))}${zn('vals', L('Valores', 'Values'), L('Arrastra aquí medidas', 'Drag measures here'))}</div></div>${fp}`}</div>
       <div class="pvctl"><input class="cell" style="width:220px" placeholder="${esc(L('Buscar', 'Search'))}" data-kitq="1" value="${esc(P.q)}">
         <label>${L('Mostrar', 'Show')} <select class="cell" style="width:auto" data-kitf="show"><option value="val" ${P.show === 'val' ? 'selected' : ''}>${L('Valores', 'Values')}</option>${pctOK(P) ? `<option value="pct" ${P.show === 'pct' ? 'selected' : ''}>${L('% del total', '% of total')}</option>` : ''}</select></label>
@@ -155,7 +160,7 @@ function makeKit(A){
   function viewSeries(P){
     if (!P.vals.length || !P.rows.length) return null;
     const P1 = Object.assign({}, P, {rows:[P.rows[0]], cols:P.cols.slice(0, 1)}), X = compute(P1), cats = X.rows.map(r => r[0]).slice(0, 40);
-    const series = P1.cols.length ? X.cols.slice(0, 8).map(c => ({n:lab(P1.cols[0], c[0]), v:cats.map(k => X.val([k], c, 0))})) : P1.vals.slice(0, 8).map((v, n) => ({n:valName(v), v:cats.map(k => X.val([k], [], n))}));
+    const series = P1.cols.length ? X.cols.slice(0, 8).map(c => ({n:lab(P1.cols[0], c[0]), fmt:(mea(P1.vals[0].m)||[])[3]?.fmt, v:cats.map(k => X.val([k], c, 0))})) : P1.vals.slice(0, 8).map((v, n) => ({n:valName(v), fmt:(mea(v.m)||[])[3]?.fmt, v:cats.map(k => X.val([k], [], n))}));
     return {cats:cats.map(k => lab(P1.rows[0], k)), series};
   }
   K.viewTable = viewTable; K.viewSeries = viewSeries;
@@ -191,13 +196,20 @@ function makeKit(A){
     if (it.k === 'kpi'){ const d = (A.kpis() || []).find(x => x.id === it.ref); return d ? {title:d.label, kind:'kpi', kpi:d} : null; }
     if (it.k === 'tbl'){ const d = (A.tables() || []).find(x => x.id === it.ref); return d ? {title:d.title, sub:d.sub, kind:'table', head:d.head, rows:d.rows, align:d.align, lead:d.lead || 1} : null; }
     if (it.k === 'chart'){ const d = (A.charts() || []).find(x => x.id === it.ref); if (!d) return null;
-      return (it.show || d.kind || 'col') === 'table' ? {title:d.title, sub:d.sub, kind:'table', head:['', ...d.series.map(s => s.n)], rows:d.cats.map((c, i) => ({c:[c, ...d.series.map(s => s.v[i] == null ? '' : A.fmt(s.v[i]))]})), lead:1}
+      return (it.show || d.kind || 'col') === 'table' ? {title:d.title, sub:d.sub, kind:'table', head:['', ...d.series.map(s => s.n)], rows:d.cats.map((c, i) => ({c:[c, ...d.series.map(s => s.v[i] == null ? '' : fmtv(s.v[i], s.fmt))]})), lead:1}
         : {title:d.title, sub:d.sub, kind:'chart', type:it.show || d.kind || 'col', cats:d.cats, series:d.series}; }
     if (it.k === 'view'){ const v = S().views.find(x => x.id === it.ref); if (!v) return null; const P = pvNorm(JSON.parse(JSON.stringify(v.cfg))), sub = srcLabel(P.src);
       if ((it.show || 'table') !== 'table'){ const D = viewSeries(P); if (D) return {title:v.name, sub, kind:'chart', type:it.show, cats:D.cats, series:D.series}; }
       const T = viewTable(P); return {title:v.name, sub, kind:'table', head:T.head, rows:T.rows, lead:T.lead}; }
     return null;
   }
+  K.itemsData = list => (list || items()).map(it => { const d = itemData(it); if (!d) return null; const x = {title:it.title || d.title, kind:d.kind};
+    if (d.kind === 'table'){ x.head=d.head || []; x.rows=(d.rows || []).slice(0,60).map(r=>r.c || r); if(d.sub)x.sub=d.sub; }
+    else if (d.kind === 'chart'){ x.head=['', ...(d.series || []).map(s=>s.n)]; x.rows=(d.cats || []).slice(0,60).map((c,i)=>[c,...(d.series || []).map(s=>s.v[i] == null ? '' : fmtv(s.v[i],s.fmt))]); x.series=(d.series || []).map(s=>({n:s.n,c:s.c,fmt:s.fmt,v:(s.v || []).slice(0,60)})); if(d.sub)x.sub=d.sub; }
+    else if (d.kind === 'kpi') x.kpi=d.kpi;
+    else if (d.kind === 'note') x.rows=[[d.text || '']];
+    return x;
+  }).filter(Boolean);
   const canChart = it => it.k === 'chart' || it.k === 'view';
   const tblHTML = d => `<div class="tw kc-tw"><table class="dtbl kc-t"><thead><tr>${d.head.map((h, i) => `<th class="${i >= (d.lead || 1) ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${d.rows.slice(0, 80).map(r => `<tr class="${r.cls || ''}">${r.c.map((c, i) => `<td class="${i >= (d.lead || 1) || (d.align && d.align[i] === 'r') ? 'num' : ''}">${typeof c === 'number' ? A.fmt(c) : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${d.rows.length > 80 ? `<p class="tag">${L(`Se muestran 80 de ${d.rows.length} filas.`, `Showing 80 of ${d.rows.length} rows.`)}</p>` : ''}`;
   const kpiHTML = k => `<div class="kc-kpi"><div class="v ${k.tone || ''}">${esc(fmtv(k.value, k.fmt))}</div>${k.sub ? `<div class="s">${esc(k.sub)}</div>` : ''}
@@ -219,7 +231,7 @@ function makeKit(A){
     requestAnimationFrame(() => { const el = A.root.querySelector('.kfree'); if (el && el.clientWidth && Math.abs(el.clientWidth - K.lastW) > 30){ K.lastW = el.clientWidth; A.render(); } });
     return `<div class="kit-scope"><div class="kpanel-bar"><button class="primary" data-kit="pAdd">${L('+ Añadir al panel', '+ Add to dashboard')}</button>
         <span class="tag">${L('Arrastra las tarjetas por su título a cualquier sitio (se alinean con las demás) y por sus bordes para cambiar el tamaño.', 'Drag cards by their title anywhere (they align with the others) and by their edges to resize them.')}</span><span class="sp" style="flex:1"></span>
-        <button data-kit="pNote">${L('+ Comentario', '+ Comment')}</button>${A.aiComments ? `<button data-kit="pAi">✨ ${L('Generar comentarios', 'Generate comments')}</button>` : ''}<button data-kit="pCompact" title="${esc(L('Subir las tarjetas para quitar los huecos', 'Move the cards up to remove the gaps'))}">${L('Quitar huecos', 'Remove gaps')}</button>
+        <button data-kit="pNote">${L('+ Comentario', '+ Comment')}</button>${A.aiComments ? `${A.aiBar ? A.aiBar() : ''}<button data-kit="pAi">✨ ${L('Generar comentarios', 'Generate comments')}</button>` : ''}<button data-kit="pCompact" title="${esc(L('Subir las tarjetas para quitar los huecos', 'Move the cards up to remove the gaps'))}">${L('Quitar huecos', 'Remove gaps')}</button>
         <span class="tag">${L('Imágenes', 'Images')}</span><div class="seg"><button data-kit="pTr" data-v="0" class="${tr ? '' : 'on'}">${L('Fondo blanco', 'White')}</button><button data-kit="pTr" data-v="1" class="${tr ? 'on' : ''}">${L('Transparente', 'Transparent')}</button></div>
         <button class="primary kp-go" data-kit="pPres" title="${esc(L('Ver el panel como diapositivas a pantalla completa', 'Show the dashboard as full-screen slides'))}">▶ ${L('Presentar', 'Present')}</button>
         <button data-kit="pPptx">${L('Exportar a PowerPoint', 'Export to PowerPoint')}</button>${A.gas ? `<button data-kit="pSlides">${L('Exportar a Google Slides', 'Export to Google Slides')}</button>` : ''}
@@ -273,13 +285,13 @@ function makeKit(A){
     const dmx = Math.max(...vals), dmn = Math.min(...vals), lineFit = (type === 'line') && dmn > 0 && dmn > dmx * 0.4;
     let mx = Math.max(0, dmx), mn = Math.min(0, dmn), tp = mx > 0 ? nice(mx) : 0, bt = mn < 0 ? -nice(-mn) : 0, span = (tp - bt) || 1, step = nice(span / 5);
     if (lineFit){ step = nice(((dmx - dmn) || dmx * 0.1 || 1) / 5); bt = Math.floor(dmn / step) * step; tp = Math.ceil(dmx / step) * step; if (tp === bt) tp = bt + step; span = tp - bt; }
-    const dig = step < 1 ? Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)) : 0, tl = v => dig ? A.fmtN(v, dig) : short(v);
+    const pctAxis = S2.length > 0 && S2.every(s => s.fmt === 'pct'), dig = step < 1 ? Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)) : 0, tl = v => pctAxis ? fmtv(v, 'pct') : dig ? A.fmtN(v, dig) : short(v), chartFmt = (s,v) => s.fmt==='pct'?fmtv(v,'pct'):A.fmt(v);
     const ticks = []; for (let v = bt; v <= tp + 1e-9; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
     if (horiz){ const lw = Math.min(W * 0.32, Math.max(60, ...cats.map(c => tw(c, 11.5))) + 10), L0 = 16 + lw, R0 = W - 20, B0 = H - 26, ph = B0 - top, gh = ph / cats.length, bh = Math.max(3, Math.min(22, (gh - 6) / S2.length - 2)), x = v => L0 + (R0 - L0) * (v - bt) / span;
       ticks.forEach(v => out.push(`<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${B0}" stroke="${v === 0 ? '#9CA3AF' : GRID}"/>`, T(x(v), H - 8, tl(v), {a:'middle', fs:10.5, fill:MUT})));
       cats.forEach((c, i) => { out.push(T(L0 - 8, top + gh * i + gh / 2 + 4, c.length > 34 ? c.slice(0, 33) + '…' : c, {a:'end', fs:11.5}));
         S2.forEach((s, j) => { const v = +s.v[i] || 0, x1 = x(Math.min(0, v)), x2 = x(Math.max(0, v)), y = top + gh * i + (gh - S2.length * (bh + 2)) / 2 + j * (bh + 2);
-          if (v) out.push(`<rect x="${x1}" y="${y}" width="${Math.max(1, x2 - x1)}" height="${bh}" rx="2" fill="${s.c || PAL[j % PAL.length]}"><title>${xe(`${c} · ${s.n}: ${A.fmt(v)}`)}</title></rect>`); }); });
+          if (v) out.push(`<rect x="${x1}" y="${y}" width="${Math.max(1, x2 - x1)}" height="${bh}" rx="2" fill="${s.c || PAL[j % PAL.length]}"><title>${xe(`${c} · ${s.n}: ${chartFmt(s,v)}`)}</title></rect>`); }); });
       return {W, H, svg:wrap(W, H, out)}; }
     const L0 = 16 + Math.max(...ticks.map(v => tw(tl(v), 10.5))) + 8, R0 = W - 16, B0 = H - 30, ph = B0 - top, y = v => top + ph * (tp - v) / span, gw = (R0 - L0) / cats.length;
     ticks.forEach(v => out.push(`<line x1="${L0}" x2="${R0}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#9CA3AF' : GRID}"/>`, T(L0 - 6, y(v) + 4, tl(v), {a:'end', fs:10.5, fill:MUT})));
@@ -288,7 +300,7 @@ function makeKit(A){
     if (type === 'line' || type === 'area'){ S2.forEach((s, j) => { const col = s.c || PAL[j % PAL.length], pts = cats.map((_, i) => s.v[i] == null ? null : [L0 + gw * i + gw / 2, y(+s.v[i])]).filter(Boolean);
         if (type === 'area' && pts.length > 1) out.push(`<path d="M${pts[0][0]},${y(0)} ${pts.map(p => `L${p[0]},${p[1]}`).join(' ')} L${pts[pts.length - 1][0]},${y(0)} Z" fill="${col}" opacity="${S2.length > 1 ? 0.25 : 0.35}"/>`);
         out.push(`<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`);
-        if (pts.length <= 40) pts.forEach((p, i) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#fff" stroke="${col}" stroke-width="2"><title>${xe(`${cats[i]} · ${s.n}: ${A.fmt(+s.v[i])}`)}</title></circle>`)); }); }
+        if (pts.length <= 40) pts.forEach((p, i) => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#fff" stroke="${col}" stroke-width="2"><title>${xe(`${cats[i]} · ${s.n}: ${chartFmt(s,+s.v[i])}`)}</title></circle>`)); }); }
     else { const bw = stack ? Math.max(3, Math.min(46, gw * 0.62)) : Math.max(2, Math.min(34, (gw * 0.78) / S2.length - 2));
       cats.forEach((c, i) => { let pp = 0, nn = 0; const x0 = L0 + gw * i + (gw - (stack ? bw : S2.length * (bw + 2))) / 2;
         S2.forEach((s, j) => { const v = +s.v[i] || 0; if (!v) return; let a, b; if (stack){ if (v >= 0){ a = pp; b = pp + v; pp = b; } else { a = nn + v; b = nn; nn = a; } } else { a = Math.min(0, v); b = Math.max(0, v); }
@@ -327,6 +339,30 @@ function makeKit(A){
     if (d.kind === 'table') return tableSVG(Object.assign({}, d, {title:t}));
     const w = Math.max(2, Math.min(12, +it.w || 6)); return chartSVG(Object.assign({}, d, {title:t}), {w:opt.w || (w >= 9 ? 1200 : 760), h:opt.h || (w >= 9 ? 460 : 460)});
   }
+  // Diapositiva de una pestaña con las mismas coordenadas de la rejilla editable.
+  K.slideSVG = (list, o = {}) => {
+    const I = (list || []).slice(); if (!I.every(i => i.x != null && i.y != null && i.h)) pack(I);
+    const maxY = Math.max(1, ...I.map(i => (+i.y || 0) + (+i.h || defH(i)))), top = 132, pad = 48, gap = GAP, col = (1280 - pad * 2 - gap * 11) / 12, step = col + gap, scale = Math.min(1, 500 / maxY), x0 = pad;
+    const es = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+    const out = [o.transp ? '' : '<rect width="1280" height="720" fill="#fff"/>', `<text x="48" y="52" font-family="Arial,sans-serif" font-size="30" font-weight="700" fill="#1F2937">${es(o.title)}</text>`, `<text x="48" y="82" font-family="Arial,sans-serif" font-size="16" fill="#6B7280">${es(o.sub)}</text>`];
+    I.slice().sort((a,b)=>(+a.y||0)-(+b.y||0)||(+a.x||0)-(+b.x||0)).forEach(it => { const g = itemSVG(it); if (!g) return; const inner = g.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(o.transp ? /<rect[^>]*fill="#fff"[^>]*\/>/g : /$^/, '');
+      const x = x0 + (+it.x||0) * step * scale, y = top + (+it.y||0) * scale, w = ((+it.w||6) * step - gap) * scale, h = (+it.h||defH(it)) * scale;
+      out.push(`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${g.W} ${g.H}" preserveAspectRatio="xMidYMid meet">${inner}</svg>`); });
+    const svg=wrap(1280,720,out); return {W:1280,H:720,svg:o.transp?svg.replace('<rect width="1280" height="720" fill="#fff"/>',''):svg};
+  };
+  const slideViews = new Map(); let slideSeq = 0;
+  K.slideView = o => { if (!(A.slides === true || A.present && A.present(o.tabId) === true)) return ''; slideViews.clear(); const id = 'sv' + (++slideSeq), g = K.slideSVG(o.items || [], o); slideViews.set(id, {o,g});
+    return `<div class="kit-scope" style="max-width:1280px;margin:0 auto"><div style="width:100%;aspect-ratio:16/9;background:${o.transp?'transparent':'#fff'};border:1px solid var(--line);overflow:hidden"><svg viewBox="0 0 1280 720" style="display:block;width:100%;height:100%">${g.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'')}</svg></div><div class="kpanel-bar" style="margin-top:10px"><button data-kit="sCopy" data-sv="${id}">${L('Copiar diapositiva','Copy slide')}</button><button data-kit="sPng" data-sv="${id}">PNG</button><button data-kit="sPptx" data-sv="${id}">.pptx</button>${A.gas?`<button data-kit="sSlides" data-sv="${id}">${L('Google Slides','Google Slides')}</button>`:''}</div></div>`;
+  };
+  K.deckPptx = async list => { const slides=[]; let n=0; for(const o of list||[]){const g=K.slideSVG(o.items||[],o), blob=await png(g,3,!!o.transp), media={rid:'rIdImg'+(++n),name:`deck${n}.png`,bytes:new Uint8Array(await blob.arrayBuffer())};slides.push({xml:pic(0,0,SW,SH,media.rid),media:[media]});}return pptx(slides); };
+  K.deckSlides = async (list,name) => {if(!A.gas)throw new Error(L('Google Slides no está disponible.','Google Slides is unavailable.'));const blob=await K.deckPptx(list),b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob);});return A.gas('saveConverted',fileName(name||'presentacion'),b64,blob.type,'slides');};
+  async function slideExport(id, mode){ const v=slideViews.get(id); if(!v)return; try{ const blob=await png(v.g,3,!!v.o.transp), name=fileName(v.o.title||'diapositiva');
+    if(mode==='copy'){ try{ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); A.toast(L('Diapositiva copiada','Slide copied')); } catch(e){ A.download(name+'.png',blob); } return; }
+    if(mode==='png'){ A.download(name+'.png',blob); return; }
+    const media={rid:'rIdImg1',name:'slide.png',bytes:new Uint8Array(await blob.arrayBuffer())}, deckBlob=pptx([{xml:pic(0,0,SW,SH,'rIdImg1'),media:[media]}]);
+    if(mode==='slides'&&A.gas){ const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(deckBlob);}); const url=await A.gas('saveConverted',name,b64,deckBlob.type,'slides'); if(await A.confirm(L('Presentación creada. ¿Abrirla?','Presentation created. Open it?'))) window.open(url,'_blank'); return; }
+    A.download(name+'.pptx',deckBlob);
+  }catch(e){ A.alert(L('No se pudo crear la diapositiva: ','Could not create the slide: ')+(e.message||e)); } }
   function png(g, sc = 3, transp){
     let svg = g.svg; if (transp) svg = svg.replace(/<rect width="[\d.]+" height="[\d.]+" fill="#fff"\/>/, '');
     return new Promise((res, rej) => { const img = new Image();
@@ -458,17 +494,17 @@ function makeKit(A){
   // exportación de la vista del análisis a Excel (hoja sencilla)
   function xlsx(name, rows){
     const x = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])), col = i => { let s = ''; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
-    const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v === '' || v == null ? '' : typeof v === 'number' ? `<c r="${col(ci)}${ri + 1}" s="1"><v>${v}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri < 2 ? ' s="2"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('');
+    const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v === '' || v == null ? '' : typeof v === 'number' || v && typeof v === 'object' && typeof v.v === 'number' ? `<c r="${col(ci)}${ri + 1}" s="${v && v.pct ? '3' : '1'}"><v>${typeof v === 'number' ? v : v.v}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri < 2 ? ' s="2"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('');
     return new Blob([zip([['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
       ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
       ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(name).slice(0, 31)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
       ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'],
       ['xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${data}</sheetData></worksheet>`]])], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   }
   function pvXls(){
     const P = cfg(), X = compute(P), G = grid(P, X), V = P.vals, R = P.rows, C = P.cols;
-    const num = c => c.v == null ? '' : P.show === 'pct' && X.grand[c.n] ? r2(c.v / X.grand[c.n] * 100) : c.v;
+    const num = c => { if(c.v==null)return'';const m=mea(V[c.n].m),f=m&&m[3]; if(f==='pct')return fmtv(c.v,'pct'); if(f&&f.fmt==='pct')return {v:c.v,pct:true}; return P.show==='pct'&&X.grand[c.n]?r2(c.v/X.grand[c.n]*100):c.v; };
     const hdr = [...(R.length ? R.map(k => dim(k)[1]) : ['']), ...G.cols.flatMap(ct => V.map(v => [...ct.map((x, i) => lab(C[i], x)), V.length > 1 || !C.length ? valName(v) : ''].filter(Boolean).join(' · '))), ...(G.withTot ? V.map(v => 'Total' + (V.length > 1 ? ' · ' + valName(v) : '')) : [])];
     const rows = [[`${L('Análisis', 'Analysis')} · ${A.name() || A.appName()} · ${srcLabel(P.src)}`], hdr, ...G.body.map(r => [...(R.length ? (r.full || r.labels) : r.labels), ...r.cells.map(num)])];
     if (G.foot) rows.push(['Total', ...R.slice(1).map(() => ''), ...G.foot.map(num)]);
@@ -671,6 +707,10 @@ function makeKit(A){
       case 'pvRen': { const v = S().views.find(v => v.id === u.pvViewId); if (!v) return; const name = ((await A.prompt(L('Nuevo nombre de la vista:', 'New view name:'), v.name)) || '').trim(); if (!name) return; v.name = name; return A.commit(); }
       case 'pvDelV': { const s = S(), v = s.views.find(v => v.id === u.pvViewId); if (!v || !await A.confirm(L(`¿Eliminar la vista «${v.name}»?`, `Delete view “${v.name}”?`))) return;
         s.views = s.views.filter(x => x !== v); if (s.panel.items) s.panel.items = s.panel.items.filter(i => !(i.k === 'view' && i.ref === v.id)); u.pvViewId = null; A.saveUi(); return A.commit(); }
+      case 'sCopy': return slideExport(d.sv,'copy');
+      case 'sPng': return slideExport(d.sv,'png');
+      case 'sPptx': return slideExport(d.sv,'pptx');
+      case 'sSlides': return slideExport(d.sv,'slides');
       case 'pAdd': return addModal();
       case 'pAddOk': return addApply();
       case 'pAddClose': { const m = document.getElementById('kitModal'); if (m) m.remove(); return; }
@@ -713,7 +753,7 @@ function makeKit(A){
     A.commit();
   }
   function onChange(ev){
-    const t = ev.target, d = t.dataset; if (!d || !d.kitf) return; ev.stopImmediatePropagation();
+    const t = ev.target, d = t.dataset; if (A.aiBarEvent && t.closest && t.closest('[data-ai-bar]')){ A.aiBarEvent(t); return; } if (!d || !d.kitf) return; ev.stopImmediatePropagation();
     const u = U(), v = t.value;
     if (d.kitf === 'show' && d.kid){ const it = itemById(d.kid); if (it){ it.show = v; A.commit(); } return; }
     if (d.kitf === 'src'){ const P = cfg(); P.src = v; P.fsel = {}; return done(); }

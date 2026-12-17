@@ -9,3 +9,7 @@ Como Escalación, publica `apps-script` como aplicación web de Google Apps Scri
 ## IA
 
 En ⋯ → Configurar IA se elige Gemini o Daisei y si la llamada se hace desde el servidor o el navegador. Las claves de usuario se guardan en UserProperties de Apps Script o en el almacenamiento local del navegador; la clave de proyecto de Gemini permanece en ScriptProperties.
+
+## Novedades
+
+- 1.1.0: módulo común de IA (aiAsk/aiChat) y botón «Pautas…» en el Panel para guiar los comentarios generados; dentro de la Suite la IA se configura desde el portal (✨ IA).

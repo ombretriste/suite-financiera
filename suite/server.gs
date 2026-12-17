@@ -150,6 +150,11 @@ function hubSavePrefs(json, k) {
   PropertiesService.getUserProperties().setProperty('prefs', json);
   return true;
 }
+// La IA usa la configuración personal aunque la persona acceda como usuario externo.
+function hubAiConfig(k) { if (!hubOnly_(k)) throw new Error('Sin acceso · Not authorised'); return APP_consolidacion.aiConfig(); }
+function hubAiSave(json, k) { if (!hubOnly_(k)) throw new Error('Sin acceso · Not authorised'); return APP_consolidacion.aiSaveConfig(json); }
+function hubAiTest(provider, k) { if (!hubOnly_(k)) throw new Error('Sin acceso · Not authorised'); return APP_consolidacion.aiTest(provider); }
+function hubAiBrowserKey(provider, k) { if (!hubOnly_(k)) throw new Error('Sin acceso · Not authorised'); return APP_consolidacion.aiBrowserKey(provider); }
 // widget de tareas: la lista (JSON) en las propiedades del usuario, troceada porque cada propiedad admite unos 9 KB
 function readChunks_(up, key) {
   const n = +(up.getProperty(key + '_n') || 0); let out = '';

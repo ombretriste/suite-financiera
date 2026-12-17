@@ -89,3 +89,7 @@ Al principio de `Code.gs`, `STORE_URL` lleva la dirección del almacén de la Su
 - la **✕** junto al nombre cierra el archivo y **Compartir** da acceso de lectura o edición, con aviso por correo.
 
 Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí. La versión HTML local no cambia.
+
+## Novedades
+
+- 4.39.0: módulo común de IA y botón «Pautas…» en el Panel para guiar «Generar comentarios»; dentro de la Suite la IA se configura desde el portal (✨ IA).

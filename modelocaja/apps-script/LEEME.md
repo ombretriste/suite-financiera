@@ -30,3 +30,7 @@ Para actualizar: `python3 build.py`, sustituye `Index.html` en el editor y **Ges
 ## Dentro de la Suite Financiera
 
 La app también va empaquetada en la suite (`suite/apps-script/build.py`); ahí no hace falta este proyecto aparte.
+
+## Novedades
+
+- 1.8.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.

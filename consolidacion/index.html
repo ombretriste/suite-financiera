@@ -648,6 +648,7 @@ function makeKit(A){
   /* ======================= análisis: tabla dinámica ======================= */
   const PV_AGG = () => [['sum', L('Suma', 'Sum')], ['avg', L('Media', 'Average')], ['min', L('Mín.', 'Min.')], ['max', L('Máx.', 'Max.')], ['cnt', L('Recuento', 'Count')]];
   let activeSrc = '';
+  let pvAiBusy = false;
   const dimsOf = () => A.sourceAware ? A.dims(activeSrc) : A.dims(), measOf = () => A.sourceAware ? A.meas(activeSrc) : A.meas();
   const dim = k => dimsOf().find(d => d[0] === k), mea = k => measOf().find(m => m[0] === k);
   const lab = (k, v) => v === '' || v == null ? L('(vacío)', '(empty)') : isMon(v) ? monLab(v) : String(v);
@@ -656,13 +657,42 @@ function makeKit(A){
   function agg(a0, ag){ const a = a0.filter(v => v != null && !isNaN(v)); if (ag === 'cnt') return a0.length; if (!a.length) return null;
     if (ag === 'avg') return a.reduce((s, v) => s + v, 0) / a.length; if (ag === 'min') return Math.min(...a); if (ag === 'max') return Math.max(...a); return a.reduce((s, v) => s + v, 0); }
   function pvNorm(P){
-    P = Object.assign({src:'', rows:[], cols:[], vals:[], fz:[], fsel:{}, show:'val', heat:true, sub:true, q:''}, A.defView(), P || {});
+    P = Object.assign({src:'', rows:[], cols:[], vals:[], fz:[], fsel:{}, show:'val', heat:true, sub:true, q:'', sort:null, top:0, rest:false}, A.defView(), P || {});
     if (P.src && !A.sources().some(s => s.id === P.src)) P.src = '';
     activeSrc = P.src;
     ['rows', 'cols', 'fz'].forEach(z => P[z] = (P[z] || []).filter(dim)); P.vals = (P.vals || []).filter(v => mea(v.m)); if (!P.fsel || typeof P.fsel !== 'object') P.fsel = {};
+    if (P.sort && (!['label', 'val'].includes(P.sort.by) || P.sort.by === 'val' && (!Number.isInteger(P.sort.i) || P.sort.i < 0 || P.sort.i >= P.vals.length) || !['asc', 'desc'].includes(P.sort.dir))) P.sort = null;
+    else if (P.sort) P.sort = {by:P.sort.by, i:P.sort.by === 'val' ? P.sort.i : 0, dir:P.sort.dir};
+    else P.sort = null;
+    P.top = Math.min(1000, Math.max(0, Math.floor(Number(P.top) || 0))); P.rest = !!P.rest;
     return P;
   }
   K.pvNorm = pvNorm;
+  const pvAimock = () => String(location.search || '').includes('aimock');
+  function pvAiSchema(src){
+    const ss = A.sources(), s=ss.find(x=>x.id===src)||ss[0]||{id:'',label:''}, ds=A.sourceAware?A.dims(s.id):A.dims(), ms=A.sourceAware?A.meas(s.id):A.meas(), rr=rowsOf(s.id);
+    return {sources:ss.map(x=>({id:x.id,label:x.label})),dims:ds.map(d=>({id:d[0],label:d[1],values:[...new Set(rr.map(o=>String(d[2](o))))].sort(typeof d[3]==='function'?d[3]:natCmp).slice(0,40).map(v=>v.slice(0,60))})),meas:ms.map(m=>({id:m[0],label:m[1],fmt:typeof m[3]==='string'&&['pct','f4'].includes(m[3])?m[3]:m[3]&&m[3].fmt||'money'})),aggs:PV_AGG().map(a=>a[0]),charts:SHOW().map(a=>a[0]).filter(x=>x!=='table'),targets:A.targets?A.targets().map(t=>({id:t.id,name:t.name})):[],canCreateTab:!!A.newTarget};
+  }
+  K.pvAiSchema = pvAiSchema;
+  function pvAiParse(text){ const s=String(text||''), a=s.indexOf('{'); if(a<0) throw new Error(L('La respuesta no contiene JSON.','The response contains no JSON.')); let q=false,e=false,n=0,b=-1;
+    for(let i=a;i<s.length;i++){const c=s[i];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;}else if(c==='"')q=true;else if(c==='{')n++;else if(c==='}'&&!--n){b=i+1;break;}} if(b<0)throw new Error(L('El JSON de la respuesta está incompleto.','The response JSON is incomplete.')); return JSON.parse(s.slice(a,b)); }
+  function pvAiPrompt(){return L('Eres un asistente que configura una tabla dinámica de una app financiera. Responde SOLO con un objeto JSON sin texto alrededor y con este formato exacto: {"src":"<id fuente>","rows":["<id dimensión>"],"cols":["<id dimensión>"],"vals":[{"m":"<id medida>","agg":"sum|avg|min|max|cnt"}],"fz":["<id dimensión filtrable>"],"fsel":{"<id dimensión>":["<valor exacto de la lista>"]},"show":"val|pct","sort":{"by":"label|val","i":0,"dir":"asc|desc"}|null,"top":0,"rest":false,"chart":"<tipo>"|null,"send":"panel"|"<id destino>"|"new:<nombre>"|null,"name":"<título corto>","note":"<explicación breve, 1-2 frases>"}. Usa solo ids del esquema. fsel debe usar valores exactos listados y su dimensión también debe estar en fz. Si no entiendes o no se puede, devuelve rows/cols/vals vacíos y explícalo en note. No inventes cifras ni calcules.','You configure a financial app pivot table. Reply ONLY with one JSON object, no surrounding text, with exactly this format: {"src":"<source id>","rows":["<dimension id>"],"cols":["<dimension id>"],"vals":[{"m":"<measure id>","agg":"sum|avg|min|max|cnt"}],"fz":["<filter dimension id>"],"fsel":{"<dimension id>":["<exact listed value>"]},"show":"val|pct","sort":{"by":"label|val","i":0,"dir":"asc|desc"}|null,"top":0,"rest":false,"chart":"<type>"|null,"send":"panel"|"<target id>"|"new:<name>"|null,"name":"<short title>","note":"<brief explanation, 1-2 sentences>"}. Use only schema ids. fsel values must exactly match the listed values and the dimension must also be in fz. If you do not understand or cannot do it, return empty rows/cols/vals and explain in note. Never invent or calculate figures.');}
+  async function pvAiApply(o){
+    const u=U(), src=A.sources().some(s=>s.id===o.src)?o.src:(A.sources()[0]||{}).id||'', schema=pvAiSchema(src), ds=schema.dims, ms=schema.meas, dk=new Set(ds.map(x=>x.id)), mk=new Set(ms.map(x=>x.id)), bad={n:0}, uniq=(a,set,max)=>{const z=[];(Array.isArray(a)?a:[]).forEach(k=>{if(typeof k!=='string'||!set.has(k)||z.includes(k)||z.length>=max){bad.n++;return;}z.push(k);});return z;};if(o.src!==src)bad.n++;
+    let rows=uniq(o.rows,dk,4), cols=uniq(o.cols,dk,2).filter(k=>{if(rows.includes(k)){bad.n++;return false;}return true;}), vals=[];(Array.isArray(o.vals)?o.vals:[]).forEach(v=>{if(!v||!mk.has(v.m)||vals.some(x=>x.m===v.m)||vals.length>=6){bad.n++;return;} vals.push({m:v.m,agg:schema.aggs.includes(v.agg)?v.agg:'sum'});if(!schema.aggs.includes(v.agg))bad.n++;});
+    const fsel={}, validF=[];if(o.fsel&&typeof o.fsel==='object')Object.keys(o.fsel).forEach(k=>{const d=ds.find(x=>x.id===k), a=d&&Array.isArray(o.fsel[k])?o.fsel[k].filter(v=>d.values.includes(String(v))):[];if(!d||!a.length){bad.n++;return;}fsel[k]=[...new Set(a.map(String))];validF.push(k);});let fz=uniq(o.fz,dk,99);validF.forEach(k=>{if(!fz.includes(k))fz.push(k);});
+    const pctOK0=vals.every(v=>v.agg==='sum'||v.agg==='cnt'), show=o.show==='pct'&&pctOK0?'pct':'val';if(o.show==='pct'&&!pctOK0)bad.n++;
+    let sort=o.sort&&['label','val'].includes(o.sort.by)&&Number.isInteger(o.sort.i)&&o.sort.i>=0&&o.sort.i<(Array.isArray(o.vals)?o.vals.length:0)&&['asc','desc'].includes(o.sort.dir)?{by:o.sort.by,i:o.sort.i,dir:o.sort.dir}:null;if(sort&&sort.by==='val'){const requested=(Array.isArray(o.vals)?o.vals:[])[sort.i], i=vals.findIndex(v=>v.m===requested?.m);if(i<0)sort=null;else sort.i=i;}if(o.sort&&!sort)bad.n++;
+    let chart=SHOW().some(x=>x[0]===o.chart)?o.chart:null;if(o.chart&&!chart)bad.n++;let send=o.send=== 'panel'||schema.targets.some(t=>t.id===o.send)?o.send:null;
+    if(typeof o.send==='string'&&o.send.startsWith('new:')&&A.newTarget){send='new:'+o.send.slice(4).trim().slice(0,60);}else if(o.send&& !send)bad.n++;
+    if(!rows.length&&!cols.length&&!vals.length){A.alert(L(`La IA no propuso una configuración utilizable.${o.note?' '+o.note:''}`,`AI did not provide a usable configuration.${o.note?' '+o.note:''}`));return;}
+    const note=[String(o.note||''),bad.n?L(`Se ignoraron ${bad.n} elementos no válidos`,`Ignored ${bad.n} invalid items`):'',chart&&!send?L('Tipo de gráfico sugerido: ','Suggested chart type: ')+(SHOW().find(x=>x[0]===chart)||[])[1]:''].filter(Boolean).join(' ');
+    let target=send;if(send&&send.startsWith('new:')){const nm=send.slice(4).trim()||L('Análisis IA','AI analysis');if(!await A.confirm(L(`¿Crear la pestaña «${nm}» y enviarle este cuadro?`,`Create tab “${nm}” and send this table to it?`)))return;target='new:'+nm;}
+    const old=cfg();u.pvPrev={cfg:JSON.parse(JSON.stringify(old)),viewId:u.pvViewId||null};u.pv=pvNorm(Object.assign({},old,{src,rows,cols,vals,fz,fsel,show,sort,top:Math.round(Math.max(0,Math.min(1000,Number(o.top)||0))),rest:!!o.rest}));u.pvViewId=null;u.pvOpen=null;u.pvAi=u.pvAi||{};u.pvAi.note=note;delete u.pvAi.busy;u.pvChart=chart&&!send?chart:null;A.saveUi();A.render();
+    if(send){const V=S().views,base=String(o.name||L('Vista IA','AI view')).trim()||L('Vista IA','AI view');let name=base,n=2;while(V.some(v=>v.name===name))name=base+' ('+n+++')';const cur={id:uid(),name,cfg:JSON.parse(JSON.stringify(u.pv))};V.push(cur);u.pvViewId=cur.id;const card={id:uid(),k:'view',ref:cur.id,w:6,show:chart||'table'};
+      if(target==='panel'){const I=items(true);if(!I.some(i=>i.k==='view'&&i.ref===cur.id))I.push(card);}else{if(target.startsWith('new:'))target=A.newTarget(target.slice(4));A.sendTo(target,card,cur);}A.commit();A.toast(L(`Vista «${name}» aplicada y enviada`,`View “${name}” applied and sent`));}
+  }
+  async function pvAiRun(){const u=U(),st=u.pvAi||(u.pvAi={q:'',note:''}),q=String(st.q||'').trim();delete st.busy;if(!q||pvAiBusy)return;pvAiBusy=true;A.render();try{const P=cfg(),schema=pvAiSchema(P.src),user=JSON.stringify({request:q,schema,current:{src:P.src,rows:P.rows,cols:P.cols,vals:P.vals.map(v=>({m:v.m,agg:v.agg})),fz:P.fz,show:P.show,sort:P.sort,top:P.top,rest:P.rest}});let r;if(pvAimock()){const d=schema.dims,m=schema.meas;r={text:JSON.stringify({src:P.src,rows:d.slice(0,1).map(x=>x.id),cols:d.slice(1,2).map(x=>x.id),vals:m.slice(0,1).map(x=>({m:x.id,agg:'sum'})),fz:[],fsel:{},show:'val',sort:{by:'val',i:0,dir:'desc'},top:5,rest:true,chart:'bar',send:null,name:'Vista IA (ejemplo)',note:'Configuración de ejemplo (modo aimock).'})};}else{if(!A.aiAsk)return; r=await A.aiAsk(pvAiPrompt(),user);}if(r===null)return;await pvAiApply(pvAiParse(r.text));}catch(e){A.alert(e&&e.message||String(e));}finally{pvAiBusy=false;delete st.busy;A.saveUi();A.render();}}
   const cfg = () => { const u = U(); u.pv = pvNorm(u.pv); return u.pv; };
   const zone = (P, z) => z === 'rows' ? P.rows : z === 'cols' ? P.cols : z === 'fz' ? P.fz : P.vals;
   const pass = (P, o, skip) => P.fz.every(k => { const al = P.fsel[k]; return k === skip || !Array.isArray(al) || al.includes(String(dim(k)[2](o))); });
@@ -680,17 +710,31 @@ function makeKit(A){
     const sortT = (m, keys) => { const cs = keys.map(cmp); return [...m.values()].sort((a, b) => { for (let i = 0; i < keys.length; i++){ const r = cs[i](a[i], b[i]); if (r) return r; } return 0; }); };
     const val = (rp, cp, n) => { const a = cell.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`); if (!a) return null; const m = mea(V[n].m); if (!m) return null; const calc = m[3] && typeof m[3] === 'object' && m[3].calc;
       return calc ? calc(k => { const z = V.findIndex(v => v.m === k); if (z >= 0) return agg(a[z], 'sum'); const os = orig && orig.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`), mk = mea(k); return os && mk ? agg(os.map(o => mk[2](o)), 'sum') : null; }) : agg(a[n], V[n].agg); };
-    return {data, rows:sortT(rowT, R), cols:sortT(colT, C), val, grand:V.map((v, n) => val([], [], n))};
+    const naturalRows = sortT(rowT, R), restKey = '\u0000REST', orderRows = rows => {
+      if (!R.length || !P.sort) return rows;
+      return rows.slice().sort((a, b) => { let d;
+        if (P.sort.by === 'label') d = cmp(R[0])(a[0], b[0]);
+        else { const x = val([a[0]], [], P.sort.i), y = val([b[0]], [], P.sort.i); d = x == null ? y == null ? 0 : 1 : y == null ? -1 : x < y ? -1 : x > y ? 1 : 0; }
+        if (d && P.sort.dir === 'desc' && (P.sort.by !== 'val' || val([a[0]], [], P.sort.i) != null && val([b[0]], [], P.sort.i) != null)) d = -d;
+        return d || cmp(R[0])(a[0], b[0]); });
+    };
+    let rows = orderRows(naturalRows), excluded = [];
+    if (R.length && P.top){const groups=[...new Set(rows.map(r=>r[0]))];if(groups.length>P.top){excluded=groups.slice(P.top);const keep=new Set(groups.slice(0,P.top));rows=rows.filter(r=>keep.has(r[0]));if(P.rest)rows.push([restKey,...R.slice(1).map(()=> '')]);}}
+    const restVal = (cp, n) => { const os = data.filter(o => excluded.includes(String(dim(R[0])[2](o) ?? '')) && C.every((k, i) => i >= cp.length || String(dim(k)[2](o) ?? '') === cp[i])); if (!os.length) return null;
+      const m = mea(V[n].m), calc = m && m[3] && typeof m[3] === 'object' && m[3].calc;
+      return calc ? calc(k => { const z = V.findIndex(v => v.m === k), mk = mea(k); return z >= 0 ? agg(os.map(o => mea(V[z].m)[2](o)), 'sum') : mk ? agg(os.map(o => mk[2](o)), 'sum') : null; }) : agg(os.map(o => m[2](o)), V[n].agg); };
+    const outVal = (rp, cp, n) => rp[0] === restKey ? restVal(cp, n) : val(rp, cp, n);
+    return {data, rows, cols:sortT(colT, C), val:outVal, grand:V.map((v, n) => val([], [], n))};
   }
   function grid(P, X){
     const R = P.rows, C = P.cols, V = P.vals, cols = (C.length ? X.cols : [[]]).slice(0, 300), withTot = C.length > 0, body = [];
     const vrow = rp => [...cols.flatMap(ct => V.map((_, n) => ({v:X.val(rp, ct, n), n, heat:true}))), ...(withTot ? V.map((_, n) => ({v:X.val(rp, [], n), n, tot:true})) : [])];
     if (!R.length) body.push({lv:-1, labels:[L('Total', 'Total')], cells:vrow([])});
     else { let prev = [];
-      X.rows.forEach(t => { let ch = false;
-        for (let l = 0; l < R.length - 1; l++) if (ch || prev[l] !== t[l]){ ch = true; const rp = t.slice(0, l + 1);
+      X.rows.forEach(t => { let ch = false, isRest = t[0] === '\u0000REST';
+        for (let l = 0; l < R.length - 1; l++) if (!isRest && (ch || prev[l] !== t[l])){ ch = true; const rp = t.slice(0, l + 1);
           body.push({lv:l, grp:true, labels:R.map((k, i) => i === l ? lab(k, t[i]) : ''), cells:P.sub ? vrow(rp).map(c => ({...c, heat:false})) : vrow(rp).map(c => ({...c, v:null}))}); }
-        body.push({lv:R.length - 1, labels:R.map((k, i) => i === R.length - 1 ? lab(k, t[i]) : ''), full:R.map((k, i) => lab(k, t[i])), cells:vrow(t)}); prev = t; }); }
+        body.push({lv:R.length - 1, rest:isRest, labels:R.map((k, i) => isRest ? (i === 0 ? L('Resto', 'Rest') : '') : i === R.length - 1 ? lab(k, t[i]) : ''), full:R.map((k, i) => isRest ? (i === 0 ? L('Resto', 'Rest') : '') : lab(k, t[i])), cells:vrow(t)}); prev = t; }); }
     return {cols, withTot, body, foot:R.length ? vrow([]).map(c => ({...c, heat:false})) : null, truncated:C.length && X.cols.length > 300 ? X.cols.length : 0};
   }
   const pvFmt = (v, P, vd, X) => { if (v == null) return ''; if (P.show === 'pct' && X && X.grand[vd.n] ) v = v / X.grand[vd.n] * 100; if (P.show === 'pct') return A.fmtN(v, 1) + ' %';
@@ -710,6 +754,7 @@ function makeKit(A){
   const chip = (src, label, used, extra = '') => `<span class="pvchip${used ? ' used' : ''}" draggable="true" data-drag="${src}" title="${esc(L('Arrástralo a Filas, Columnas, Valores o Filtros (o haz clic para añadirlo)', 'Drag it to Rows, Columns, Values or Filters (or click to add it)'))}">${extra}${esc(label)}</span>`;
   K.pivotView = () => {
     const P = cfg(), all = rowsOf(P.src), u = U(), srcs = A.sources();
+    const aiOn=!!A.aiAsk||pvAimock(), ai=u.pvAi||{};delete ai.busy;const aiBar=aiOn?`<div class="pvAi"><div class="row"><b>${L('✨ Pedir a la IA','✨ Ask AI')}</b><input class="cell" data-ai-ask placeholder="${esc(L('gasto por cuenta y mes de 2025, las 10 mayores, en gráfico de barras, al panel','spend by account and month in 2025, top 10, as a bar chart, to dashboard'))}" value="${esc(ai.q||'')}"><button class="primary" data-kit="pvAi" ${pvAiBusy?'disabled':''}>${pvAiBusy?L('Pensando…','Thinking…'):L('Pedir','Ask')}</button></div>${ai.note||u.pvPrev?`<div class="tag">${esc(ai.note||'')}${u.pvPrev?` <button data-kit="pvAiUndo">${L('Deshacer','Undo')}</button>`:''}</div>`:''}</div>`:'';
     if (P.show === 'pct' && !pctOK(P)) P.show = 'val';
     const X = compute(P), G = grid(P, X), V = P.vals, used = new Set([...P.rows, ...P.cols, ...P.fz]);
     const views = S().views, cur = views.find(v => v.id === u.pvViewId), modified = cur && JSON.stringify(pvNorm(cur.cfg)) !== JSON.stringify(P), pinned = cur && (S().panel.items || []).some(i => i.k === 'view' && i.ref === cur.id);
@@ -723,12 +768,12 @@ function makeKit(A){
       fp = `<div class="pvfilter"><div class="ehead"><b>${L('Filtro', 'Filter')} · ${esc(d[1])}</b><span class="sp"></span><button data-kit="pvFall" data-k="${k}">${L('Todos', 'All')}</button><button data-kit="pvFnone" data-k="${k}">${L('Ninguno', 'None')}</button><button class="primary" data-kit="pvFclose">${L('Cerrar', 'Close')}</button></div>
         <div class="pvfvals">${vals.map(v => `<label class="row"><input type="checkbox" data-kitf="fv" data-v="${esc(v)}" data-k="${k}" ${!Array.isArray(sel) || sel.includes(v) ? 'checked' : ''}> ${esc(lab(k, v))}</label>`).join('')}</div></div>`; }
     const R = P.rows, lead = Math.max(1, R.length);
-    const mx = V.map((_, n) => Math.max(0, ...G.body.flatMap(r => r.cells.filter(c => c.n === n && c.heat && c.v != null).map(c => Math.abs(c.v)))));
-    const td = c => { const a = c.heat && P.heat && c.v != null && mx[c.n] ? Math.round(Math.abs(c.v) / mx[c.n] * 38) : 0;
+    const mx = V.map((_, n) => Math.max(0, ...G.body.filter(r=>!r.rest).flatMap(r => r.cells.filter(c => c.n === n && c.heat && c.v != null).map(c => Math.abs(c.v)))));
+    const td = c => { const a = !c.rest && c.heat && P.heat && c.v != null && mx[c.n] ? Math.round(Math.abs(c.v) / mx[c.n] * 38) : 0;
       return `<td class="num${c.tot ? ' bl' : ''}"${a ? ` style="background:color-mix(in srgb, var(--accent) ${a}%, transparent)"` : ''}>${c.tot ? '<b>' : ''}${pvFmt(c.v, P, c, X)}${c.tot ? '</b>' : ''}</td>`; };
-    const body = G.body.map(r => `<tr class="${r.grp ? 'grp' : ''}">${R.length ? r.labels.map(l => `<td>${esc(l)}</td>`).join('') : `<td><b>${esc(r.labels[0])}</b></td>`}${r.cells.map(td).join('')}</tr>`).join('');
+    const body = G.body.map(r => `<tr class="${r.grp ? 'grp' : ''}">${R.length ? r.labels.map(l => `<td>${esc(l)}</td>`).join('') : `<td><b>${esc(r.labels[0])}</b></td>`}${r.cells.map(c=>td({...c,rest:r.rest})).join('')}</tr>`).join('');
     const foot = G.foot ? `<tfoot><tr><td colspan="${lead}">Total</td>${G.foot.map(c => `<td class="num${c.tot ? ' bl' : ''}">${pvFmt(c.v, P, c, X)}</td>`).join('')}</tr></tfoot>` : '';
-    const sum = [[L('Filtros', 'Filters'), P.fz.map(k => dim(k)[1] + (Array.isArray(P.fsel[k]) ? ` (${P.fsel[k].length})` : '')).join(', ')], [L('Filas', 'Rows'), P.rows.map(k => dim(k)[1]).join(' › ')], [L('Columnas', 'Columns'), P.cols.map(k => dim(k)[1]).join(' › ')], [L('Valores', 'Values'), V.map(valName).join(', ')]];
+    const sum = [[L('Filtros', 'Filters'), P.fz.map(k => dim(k)[1] + (Array.isArray(P.fsel[k]) ? ` (${P.fsel[k].length})` : '')).join(', ')], [L('Filas', 'Rows'), P.rows.map(k => dim(k)[1]).join(' › ')], [L('Columnas', 'Columns'), P.cols.map(k => dim(k)[1]).join(' › ')], [L('Valores', 'Values'), V.map(valName).join(', ')], [L('Orden / Top', 'Sort / Top'), `${P.sort ? `${P.sort.by === 'label' ? L('Etiqueta', 'Label') : valName(V[P.sort.i])} ${P.sort.dir === 'asc' ? '↑' : '↓'}` : L('natural', 'natural')}${P.top ? ` · ${P.top}${P.rest ? ' + ' + L('Resto', 'Rest') : ''}` : ''}`]];
     return `<div class="kit-scope"><div class="card"><div class="ehead"><h2>${L('Análisis', 'Analysis')}</h2>
         ${srcs.length > 1 ? `<label class="row tag">${L('Datos', 'Data')} <select class="cell" style="width:auto;max-width:260px" data-kitf="src">${srcs.map(s => `<option value="${esc(s.id)}" ${s.id === P.src ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></label>` : ''}
         <span class="muted">${X.data.length} ${L('de', 'of')} ${all.length}</span><span class="sp"></span>
@@ -739,7 +784,7 @@ function makeKit(A){
         ${A.targets ? `<select class="cell" style="width:auto;max-width:220px" data-kitf="pvSend" title="${esc(L('Llevar este cuadro a una pestaña de informe (se guarda como vista si aún no lo está)', 'Put this table on a report tab (it is saved as a view if it is not yet)'))}"><option value="">${L('→ Enviar a pestaña…', '→ Send to tab…')}</option>${A.targets().map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>` : ''}
         ${cur ? `<button data-kit="pvRen">${L('Renombrar', 'Rename')}</button><button class="danger" data-kit="pvDelV">${L('Eliminar', 'Delete')}</button>` : ''}
         <button data-kit="pvReset">${L('Restablecer', 'Reset')}</button></div>
-      <div class="pvcfg"><div class="pvbar" data-kit="pvToggle"><span class="pvcaret">${u.pvColl ? '▸' : '▾'}</span><b>${L('Campos, filtros y valores', 'Fields, filters and values')}</b>
+      ${aiBar}<div class="pvcfg"><div class="pvbar" data-kit="pvToggle"><span class="pvcaret">${u.pvColl ? '▸' : '▾'}</span><b>${L('Campos, filtros y valores', 'Fields, filters and values')}</b>
         ${u.pvColl ? `<span class="pvsum">${sum.filter(([, v]) => v).map(([l, v]) => `<span><span class="muted">${l}:</span> ${esc(v)}</span>`).join('')}</span>` : `<span class="tag">${L('pulsa para plegar', 'click to collapse')}</span>`}</div>
       ${u.pvColl ? '' : `<div class="pvwrap"><div class="pvfields" data-zone="list"><div class="pvzh">${L('Campos', 'Fields')} <span class="tag">${L('(arrástralos; suéltalos aquí para quitarlos)', '(drag them; drop here to remove)')}</span></div>
           <div class="pvlist">${dimsOf().map(d => chip('d:' + d[0], d[1], used.has(d[0]))).join('')}</div>
@@ -747,6 +792,9 @@ function makeKit(A){
           <div class="pvlist">${measOf().map(m => chip('m:' + m[0], m[1], V.some(v => v.m === m[0]), '∑ ')).join('')}</div></div>
         <div class="pvzones">${zn('fz', L('Filtros', 'Filters'), L('Arrastra aquí para filtrar', 'Drag here to filter'))}${zn('cols', L('Columnas', 'Columns'), L('Arrastra aquí campos para las columnas', 'Drag fields here for the columns'))}${zn('rows', L('Filas', 'Rows'), L('Arrastra aquí campos para las filas', 'Drag fields here for the rows'))}${zn('vals', L('Valores', 'Values'), L('Arrastra aquí medidas', 'Drag measures here'))}</div></div>${fp}`}</div>
       <div class="pvctl"><input class="cell" style="width:220px" placeholder="${esc(L('Buscar', 'Search'))}" data-kitq="1" value="${esc(P.q)}">
+        ${R.length ? `<label>${L('Ordenar', 'Sort')} <select class="cell" style="width:auto" data-kitf="sort"><option value="" ${!P.sort ? 'selected' : ''}>${L('— natural —', '— natural —')}</option><option value="label" ${P.sort && P.sort.by === 'label' ? 'selected' : ''}>${L('Etiqueta', 'Label')}</option>${V.map((v, i) => `<option value="val:${i}" ${P.sort && P.sort.by === 'val' && P.sort.i === i ? 'selected' : ''}>${esc(valName(v))}</option>`).join('')}</select></label>
+        <select class="cell" style="width:auto" data-kitf="sortdir" aria-label="${esc(L('Dirección', 'Direction'))}" ${P.sort ? '' : 'disabled'}><option value="asc" ${!P.sort || P.sort.dir === 'asc' ? 'selected' : ''}>↑ ${L('asc', 'asc')}</option><option value="desc" ${P.sort && P.sort.dir === 'desc' ? 'selected' : ''}>↓ ${L('desc', 'desc')}</option></select>
+        <label>${L('Top', 'Top')} <input class="cell" type="number" min="0" max="1000" step="1" style="width:72px" data-kitf="top" value="${P.top}"></label>${P.top ? `<label class="row"><input type="checkbox" data-kitf="rest" ${P.rest ? 'checked' : ''}> ${L('Resto', 'Rest')}</label>` : ''}` : ''}
         <label>${L('Mostrar', 'Show')} <select class="cell" style="width:auto" data-kitf="show"><option value="val" ${P.show === 'val' ? 'selected' : ''}>${L('Valores', 'Values')}</option>${pctOK(P) ? `<option value="pct" ${P.show === 'pct' ? 'selected' : ''}>${L('% del total', '% of total')}</option>` : ''}</select></label>
         <label class="row"><input type="checkbox" data-kitf="sub" ${P.sub ? 'checked' : ''}> ${L('subtotales', 'subtotals')}</label><label class="row"><input type="checkbox" data-kitf="heat" ${P.heat ? 'checked' : ''}> ${L('mapa de calor', 'heat map')}</label>
         <span class="sp" style="flex:1"></span><button data-kit="pvSwap">${L('⇄ Filas / columnas', '⇄ Rows / columns')}</button><button data-kit="pvXls">${L('Exportar vista a Excel', 'Export view to Excel')}</button></div></div>
@@ -759,7 +807,7 @@ function makeKit(A){
     let item;
     if (src.startsWith('d:')) item = src.slice(2);
     else { const [, z, i] = src.split(':'), a = zone(P, z); item = a[+i];
-      if (z === 'vals'){ a.splice(+i, 1); if (zn === 'vals'){ if (idx != null && idx > +i) idx--; P.vals.splice(idx ?? P.vals.length, 0, item); } return done(); }
+      if (z === 'vals'){ const sorted=P.sort&&P.sort.by==='val'?P.vals[P.sort.i]?.m:null;a.splice(+i, 1); if (zn === 'vals'){ if (idx != null && idx > +i) idx--; P.vals.splice(idx ?? P.vals.length, 0, item); }if(sorted){const si=P.vals.findIndex(v=>v.m===sorted);if(si<0)P.sort=null;else P.sort.i=si;} return done(); }
       if (zn === z && idx != null && idx > +i) idx--; }
     if (zn === 'vals') return;
     ['rows', 'cols', 'fz'].forEach(z => { const a = zone(P, z), k = a.indexOf(item); if (k >= 0) a.splice(k, 1); });
@@ -778,9 +826,9 @@ function makeKit(A){
   }
   function viewSeries(P){
     if (!P.vals.length || !P.rows.length) return null;
-    const P1 = Object.assign({}, P, {rows:[P.rows[0]], cols:P.cols.slice(0, 1)}), X = compute(P1), cats = X.rows.map(r => r[0]).slice(0, 40);
+    const P1 = Object.assign({}, P, {rows:[P.rows[0]], cols:P.cols.slice(0, 1)}), X = compute(P1), allCats=X.rows.map(r=>r[0]), hasRest=allCats.includes('\u0000REST'), cats=allCats.filter(k=>k!=='\u0000REST').slice(0,Math.max(0,40-(hasRest?1:0)));if(hasRest)cats.push('\u0000REST');
     const series = P1.cols.length ? X.cols.slice(0, 8).map(c => ({n:lab(P1.cols[0], c[0]), fmt:(mea(P1.vals[0].m)||[])[3]?.fmt, v:cats.map(k => X.val([k], c, 0))})) : P1.vals.slice(0, 8).map((v, n) => ({n:valName(v), fmt:(mea(v.m)||[])[3]?.fmt, v:cats.map(k => X.val([k], [], n))}));
-    return {cats:cats.map(k => lab(P1.rows[0], k)), series};
+    return {cats:cats.map(k => k === '\u0000REST' ? L('Resto', 'Rest') : lab(P1.rows[0], k)), series};
   }
   K.viewTable = viewTable; K.viewSeries = viewSeries;
 
@@ -1310,13 +1358,15 @@ function makeKit(A){
     ev.stopImmediatePropagation(); if (t.tagName === 'A') ev.preventDefault();
     const d = t.dataset, a = d.kit, u = U();
     switch (a){
-      case 'pvRm': { const P = cfg(), z = zone(P, d.zone), it = z.splice(+d.i, 1)[0]; if (d.zone === 'fz'){ delete P.fsel[it]; if (u.pvOpen === it) u.pvOpen = null; } return done(); }
+      case 'pvAi': return pvAiRun();
+      case 'pvAiUndo': if(u.pvPrev){u.pv=pvNorm(JSON.parse(JSON.stringify(u.pvPrev.cfg)));u.pvViewId=u.pvPrev.viewId;delete u.pvPrev;u.pvAi.note='';A.saveUi();return A.render();} return;
+      case 'pvRm': { const P = cfg(), z = zone(P, d.zone), i=+d.i, it = z.splice(i, 1)[0]; if(d.zone==='vals'&&P.sort&&P.sort.by==='val'){if(P.sort.i===i)P.sort=null;else if(P.sort.i>i)P.sort.i--;}if (d.zone === 'fz'){ delete P.fsel[it]; if (u.pvOpen === it) u.pvOpen = null; } return done(); }
       case 'pvToggle': u.pvColl = !u.pvColl; return done();
       case 'pvFopen': u.pvOpen = u.pvOpen === d.k ? null : d.k; return done();
       case 'pvFclose': u.pvOpen = null; return done();
       case 'pvFall': delete cfg().fsel[d.k]; return done();
       case 'pvFnone': cfg().fsel[d.k] = []; return done();
-      case 'pvSwap': { const P = cfg(), r = P.rows; P.rows = P.cols; P.cols = r; return done(); }
+      case 'pvSwap': { const P = cfg(), r = P.rows; P.rows = P.cols; P.cols = r; if(P.sort&&P.sort.by==='val'){const v=P.vals[P.sort.i];P.sort.i=P.vals.findIndex(x=>x.m===v.m);} return done(); }
       case 'pvReset': u.pv = pvNorm(null); u.pvViewId = null; u.pvOpen = null; return done();
       case 'pvXls': return pvXls();
       case 'pvSave': case 'pvSaveAs': case 'pvPin': { const P = cfg(), V = S().views; let cur = V.find(v => v.id === u.pvViewId);
@@ -1379,6 +1429,10 @@ function makeKit(A){
     if (d.kitf === 'show' && d.kid){ const it = itemById(d.kid); if (it){ it.show = v; A.commit(); } return; }
     if (d.kitf === 'src'){ const P = cfg(); P.src = v; P.fsel = {}; return done(); }
     if (d.kitf === 'show' || d.kitf === 'sub' || d.kitf === 'heat'){ cfg()[d.kitf] = t.type === 'checkbox' ? t.checked : v; return done(); }
+    if (d.kitf === 'sort'){ const P = cfg(); P.sort = v === 'label' ? {by:'label', i:0, dir:'asc'} : v.startsWith('val:') ? {by:'val', i:+v.slice(4), dir:'asc'} : null; return done(); }
+    if (d.kitf === 'sortdir'){ const P = cfg(); if (P.sort) P.sort.dir = v; return done(); }
+    if (d.kitf === 'top'){ cfg().top = Math.min(1000, Math.max(0, Math.floor(Number(v) || 0))); return done(); }
+    if (d.kitf === 'rest'){ cfg().rest = t.checked; return done(); }
     if (d.kitf === 'agg'){ const x = cfg().vals[+d.i]; if (x) x.agg = v; return done(); }
     if (d.kitf === 'pvSend'){ t.value = ''; if (v && A.sendTo) sendView(v); return; }
     if (d.kitf === 'view'){ const x = S().views.find(x => x.id === v); u.pvViewId = x ? x.id : null; if (x) u.pv = pvNorm(JSON.parse(JSON.stringify(x.cfg))); u.pvOpen = null; return done(); }
@@ -1401,6 +1455,8 @@ function makeKit(A){
     R.addEventListener('click', onClick, true);
     R.addEventListener('change', onChange, true);
     R.addEventListener('change', onEdit, true);
+    R.addEventListener('input', ev => { const t=ev.target;if(t.matches&&t.matches('[data-ai-ask]')){const u=U();u.pvAi=u.pvAi||{};u.pvAi.q=t.value;} }, true);
+    R.addEventListener('keydown', ev => { if(ev.target.matches&&ev.target.matches('[data-ai-ask]')&&ev.key==='Enter'){ev.preventDefault();ev.stopImmediatePropagation();pvAiRun();} }, true);
     R.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.kitq){ ev.stopImmediatePropagation(); clearTimeout(t._t); t._t = setTimeout(() => { cfg().q = t.value; done(); setTimeout(() => { const el = R.querySelector('[data-kitq]'); if (el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); }, 280); } }, true);
     // arrastrar campos del análisis y tarjetas del panel
     R.addEventListener('dragstart', ev => {
@@ -1493,7 +1549,7 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 // dentro de Google Apps Script (aplicación web) Guardar/Abrir y las exportaciones trabajan con Google Drive
 const GAS = typeof google!=='undefined' && !!(google.script&&google.script.run);
 const gas = (fn,...args) => new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e&&e.message?e:new Error(String(e))))[fn](...args));
-const APP_VERSION = '4.39.0';
+const APP_VERSION = '4.40.0';
 const STORE_KEY = 'consolidacion-poc-v1';
 window.__aiEnv = {GAS, gas, STORE_KEY}; /* puente del módulo de IA */
 const OLD_KEY = 'omt-consolidacion-poc-v1';
@@ -4630,7 +4686,7 @@ async function aiComments(){
 async function aiGuideOpen(){const value=await aiGuideDialog(state.aiGuide||'');if(!value)return;state.aiGuide=String(value.model||'').trim();commit();render();if(value.generate){aiOnceGuide=String(value.once||'').trim();const b=main.querySelector('[data-kit="pAi"]');if(b)b.click();}}
 function aiGuideBar(){return `<button type="button" data-ai-bar="guide">${L('Pautas','Guidelines')}${state.aiGuide?' ✓':'…'}</button>`;}
 main.addEventListener('click',ev=>{const b=ev.target.closest('[data-ai-bar="guide"]');if(b){ev.stopPropagation();aiGuideOpen();}},true);
-KIT=makeKit({L, esc, fmt:v=>fmt(v), fmtN:(v,d)=>v==null||!isFinite(v)?'':(+v).toLocaleString(LOC(),{minimumFractionDigits:d,maximumFractionDigits:d}), loc:()=>LOC(), uid, toast:t=>statusMsg(t), alert:uiAlert, prompt:uiPrompt, confirm:uiConfirm, aiComments, aiBar:aiGuideBar,
+KIT=makeKit({L, esc, fmt:v=>fmt(v), fmtN:(v,d)=>v==null||!isFinite(v)?'':(+v).toLocaleString(LOC(),{minimumFractionDigits:d,maximumFractionDigits:d}), loc:()=>LOC(), uid, toast:t=>statusMsg(t), alert:uiAlert, prompt:uiPrompt, confirm:uiConfirm, aiAsk:(s,u,o)=>aiAsk(s,u,o), aiComments, aiBar:aiGuideBar,
   store:()=>state.kit||(state.kit={views:[],panel:{}}), commit:()=>commit(), ui:()=>ui, saveUi, render:()=>render(),
   dims:K_DIMS, meas:K_MEAS, sources:()=>[{id:'',label:L('Cierres','Closings')}], rows:()=>kRows(),
   defView:()=>({rows:['ent'],cols:['y'],vals:[{m:'rev',agg:'sum'}],fz:['scope'],fsel:{scope:[L('Sociedad','Company')]}}),

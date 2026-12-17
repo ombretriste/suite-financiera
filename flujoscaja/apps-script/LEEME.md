@@ -12,4 +12,5 @@ En ⋯ → Configurar IA se elige Gemini o Daisei y si la llamada se hace desde 
 
 ## Novedades
 
+- 1.2.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.
 - 1.1.0: módulo común de IA (aiAsk/aiChat) y botón «Pautas…» en el Panel para guiar los comentarios generados; dentro de la Suite la IA se configura desde el portal (✨ IA).

@@ -70,3 +70,7 @@ Al principio de `Code.gs`, `STORE_URL` lleva la dirección del almacén de la Su
 - la **✕** junto al nombre cierra el archivo y **Compartir** da acceso de lectura o edición, con aviso por correo.
 
 Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí. La versión HTML local no cambia.
+
+## Novedades
+
+- 1.29.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.

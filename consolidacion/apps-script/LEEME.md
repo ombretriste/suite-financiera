@@ -92,4 +92,5 @@ Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí.
 
 ## Novedades
 
+- 4.40.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.
 - 4.39.0: módulo común de IA y botón «Pautas…» en el Panel para guiar «Generar comentarios»; dentro de la Suite la IA se configura desde el portal (✨ IA).

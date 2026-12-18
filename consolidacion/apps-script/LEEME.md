@@ -92,5 +92,6 @@ Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí.
 
 ## Novedades
 
+- 4.41.0: Datos reales › Facturas: columna «Archivo» por factura (adjuntar/arrastrar, abrir, desvincular) y «Carpeta de facturas en Drive»; Ajustes de consolidación: «Solicitar contabilización…» por email (plantilla con variables, 4 idiomas, Excel adjunto, borrador en Gmail). Necesita el Code.gs de esta versión (saveAttachment con subcarpetas).
 - 4.40.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.
 - 4.39.0: módulo común de IA y botón «Pautas…» en el Panel para guiar «Generar comentarios»; dentro de la Suite la IA se configura desde el portal (✨ IA).

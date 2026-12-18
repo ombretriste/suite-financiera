@@ -370,6 +370,7 @@ table.invtbl{table-layout:fixed;width:auto}
 table.invtbl td,table.invtbl th{height:34px;padding:2px 4px}
 table.invtbl input.cell{min-width:0;height:28px}
 table.invtbl input.cell:disabled{opacity:.35}
+.invatt{display:flex;align-items:center;gap:2px;min-width:0}.invatt .attchip{max-width:145px;margin:0;cursor:pointer}.invatt .ghost{padding:1px 4px;line-height:18px}.invblock.invdrop{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-soft)}
 th.ctr,td.ctr{text-align:center}
 input.tick{width:17px;height:17px;accent-color:var(--pos);cursor:pointer}
 tr.warnrow td{background:var(--warn-soft)}
@@ -512,6 +513,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
     <input type="file" id="logoIn" accept="image/*" hidden>
     <input type="file" id="attIn" multiple hidden>
+    <input type="file" id="invAttIn" multiple hidden>
   </div>
   <nav class="tabs" id="tabs">
     <button data-tab="dash"></button>
@@ -1549,7 +1551,7 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 // dentro de Google Apps Script (aplicación web) Guardar/Abrir y las exportaciones trabajan con Google Drive
 const GAS = typeof google!=='undefined' && !!(google.script&&google.script.run);
 const gas = (fn,...args) => new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e&&e.message?e:new Error(String(e))))[fn](...args));
-const APP_VERSION = '4.40.0';
+const APP_VERSION = '4.41.0';
 const STORE_KEY = 'consolidacion-poc-v1';
 window.__aiEnv = {GAS, gas, STORE_KEY}; /* puente del módulo de IA */
 const OLD_KEY = 'omt-consolidacion-poc-v1';
@@ -1630,7 +1632,7 @@ function blank(){
   return {schema:1, programName:L('Nuevo programa','New programme'), settings:{dec:0,unit:1},
     client:{name:'',code:'',contractRef:'',signDate:'',endDate:'',notes:'',bu:'',progCode:''},
     dummy:{name:L('Ajustes de consolidación','Consolidation adjustments'),code:'9999'},
-    entities:[], periods:[], actuals:{}, invoices:{}, accounts:{}, aiGuide:'',
+    entities:[], periods:[], actuals:{}, invoices:{}, invFolders:{}, accounts:{}, aiGuide:'',
     // obligaciones de desempeño (IFRS 15): los datos de la activa viven arriba (entities, actuals, invoices, explNotes); el resto en pos[].data
     pos:[{id:'po1',desc:L('Obligación de desempeño 1','Performance obligation 1'),method:'ctc',data:null}], activePO:'po1', kit:{views:[],panel:{}}};
 }
@@ -2321,7 +2323,8 @@ function invoicesView(){
     const tot=list.reduce((s,f)=>s+parseNum(f.amount),0), paid=list.filter(f=>f.paid&&(isLast||(f.payDate&&f.payDate<=cut))).reduce((s,f)=>s+parseNum(f.amount),0), price=B[e.id].price;
     const to=par?(par.code||par.name):(cl.code||cl.name||L('cliente','client'));
     const rows=list.map(f=>{ const k=`${e.id}|${f.id}`, w=iss.find(x=>x.f===f);
-      return `<tr class="${w?'warnrow':''}">
+      const atts=f.att||[];
+      return `<tr class="${w?'warnrow':''}" data-invrow="${e.id}|${f.id}">
         <td><input class="cell" data-inv="${k}|num" data-key="i|${k}|num" value="${esc(f.num)}" placeholder="${L('Nº factura','Invoice no.')}"></td>
         <td><input class="cell" type="date" data-inv="${k}|date" data-key="i|${k}|date" value="${esc(f.date)}"></td>
         <td><input class="cell num" data-inv="${k}|amount" data-key="i|${k}|amount" ${numIn(f.amount)} placeholder="0"></td>
@@ -2329,6 +2332,7 @@ function invoicesView(){
         <td class="ctr"><input type="checkbox" class="tick adv" data-inv="${k}|adv" data-key="i|${k}|adv" ${f.adv?'checked':''} title="${L('Marcada: se registra como anticipo. Sin marcar: se reconoce como venta.','Ticked: recorded as an advance. Unticked: recognised as revenue.')}"></td>
         <td class="ctr"><input type="checkbox" class="tick" data-inv="${k}|paid" data-key="i|${k}|paid" ${f.paid?'checked':''} title="${L('Pagada','Paid')}"></td>
         <td><input class="cell" type="date" data-inv="${k}|payDate" data-key="i|${k}|payDate" value="${esc(f.payDate)}" ${f.paid?'':'disabled'}></td>
+        <td><div class="invatt">${atts.map(a=>`<span class="invattone"><button class="attchip" data-invatt="get" data-ent="${e.id}" data-inv-id="${f.id}" data-att="${a.id}" title="${esc(a.name)}">📎 ${esc(a.name)}</button><button class="ghost" data-invatt="unlink" data-ent="${e.id}" data-inv-id="${f.id}" data-att="${a.id}" title="${L('Desvincular archivo','Unlink file')}">✕</button></span>`).join('')}<button class="ghost" data-invatt="add" data-ent="${e.id}" data-inv-id="${f.id}" title="${L('Adjuntar archivo de la factura','Attach invoice file')}">📎+</button></div></td>
         <td class="ctr">${w?`<span class="warn" title="${esc(w.w.join(' · '))}">⚠</span>`:''}</td>
         <td class="ctr"><button class="ghost" data-act="delinv" data-ent="${e.id}" data-inv-id="${f.id}" title="${L('Eliminar factura','Delete invoice')}">✕</button></td></tr>`; }).join('');
     return `<div class="invblock" style="margin-left:${depth*18}px">
@@ -2336,6 +2340,7 @@ function invoicesView(){
         <span class="caret">${col?'▸':'▾'}</span><b>${esc(label(e))}</b><span class="muted">→ ${esc(to)}</span>
         <span class="spacer"></span>
         ${iss.length?`<span class="chip warnchip">⚠ ${iss.length}</span>`:''}
+        ${list.length?`<span class="chip">📎 ${list.filter(f=>(f.att||[]).length).length}/${list.length}</span>`:''}
         ${(z=>z&&z.st!=='ok'?`<span class="chip billchip ${z.st}" title="${esc(z.plan?L(`Cobros del plan de pagos vencidos al cierre: ${fmt(z.expected)} · facturado ${fmt(z.billed)}`,`Payment-plan instalments due at the closing: ${fmt(z.expected)} · invoiced ${fmt(z.billed)}`):L(`Ingreso esperado (costes incurridos + margen): ${fmt(z.expected)} · facturado ${fmt(z.billed)}`,`Expected revenue (costs incurred + margin): ${fmt(z.expected)} · invoiced ${fmt(z.billed)}`))}">${z.st==='behind'?L('Pendiente de facturar','To invoice'):L('Facturado por delante','Invoiced ahead')} <b>${fmt(Math.abs(z.diff))}</b></span>`:'')(bsOf(e.id))}
         <span class="chip">${list.length} ${L('facturas','invoices')}</span>
         <span class="chip">${L('Facturado','Invoiced')} <b>${fmt(tot)}</b>${price?` · ${pct(tot/price)}`:''}</span>
@@ -2344,12 +2349,12 @@ function invoicesView(){
         <span class="chip ${tot-paid>0.005?'pendchip':''}">${L('Pendiente','Outstanding')} <b>${fmt(tot-paid)}</b></span>
       </div>
       ${col?'':`<div class="invbody">
-        ${list.length?`<table class="invtbl"><colgroup><col style="width:150px"><col style="width:150px"><col style="width:140px"><col style="width:170px"><col style="width:76px"><col style="width:70px"><col style="width:150px"><col style="width:36px"><col style="width:40px"></colgroup>
-          <thead><tr><th>${L('Nº factura','Invoice no.')}</th><th>${L('Fecha','Date')}</th><th class="num">${L('Importe','Amount')}</th><th>${L('Elemento PEP','WBS element')}</th><th class="ctr" title="${L('Marcada: anticipo · sin marcar: venta','Ticked: advance · unticked: revenue')}">${L('Anticipo','Advance')}</th><th class="ctr">${L('Pagada','Paid')}</th><th>${L('Fecha de cobro','Collection date')}</th><th></th><th></th></tr></thead>
+        ${list.length?`<table class="invtbl"><colgroup><col style="width:150px"><col style="width:150px"><col style="width:140px"><col style="width:170px"><col style="width:76px"><col style="width:70px"><col style="width:150px"><col style="width:190px"><col style="width:36px"><col style="width:40px"></colgroup>
+          <thead><tr><th>${L('Nº factura','Invoice no.')}</th><th>${L('Fecha','Date')}</th><th class="num">${L('Importe','Amount')}</th><th>${L('Elemento PEP','WBS element')}</th><th class="ctr" title="${L('Marcada: anticipo · sin marcar: venta','Ticked: advance · unticked: revenue')}">${L('Anticipo','Advance')}</th><th class="ctr">${L('Pagada','Paid')}</th><th>${L('Fecha de cobro','Collection date')}</th><th>${L('Archivo','File')}</th><th></th><th></th></tr></thead>
           <tbody>${rows}</tbody>
-          <tfoot><tr class="tot"><td>Total</td><td></td><td class="num">${fmt(tot)}</td><td class="muted">${L('Venta','Revenue')} ${fmt(tot-advT)}</td><td class="ctr muted" title="${L('Anticipos','Advances')}">${advT?fmt(advT):''}</td><td></td><td class="num">${L('Cobrado','Collected')} ${fmt(paid)}</td><td></td><td></td></tr></tfoot></table>`
+          <tfoot><tr class="tot"><td>Total</td><td></td><td class="num">${fmt(tot)}</td><td class="muted">${L('Venta','Revenue')} ${fmt(tot-advT)}</td><td class="ctr muted" title="${L('Anticipos','Advances')}">${advT?fmt(advT):''}</td><td></td><td class="num">${L('Cobrado','Collected')} ${fmt(paid)}</td><td></td><td></td><td></td></tr></tfoot></table>`
           :`<p class="muted" style="margin:6px 0">${L('Sin facturas.','No invoices.')}</p>`}
-        <button class="ghost addinv" data-act="addinv" data-ent="${e.id}">${L('+ Añadir factura','+ Add invoice')}</button>
+        <button class="ghost addinv" data-act="addinv" data-ent="${e.id}">${L('+ Añadir factura','+ Add invoice')}</button>${GAS&&state.invFolders&&state.invFolders[e.id]?` <button class="ghost addinv" data-invfolder="${e.id}">${L('Carpeta de facturas en Drive','Invoice folder in Drive')}</button>`:''}
       </div>`}
     </div>`; }).join('');
   return `<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><p class="sub" style="margin:0;flex:1">${L('Cada sociedad registra las facturas que emite (la cabecera al cliente; cada filial a su matriz). La facturación y los cobros de cada cierre se calculan con la fecha de la factura y la fecha de cobro.','Each company records the invoices it issues (the head entity to the client; each subsidiary to its parent). Each closing’s invoicing and collections are calculated from the invoice date and the collection date.')}</p>
@@ -3058,6 +3063,21 @@ async function addAtts(files){
   }
   commit(); infoModal();
 }
+let invAttTarget=null;
+async function addInvAtts(files){
+  const target=invAttTarget; if(!target) return; const e=state.entities.find(x=>x.id===target.ent), f=invs(target.ent).find(x=>x.id===target.inv); if(!e||!f) return;
+  for(const file of files){
+    if(file.size>ATT_MAX){ uiAlert(L(`«${file.name}» ocupa ${kb(file.size)}; el máximo por archivo es 10 MB.`,`“${file.name}” is ${kb(file.size)}; the maximum per file is 10 MB.`)); continue; }
+    const b64=await fileB64(file), a={id:uid(),name:file.name,type:file.type||'application/octet-stream',size:file.size};
+    if(GAS){ statusMsg(L(`Subiendo «${file.name}» a Drive…`,`Uploading “${file.name}” to Drive…`)); const folderName=(label(e)||e.name||'').replace(/[\\/]/g,'').trim();
+      try{ const r=await gas('saveAttachment',file.name,b64,a.type,['Facturas',folderName]); Object.assign(a,{fid:r.id,url:r.url}); state.invFolders=state.invFolders||{}; state.invFolders[e.id]=r.folderUrl; }
+      catch(err){ uiAlert(L(`No se pudo subir «${file.name}»: `,`Could not upload “${file.name}”: `)+err.message); continue; }
+    }else{ const used=(JSON.stringify(state).match(/"b64":"[^"]*"/g)||[]).reduce((t,x)=>t+(x.length-8)*3/4,0);
+      if(used+file.size>LOCAL_ATT_MAX){ uiAlert(L(`«${file.name}» no cabe: en esta versión los adjuntos van dentro del programa y el navegador admite unos 2 MB en total (ya hay ${kb(used)}). En la versión de Google Drive no hay este límite.`,`“${file.name}” does not fit: in this version attachments go inside the programme and the browser allows about 2 MB in total (${kb(used)} already used). The Google Drive version has no such limit.`)); continue; } a.b64=b64; }
+    (f.att||(f.att=[])).push(a);
+  }
+  commit();
+}
 function attGet(a){
   if(a.url) return window.open(a.url,'_blank');
   if(!a.b64) return;
@@ -3570,7 +3590,7 @@ function renderAjustes(m){
     <span class="badge root">${L('Cierre','Closing')} ${plabel(P[t])}</span>
     <div class="seg"><button data-amode="cum" class="${mode==='cum'?'on':''}">${L('Acumulado a origen','Cumulative to date')}</button><button data-amode="per" class="${mode==='per'?'on':''}">${L('Movimiento del mes','Monthly movement')}</button></div>
     <span class="muted">${mode==='cum'?L('Ajuste total que debe figurar en el consolidado a este cierre.','Total adjustment that must appear in the consolidation at this closing.'):L('Solo la variación a registrar respecto al cierre anterior.','Only the change to book versus the previous closing.')}</span></div></div>
-  <div class="card"><div class="row"><h2 style="margin:0">${L('Asientos de consolidación · ventas y coste de ventas','Consolidation entries · revenue and cost of sales')} · ${plabel(P[t])}</h2><div class="spacer"></div>${parts.main.length?`<button data-act="xlblock">⤓ ${L('Exportar bloque a Excel','Export block to Excel')}</button>`:''}</div>
+  <div class="card"><div class="row"><h2 style="margin:0">${L('Asientos de consolidación · ventas y coste de ventas','Consolidation entries · revenue and cost of sales')} · ${plabel(P[t])}</h2><div class="spacer"></div>${parts.main.length?`${amBadge()}<button data-act="xlblock">⤓ ${L('Exportar bloque a Excel','Export block to Excel')}</button><button class="primary" data-act="am-open">✉ ${L('Solicitar contabilización…','Request posting…')}</button>`:''}</div>
     <p class="sub">${L(`Venta por cálculo, venta por grado de avance y obra en curso a coste de ventas. La obra en curso y la venta por cálculo se registran en cada sociedad; el ajuste de venta por grado de avance, en la entidad dummy <b>${esc(label(dummy()))}</b>. El bloque se puede exportar a Excel. Cuentas según el plan de cuentas (pestaña 5); importe positivo = Debe.`,`Calculated revenue, percentage-of-completion revenue and work in progress released to cost of sales. Work in progress and calculated revenue are booked in each company; the percentage-of-completion revenue adjustment in the dummy entity <b>${esc(label(dummy()))}</b>. The block can be exported to Excel. Accounts as per the chart of accounts (tab 5); positive amount = Debit.`)}</p>
     ${J1.html}
   </div>
@@ -3616,7 +3636,7 @@ function renderGuia(m){
     S('Puedes pegar bloques copiados de Excel en las tablas; <b>Intro</b> baja a la fila siguiente. Las fechas se guardan al salir de la casilla.','You can paste blocks copied from Excel into the tables; <b>Enter</b> moves down a row. Dates are saved when you leave the cell.')])}
   ${sec(4,S('Cierres y asientos','Closings and entries'),[
     S('La <b>Calculadora de cierres</b> muestra, para cada cierre, avance, venta, coste y márgenes, acumulados o del mes.','The <b>Closing calculator</b> shows completion, revenue, cost and margins for each closing, cumulative or monthly.'),
-    S('<b>Ajustes de consolidación</b> da los asientos del cierre elegido (ventas y coste de ventas, intercompañía y otros), con exportación a Excel.','<b>Consolidation adjustments</b> gives the entries of the chosen closing (revenue and cost of sales, intercompany and others), with Excel export.'),
+    S('<b>Ajustes de consolidación</b> da los asientos del cierre elegido (ventas y coste de ventas, intercompañía y otros), con exportación a Excel y solicitud por correo para contabilizar el bloque principal.','<b>Consolidation adjustments</b> gives the entries of the chosen closing (revenue and cost of sales, intercompany and others), with Excel export and an email request to post the main block.'),
     S('El <b>Panel</b> resume el cierre: KPIs, venta consolidada por mes, intercompañía y real frente a previsión.','The <b>Dashboard</b> summarises the closing: KPIs, consolidated revenue by month, intercompany and actual vs forecast.')])}
   ${sec('4b',S('Cartera de pedidos','Order backlog'),[
     S('Registra cada <b>contratación</b> (fecha, obligación de desempeño, concepto e importe): la inicial y cada cambio de precio, ampliación o reducción.','Record each <b>order intake</b> (date, performance obligation, description and amount): the initial one and each price change, extension or reduction.'),
@@ -3745,11 +3765,15 @@ function entryRows(list){
     rows.push([/^\d+$/.test(num)?{n:+num}:num,name,/^\d+$/.test(bk.code||'')?{n:+bk.code}:(bk.code||''),cl.bu||'',cl.progCode||'','','',l.amt>0?Math.abs(l.amt):'',l.amt<0?Math.abs(l.amt):'']); }));
   return rows;
 }
-function exportEntriesXlsx(keys,suffix){
+function entriesXlsx(keys,suffix){
   const R=compute(), t=curIdx(), list=splitEntries(entriesFor(R,t,ui.adjMode)).main.filter(en=>!keys||keys.includes(en.key));
-  const rows=entryRows(list); if(rows.length<2) return uiAlert(L('Este asiento no tiene importes en este cierre.','This entry has no amounts at this closing.'));
+  const rows=entryRows(list); if(rows.length<2) return null;
   const name=`${(state.client.progCode||slug()).replace(/[^\w.-]+/g,'_')}_OD${poIndex(state.activePO)}_${state.periods[t]}_${ui.adjMode==='cum'?L('acum','cum'):L('mes','month')}_${suffix}.xlsx`;
-  deliverBlob(name,xlsxBlob(rows,`${plabel(state.periods[t])}`));
+  return {name,blob:xlsxBlob(rows,`${plabel(state.periods[t])}`)};
+}
+function exportEntriesXlsx(keys,suffix){
+  const f=entriesXlsx(keys,suffix); if(!f) return uiAlert(L('Este asiento no tiene importes en este cierre.','This entry has no amounts at this closing.'));
+  deliverBlob(f.name,f.blob);
 }
 
 /* ---------- PowerPoint (.pptx sin librerías) ---------- */
@@ -4033,6 +4057,57 @@ async function crAction(a,b){
       if(a==='send'){ statusMsg(L(`Correo enviado a ${M.to}`,`Email sent to ${M.to}`)); uiAlert(L(`Correo enviado a ${M.to}.`,`Email sent to ${M.to}.`)); }
       else { statusMsg(L('Borrador creado en Gmail','Gmail draft created')); if(await uiConfirm(L('Borrador creado en Gmail con los dos adjuntos. ¿Abrir Gmail?','Draft created in Gmail with both attachments. Open Gmail?'))) window.open(url,'_blank'); }
     }catch(e){ uiAlert((a==='send'?L('No se pudo enviar el correo: ','Could not send the email: '):L('No se pudo crear el borrador: ','Could not create the draft: '))+e.message); } }
+}
+const AM_LANGS=[['es','Español'],['en','English'],['fr','Français'],['de','Deutsch']];
+const AM_TPL={
+  es:{subject:'Solicitud de contabilización · ajustes de consolidación · {programa} · {cierre}',body:'Hola,\n\nPor favor, contabilizad los asientos de consolidación de ventas y coste de ventas de {programa} ({obligacion}) al cierre de {cierre} ({modo}).\n\nNº de asientos: {asientos}\nTotal Debe: {total_debe}\nTotal Haber: {total_haber}\nEfecto en resultado: {efecto_resultado}\n\n{detalle}\n\nVa adjunto el detalle en Excel (.xlsx).\n\nUn saludo,'},
+  en:{subject:'Posting request · consolidation adjustments · {programa} · {cierre}',body:'Hello,\n\nPlease post the revenue and cost of sales consolidation entries for {programa} ({obligacion}) at the {cierre} closing ({modo}).\n\nNumber of entries: {asientos}\nTotal debit: {total_debe}\nTotal credit: {total_haber}\nEffect on profit: {efecto_resultado}\n\n{detalle}\n\nThe details are attached in Excel (.xlsx).\n\nKind regards,'},
+  fr:{subject:'Demande de comptabilisation · ajustements de consolidation · {programa} · {cierre}',body:'Bonjour,\n\nMerci de comptabiliser les écritures de consolidation du chiffre d’affaires et du coût des ventes de {programa} ({obligacion}) à la clôture du {cierre} ({modo}).\n\nNombre d’écritures : {asientos}\nTotal débit : {total_debe}\nTotal crédit : {total_haber}\nEffet sur le résultat : {efecto_resultado}\n\n{detalle}\n\nLe détail est joint au format Excel (.xlsx).\n\nCordialement,'},
+  de:{subject:'Buchungsanfrage · Konsolidierungsanpassungen · {programa} · {cierre}',body:'Hallo,\n\nbitte buchen Sie die Konsolidierungsbuchungen für Umsatz und Umsatzkosten von {programa} ({obligacion}) zum Abschluss {cierre} ({modo}).\n\nAnzahl der Buchungen: {asientos}\nSoll gesamt: {total_debe}\nHaben gesamt: {total_haber}\nAuswirkung auf das Ergebnis: {efecto_resultado}\n\n{detalle}\n\nDie Details sind als Excel-Datei (.xlsx) beigefügt.\n\nMit freundlichen Grüßen,'}};
+function amSt(){ if(!state.adjMail||typeof state.adjMail!=='object') state.adjMail={}; const S=state.adjMail; if(!S.tpls) S.tpls={}; if(!S.sent) S.sent={}; return S; }
+const amLang=()=>{ const l=amSt().lang; return ['es','en','fr','de'].includes(l)?l:ui.lang; };
+function amTpl(lang=amLang()){ const S=amSt(); if(!S.tpls[lang]){ const o=Object.keys(S.tpls).map(k=>S.tpls[k]).find(Boolean); S.tpls[lang]=Object.assign({to:'',cc:''},AM_TPL[lang],o?{to:o.to||'',cc:o.cc||''}:{}); } return S.tpls[lang]; }
+function amBadge(){ const S=amSt(), key=`${state.periods[curIdx()]}|${ui.adjMode}`, x=S.sent[key]; return x?`<span class="badge paid">${L('solicitada','requested')} ${dLab(x.date)}</span>`:''; }
+function amData(){ const R=compute(), cut=curIdx(), mode=ui.adjMode, eps=Math.pow(10,-dec())/2, list=splitEntries(entriesFor(R,cut,mode).map(en=>({...en,lines:en.lines.filter(l=>Math.abs(l.amt)>eps)})).filter(en=>en.lines.length)).main;
+  let debit=0,credit=0,profit=0; list.forEach(en=>en.lines.forEach(l=>{if(l.amt>0) debit+=l.amt; else credit-=l.amt; if(l.pl) profit-=l.amt;})); return {list,cut,mode,debit,credit,profit}; }
+function amBase(){ return amLang()==='es'?'es':'en'; }
+function amMail(){ const l=amLang(), D=amState.D; MAILLOC=l==='fr'||l==='de'?{loc:l==='fr'?'fr-FR':'de-DE',lang:l}:null;
+  try{return withLang(amBase(),()=>{const t=amTpl(), entries=D.list, eps=Math.pow(10,-dec())/2;
+    const detail=entries.map((en,i)=>{let de=0,ha=0; en.lines.forEach(x=>{if(x.amt>0)de+=x.amt;else ha-=x.amt;});
+      return `${i+1}. ${en.title} — ${L('Debe','Debit')} ${f2(de)} · ${L('Haber','Credit')} ${f2(ha)}\n`+en.lines.filter(x=>Math.abs(x.amt)>eps).map(x=>`  ${label(x.ent)} · ${x.acc} · ${x.amt>0?L('Debe','Debit'):L('Haber','Credit')} ${f2(Math.abs(x.amt))}`).join('\n');}).join('\n');
+    const V={programa:state.programName||'',obligacion:curPO().desc||'',cierre:plabel(state.periods[D.cut]),modo:D.mode==='cum'?L('Acumulado a origen','Cumulative to date'):L('Movimiento del mes','Monthly movement'),asientos:String(entries.length),total_debe:f2(D.debit),total_haber:f2(D.credit),efecto_resultado:f2(D.profit),detalle:detail,entidad_dummy:label(dummy()),cliente:state.client.name||'',hoy:dLab(todayISO())};
+    const fill=x=>String(x||'').replace(/\{([^{}\s]+)\}/g,(m,k)=>V[k]!=null?V[k]:`[${k}]`); return {to:fill(t.to),cc:fill(t.cc),subject:fill(t.subject),body:fill(t.body)};});}finally{MAILLOC=null;} }
+let amState=null, amTf={f:'body',pos:null};
+function amOpen(){ if(!root()||!state.periods.length) return uiAlert(L('Necesitas la estructura contractual y al menos un cierre.','You need the contract structure and at least one closing.'));
+  const D=amData(); if(!D.list.length) return uiAlert(L('Este asiento no tiene importes en este cierre.','This entry has no amounts at this closing.'));
+  amState={D}; amFiles(); if(!amState.files.length) return; amRender(); }
+function amFiles(){ const D=amState.D, lang=amBase(); amState.files=withLang(lang,()=>[entriesXlsx(null,L('ventas_coste','revenue_cost'))].filter(Boolean)); }
+function amRender(){ const D=amState.D,t=amTpl(),M=amMail(); let m=document.getElementById('adjMailModal');
+  if(!m){m=document.createElement('div');m.id='adjMailModal';m.className='drvback';document.body.appendChild(m);
+    m.addEventListener('click',ev=>{const lp=ev.target.closest('[data-amlp]');if(lp){ev.stopPropagation();m.querySelectorAll('.lpmenu').forEach(x=>x.remove());const r=lp.getBoundingClientRect(),pm=document.createElement('div');pm.className='menu lpmenu';pm.style.cssText=`position:fixed;top:${r.bottom+4}px;left:${Math.min(r.left,innerWidth-190)}px;right:auto;min-width:180px;z-index:1000;display:flex;flex-direction:column`;pm.innerHTML=`<div class="mlbl">${L('Idioma del correo','Email language')}</div>`+AM_LANGS.map(([k,n])=>`<button type="button" data-am="lang" data-l="${k}">${k===amLang()?'✓ ':''}${n}</button>`).join('');m.appendChild(pm);return;}
+      m.querySelectorAll('.lpmenu').forEach(x=>{if(!x.contains(ev.target))x.remove();});const b=ev.target.closest('[data-am]');if(ev.target===m||(b&&b.dataset.am==='close')){m.remove();amState=null;return;}if(b)amAction(b.dataset.am,b);});
+    m.addEventListener('change',ev=>{const f=ev.target.dataset.amf;if(!f)return;amTpl()[f]=ev.target.value;save();amRender();});
+    ['focusout','click','keyup','select'].forEach(tp=>m.addEventListener(tp,ev=>{const f=ev.target.dataset&&ev.target.dataset.amf;if(f)amTf={f,pos:ev.target.selectionStart};}));
+    m.addEventListener('keydown',ev=>{if(ev.key==='Escape'){m.remove();amState=null;}});}
+  const fld=(f,l,ph)=>`<label>${l}</label><input class="cell" data-amf="${f}" value="${esc(t[f]||'')}" placeholder="${ph||''}">`,f=amState.files[0];
+  const sz=b=>b.size>1048576?(b.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b.size/1024))+' KB';
+  m.innerHTML=`<div class="drvbox crbox"><div class="row"><div><h2 style="margin:0">${L('Solicitud de contabilización','Posting request')}</h2><div class="muted" style="margin-top:3px">${esc(state.programName||'')} · ${esc(curPO().desc||'')} · ${L('Cierre','Closing')} ${plabel(state.periods[D.cut])} · ${D.mode==='cum'?L('Acumulado a origen','Cumulative to date'):L('Movimiento del mes','Monthly movement')} · ${D.list.length} ${L('asientos','entries')}</div></div><span class="spacer"></span><span class="muted" style="font-size:12px">${L('Idioma del correo y adjuntos','Email and attachments language')}</span><button type="button" class="langpick" data-amlp="1">${(AM_LANGS.find(x=>x[0]===amLang())||[,''])[1]}</button><button data-am="close">${L('Cerrar','Close')}</button></div>
+    <div class="kpis" style="margin-top:12px"><div class="kpi"><div class="l">${L('Total Debe','Total debit')}</div><div class="v">${fmt(D.debit)}</div></div><div class="kpi"><div class="l">${L('Total Haber','Total credit')}</div><div class="v">${fmt(D.credit)}</div></div><div class="kpi"><div class="l">${L('Efecto en resultado','Effect on profit')}</div><div class="v">${money(D.profit)}</div></div></div>
+    <div class="crgrid"><div><h3 style="font-size:13px;margin:0 0 8px">${L('Plantilla','Template')}</h3><div class="fgrid">${fld('to',L('Para','To'),'direccion@empresa.com')}${fld('cc','CC')}${fld('subject',L('Asunto','Subject'))}<label style="align-self:start;margin-top:6px">${L('Texto','Body')}</label><textarea class="cell" rows="14" data-amf="body" style="font:12.5px/1.45 Consolas,'Cascadia Mono',Menlo,monospace">${esc(t.body)}</textarea></div><p class="sub" style="margin:10px 0 6px">${L('Campos automáticos (pulsa para insertarlos donde estaba el cursor):','Automatic fields (click to insert them at the cursor):')}</p><div class="row" style="gap:5px;flex-wrap:wrap">${[['programa',L('Programa','Programme')],['obligacion',L('Obligación','Obligation')],['cierre',L('Cierre','Closing')],['modo',L('Modo','Mode')],['asientos',L('Nº de asientos','Number of entries')],['total_debe',L('Total Debe','Total debit')],['total_haber',L('Total Haber','Total credit')],['efecto_resultado',L('Efecto en resultado','Effect on profit')],['detalle',L('Detalle','Details')],['entidad_dummy',L('Entidad dummy','Dummy entity')],['cliente',L('Cliente','Client')],['hoy',L('Fecha de hoy','Today')]].map(([k,l])=>`<button class="vchip" data-am="ins" data-v="${k}" title="${esc(l)}">{${k}}</button>`).join('')}<button class="ghost" data-am="reset" style="margin-left:auto">${L('Restaurar plantilla','Reset template')}</button></div></div>
+    <div><h3 style="font-size:13px;margin:0 0 8px">${L('Adjunto','Attachment')}</h3><div class="cratt"><span class="ext xlsx">XLSX</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</span><span class="muted">${sz(f.blob)}</span><button class="ghost" data-am="dl">${GAS?L('Guardar en Drive','Save to Drive'):L('Descargar','Download')}</button></div><h3 style="font-size:13px;margin:14px 0 8px">${L('Correo','Email')}</h3><div class="mailprev"><div><span class="muted">${L('Para','To')}:</span> ${esc(M.to)||'—'}</div>${M.cc?`<div><span class="muted">CC:</span> ${esc(M.cc)}</div>`:''}<div><span class="muted">${L('Asunto','Subject')}:</span> <b>${esc(M.subject)}</b></div><div class="muted" style="font-size:12px">📎 ${esc(f.name)}</div><hr><div class="mailbody">${esc(M.body).replace(/\[([^\]\s]+)\]/g,'<mark>[$1]</mark>')}</div></div><div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">${GAS?`<button class="primary" data-am="send" ${M.to?'':'disabled'}>${L('Enviar','Send')}</button><button data-am="draft">${L('Crear borrador en Gmail','Create Gmail draft')}</button>`:`<button class="primary" data-am="mailto">${L('Abrir en el correo','Open in email')}</button><button data-am="dl">${L('Descargar adjunto','Download attachment')}</button>`}<button data-am="copy">${L('Copiar texto','Copy text')}</button></div></div></div></div>`; }
+function amRecord(to){ const D=amState.D,S=amSt(); S.sent[`${state.periods[D.cut]}|${D.mode}`]={date:todayISO(),to:to||''}; commit(); }
+async function amAction(a,b){ const t=amTpl(),D=amState.D,M=amMail(),f=amState.files[0];
+  if(a==='lang'){amSt().lang=b.dataset.l;save();amFiles();return amRender();}
+  if(a==='ins'){const k=amTf.f in t?amTf.f:'body',str=t[k]||'',pos=amTf.pos!=null&&amTf.f===k?Math.min(amTf.pos,str.length):str.length,ins=`{${b.dataset.v}}`;t[k]=str.slice(0,pos)+ins+str.slice(pos);amTf={f:k,pos:pos+ins.length};save();return amRender();}
+  if(a==='reset'){if(!await uiConfirm(L('¿Restaurar la plantilla original?','Reset the original template?')))return;const to=t.to,cc=t.cc;amSt().tpls[amLang()]=Object.assign({to,cc},AM_TPL[amLang()]);save();return amRender();}
+  if(a==='dl')return deliverBlob(f.name,f.blob);
+  if(a==='copy')return copyText(`${L('Para','To')}: ${M.to}\n${M.cc?`CC: ${M.cc}\n`:''}${L('Asunto','Subject')}: ${M.subject}\n\n${M.body}`);
+  if(a==='mailto'){if(M.body.length>1500&&!await uiConfirm(L('El texto es largo y algunos programas de correo lo cortan al abrirlo así. ¿Abrirlo de todas formas? (También puedes usar «Copiar texto».)','The text is long and some email programs cut it when opened this way. Open it anyway? (You can also use “Copy text”.)'))) return;const q=[M.cc&&'cc='+encodeURIComponent(M.cc),'subject='+encodeURIComponent(M.subject),'body='+encodeURIComponent(M.body)].filter(Boolean).join('&');location.href=`mailto:${encodeURIComponent(M.to).replace(/%40/g,'@').replace(/%2C/g,',')}?${q}`;amRecord(M.to);return statusMsg(L('Abriendo el programa de correo… añade el adjunto descargado.','Opening the email program… add the downloaded attachment.'));}
+  if(a==='send'||a==='draft'){if(a==='send'&&!await uiConfirm(L(`¿Enviar ahora el correo a ${M.to}${M.cc?' (CC '+M.cc+')':''} con el adjunto?`,`Send the email now to ${M.to}${M.cc?' (CC '+M.cc+')':''} with the attachment?`)))return;
+    try{const atts=[{name:f.name,type:f.blob.type,b64:await blobB64(f.blob)}],url=await gas(a==='send'?'sendMail':'createDraft',M.to,M.cc,M.subject,M.body,atts);amRecord(M.to);
+      if(a==='send'){statusMsg(L(`Correo enviado a ${M.to}`,`Email sent to ${M.to}`));uiAlert(L(`Correo enviado a ${M.to}.`,`Email sent to ${M.to}.`));}
+      else{statusMsg(L('Borrador creado en Gmail','Gmail draft created'));if(await uiConfirm(L('Borrador creado en Gmail con el adjunto. ¿Abrir Gmail?','Draft created in Gmail with the attachment. Open Gmail?')))window.open(url,'_blank');}}
+    catch(e){uiAlert((a==='send'?L('No se pudo enviar el correo: ','Could not send the email: '):L('No se pudo crear el borrador: ','Could not create the draft: '))+e.message);}}
 }
 // ---------- solicitud de facturas (grado de avance): correo a quien emite la factura de cada sociedad que va por detrás ----------
 const IR_TPL={
@@ -4433,11 +4508,15 @@ $('#logoIn').onchange=ev=>{ const f=ev.target.files[0]; ev.target.value=''; if(!
     img.src=r.result; };
   r.readAsDataURL(f); };
 $('#attIn').onchange=ev=>{ const fs=[...ev.target.files]; ev.target.value=''; if(fs.length) addAtts(fs); };
+$('#invAttIn').onchange=async ev=>{ const fs=[...ev.target.files]; ev.target.value=''; if(fs.length) await addInvAtts(fs); };
 showLogo();
 $('#bDemo').onclick=async ()=>{ if(await uiConfirm(L('Se sustituirá el programa actual por los datos de ejemplo. ¿Continuar? (Guarda antes si quieres conservarlo)','The current programme will be replaced by the sample data. Continue? (Save it first if you want to keep it)'))){ state=demo(); save(); fileHandle=null; fileName=''; driveId=''; driveStamp=''; driveRO=false; persistDrive(); updateSaveState(); render(); } };
 $('#bNew').onclick=async ()=>{ if(await uiConfirm(L('Se borrará el programa actual de este navegador. ¿Continuar? (Guarda antes si quieres conservarlo)','The current programme will be deleted from this browser. Continue? (Save it first if you want to keep it)'))){ state=blank(); save(); fileHandle=null; fileName=''; driveId=''; driveStamp=''; driveRO=false; persistDrive(); updateSaveState(); ui.tab='estructura'; render(); } };
 
 const main=$('#main');
+main.addEventListener('dragover',ev=>{ const row=ev.target.closest('[data-invrow]'); if(!row||!ev.dataTransfer||![...ev.dataTransfer.types].includes('Files')) return; ev.preventDefault(); row.closest('.invblock').classList.add('invdrop'); });
+main.addEventListener('dragleave',ev=>{ const block=ev.target.closest('.invblock'); if(block&&!block.contains(ev.relatedTarget)) block.classList.remove('invdrop'); });
+main.addEventListener('drop',ev=>{ const row=ev.target.closest('[data-invrow]'); if(!row||!ev.dataTransfer||!ev.dataTransfer.files.length) return; ev.preventDefault(); row.closest('.invblock').classList.remove('invdrop'); const [ent,inv]=row.dataset.invrow.split('|'); invAttTarget={ent,inv}; addInvAtts([...ev.dataTransfer.files]); });
 let KIT=null;
 // los apartados plegables (tabla de escalación, base de lecturas) recuerdan si están abiertos
 main.addEventListener('toggle',ev=>{ const d=ev.target; if(d.dataset&&d.dataset.det&&(ui.det[d.dataset.det]!==false)!==d.open){ ui.det[d.dataset.det]=d.open; saveUi(); } },true);
@@ -4574,9 +4653,14 @@ function entInfo(id){
 }
 main.addEventListener('click',ev=>{ const ib=ev.target.closest('[data-entinfo]'); if(ib){ ev.preventDefault(); entInfo(ib.dataset.entinfo); } });
 main.addEventListener('click',async ev=>{
-  const b=ev.target.closest('[data-act],[data-metric],[data-mode],[data-amode],[data-toggle],[data-invtoggle],[data-ver],[data-esctab],[data-facttab]'); if(!b) return;
+  const b=ev.target.closest('[data-act],[data-metric],[data-mode],[data-amode],[data-toggle],[data-invtoggle],[data-ver],[data-esctab],[data-facttab],[data-invatt],[data-invfolder]'); if(!b) return;
+  if(b.dataset.invatt==='add'){ ev.stopPropagation(); invAttTarget={ent:b.dataset.ent,inv:b.dataset.invId}; return $('#invAttIn').click(); }
+  if(b.dataset.invatt==='get'){ ev.stopPropagation(); const f=invs(b.dataset.ent).find(x=>x.id===b.dataset.invId), a=f&&(f.att||[]).find(x=>x.id===b.dataset.att); if(a) attGet(a); return; }
+  if(b.dataset.invatt==='unlink'){ ev.stopPropagation(); const f=invs(b.dataset.ent).find(x=>x.id===b.dataset.invId), a=f&&(f.att||[]).find(x=>x.id===b.dataset.att); if(!a||!await uiConfirm(L(`¿Desvincular «${a.name}» de la factura?${GAS?' El archivo seguirá en Drive.':''}`,`Unlink “${a.name}” from this invoice?${GAS?' The file will remain in Drive.':''}`))) return; f.att=f.att.filter(x=>x!==a); return commit(); }
+  if(b.dataset.invfolder){ const url=state.invFolders&&state.invFolders[b.dataset.invfolder]; if(url) window.open(url,'_blank'); return; }
   if(b.dataset.facttab){ ui.factTab=b.dataset.facttab; saveUi(); return render(); }
   if(b.dataset.act==='cr-open') return crOpen(); if(b.dataset.act==='ir-open') return irOpen();
+  if(b.dataset.act==='am-open') return amOpen();
   if(b.dataset.act&&b.dataset.act.startsWith('f-')) return factAction(b.dataset.act,b);
   if(b.dataset.act&&b.dataset.act.startsWith('bk-')){ const B=bk(), po=curPO(), a=b.dataset.act, today=todayISO();
     if(a==='bk-add'){ B.rows.push({id:uid(),d:today,po:po.id,c:'',amt:0}); return commit(); }
@@ -4635,7 +4719,8 @@ main.addEventListener('click',async ev=>{
     const f={id:uid(),num:'',date:P.length?lastDay(curP()):new Date().toISOString().slice(0,10),amount:0,pep:list.length?list[list.length-1].pep:'',adv:false,paid:false,payDate:''};
     list.push(f); ui.invCollapsed[id]=false; saveUi(); save(); render(); focusKey(`i|${id}|${f.id}|num`); }
   else if(a==='delinv'){ const id=b.dataset.ent, list=invs(id), f=list.find(x=>x.id===b.dataset.invId);
-    if(f&&(f.num||parseNum(f.amount))&&!await uiConfirm(L(`¿Eliminar la factura ${f.num||''} de ${fmt(parseNum(f.amount))}?`,`Delete invoice ${f.num||''} for ${fmt(parseNum(f.amount))}?`))) return;
+    const hasAtt=f&&(f.att||[]).length, note=hasAtt?(GAS?L(' Los archivos seguirán en Drive.',' The files will remain in Drive.'):L(' Los archivos adjuntos se eliminarán con ella.',' Its attached files will be deleted with it.')):'';
+    if(f&&((f.num||parseNum(f.amount)||hasAtt))&&!await uiConfirm(L(`¿Eliminar la factura ${f.num||''} de ${fmt(parseNum(f.amount))}?${note}`,`Delete invoice ${f.num||''} for ${fmt(parseNum(f.amount))}?${note}`))) return;
     state.invoices[id]=list.filter(x=>x!==f); save(); render(); }
   else if(a==='invexpand'){ ui.invCollapsed={}; saveUi(); render(); }
   else if(a==='invcollapse'){ state.entities.forEach(e=>ui.invCollapsed[e.id]=true); saveUi(); render(); }

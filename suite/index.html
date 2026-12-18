@@ -651,7 +651,7 @@ const GAS = typeof google !== 'undefined' && !!(google.script && google.script.r
 const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args, HUB.k || ''));
 const STORE_KEY = 'suite-financiera-v1';
 // versiones de las apps (build.py las actualiza a partir de cada index.html)
-const VERSIONS = {"consolidacion": "4.40.0", "escalacion": "1.29.0", "modelocaja": "1.8.0", "intereses": "1.17.2", "calendario": "1.9.3", "auditoria": "2.3.0", "graficos": "1.17.3", "flujoscaja": "1.2.0", "reportecierre": "1.5.0"};
+const VERSIONS = {"consolidacion": "4.41.0", "escalacion": "1.29.0", "modelocaja": "1.8.0", "intereses": "1.17.2", "calendario": "1.9.3", "auditoria": "2.3.0", "graficos": "1.17.3", "flujoscaja": "1.2.0", "reportecierre": "1.5.0"};
 
 /* ---------- aplicaciones ---------- */
 const APPS = [

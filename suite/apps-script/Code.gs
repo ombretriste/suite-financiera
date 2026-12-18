@@ -544,10 +544,12 @@ const APP_consolidacion = (function () {
   }
 
   // archivos adjuntos a un cobro (hitos alcanzados…): subcarpeta «Adjuntos» de la carpeta de la aplicación
-  function saveAttachment(name, base64, mime) {
+  function saveAttachment(name, base64, mime, sub) {
     const root = folder_(), it = root.getFoldersByName('Adjuntos'), dir = it.hasNext() ? it.next() : root.createFolder('Adjuntos');
-    const f = dir.createFile(Utilities.newBlob(Utilities.base64Decode(base64), mime || 'application/octet-stream', name));
-    return {id: f.getId(), url: f.getUrl()};
+    let dest = dir;
+    (Array.isArray(sub) ? sub : []).forEach(n => { n = String(n || '').replace(/[\\/]/g, '').trim(); if (n) { const folders = dest.getFoldersByName(n); dest = folders.hasNext() ? folders.next() : dest.createFolder(n); } });
+    const f = dest.createFile(Utilities.newBlob(Utilities.base64Decode(base64), mime || 'application/octet-stream', name));
+    return {id: f.getId(), url: f.getUrl(), folderUrl: dest.getUrl()};
   }
 
   // ---------- carpeta de lecturas de Eurostat de cada escalación ----------

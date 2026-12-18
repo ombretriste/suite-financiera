@@ -14,9 +14,9 @@ here = pathlib.Path(__file__).resolve().parent
 suite = here.parent
 root = suite.parent
 
-APPS = ['consolidacion', 'escalacion', 'modelocaja', 'intereses', 'calendario', 'auditoria', 'graficos', 'flujoscaja', 'reportecierre']
+APPS = ['consolidacion', 'escalacion', 'modelocaja', 'intereses', 'calendario', 'auditoria', 'graficos', 'flujoscaja', 'reportecierre', 'interpretacion']
 NAMES = {'consolidacion': 'Modelo contable', 'escalacion': 'Escalación de Pagos', 'modelocaja': 'Modelo de caja', 'intereses': 'Intereses de Demora',
-         'calendario': 'Calendario de Auditoría', 'auditoria': 'Gestión de Auditoría', 'graficos': 'Cuadros y Gráficos', 'flujoscaja': 'Flujos de caja', 'reportecierre': 'Reporte cierre'}
+         'calendario': 'Calendario de Auditoría', 'auditoria': 'Gestión de Auditoría', 'graficos': 'Cuadros y Gráficos', 'flujoscaja': 'Flujos de caja', 'reportecierre': 'Reporte cierre', 'interpretacion': 'Modelo interpretación'}
 # funciones de cada Code.gs que no se publican (se ejecutan desde el editor o son del modo independiente)
 SKIP = {'doGet', 'enlaceAdministrador', 'nuevaClaveAdministrador'}
 
@@ -88,7 +88,7 @@ def add_hook(txt):
     return txt[:m.start(1)] + code + '\n' + txt[m.end(1):]
 
 # apps que guardan en el almacén en la nube (suite/store): se les añade su cliente (cloud.js) antes del código de la app
-CLOUD_APPS = ['intereses', 'escalacion', 'modelocaja', 'calendario', 'graficos', 'consolidacion', 'flujoscaja', 'reportecierre']
+CLOUD_APPS = ['intereses', 'escalacion', 'modelocaja', 'calendario', 'graficos', 'consolidacion', 'flujoscaja', 'reportecierre', 'interpretacion']
 CLOUD_JS = (suite / 'store' / 'cloud.js').read_text(encoding='utf-8')
 def add_cloud(txt):
     scripts = list(re.finditer(r'<script>\n(.*?)</script>', txt, re.S))

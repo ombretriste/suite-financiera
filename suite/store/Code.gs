@@ -21,7 +21,7 @@ const SNAP_MIN = 30;       // como mucho una versión cada tantos minutos dentro
 const STORE_SECRET = 'PEGA_AQUI_STORE_SECRET';
 const TICKET_HOURS = 12;
 var TK_ = '';   // pase de la llamada en curso (lo pone call)
-const APPS_ = ['consolidacion', 'escalacion', 'modelocaja', 'intereses', 'calendario', 'auditoria', 'graficos', 'flujoscaja', 'reportecierre'];
+const APPS_ = ['consolidacion', 'escalacion', 'modelocaja', 'intereses', 'calendario', 'auditoria', 'graficos', 'flujoscaja', 'reportecierre', 'interpretacion'];
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index').setTitle(STORE_NAME)

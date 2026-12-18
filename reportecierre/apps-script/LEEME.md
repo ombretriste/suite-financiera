@@ -12,5 +12,6 @@ La aplicación también se publica dentro de la Suite Financiera, que gestiona e
 
 ## Novedades
 
+- 1.5.1: el módulo común de IA admite archivos adjuntos (solo Gemini los recibe).
 - 1.5.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.
 - 1.4.0: módulo común de IA y botón «Pautas…» en el Panel y en cada pestaña de informe; dentro de la Suite la IA se configura desde el portal (✨ IA).

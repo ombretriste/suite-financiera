@@ -38,7 +38,8 @@ const APPS_ = {
   auditoria: ['Gestión de Auditoría', () => APP_auditoria],
   graficos: ['Cuadros y Gráficos', () => APP_graficos],
   flujoscaja: ['Flujos de caja', () => APP_flujoscaja],
-  reportecierre: ['Reporte cierre', () => APP_reportecierre]
+  reportecierre: ['Reporte cierre', () => APP_reportecierre],
+  interpretacion: ['Modelo interpretación', () => APP_interpretacion]
 };
 // funciones que usan los responsables desde su formulario (se protegen con la clave personal del enlace, no con la de administrador)
 const FORM_FNS_ = ['formData', 'formUpload', 'formSubmit'];

@@ -1,0 +1,844 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modelo interpretación</title><style>
+/* estilo Microsoft / Fluent, como el modelo contable (Consolidación) */
+:root{
+  --bg:#f5f5f5;--panel:#fff;--ink:#242424;--muted:#616161;--line:#e0e0e0;--line2:#c7c7c7;
+  --accent:#0f6cbd;--accent-d:#115ea3;--accent-soft:#ebf3fc;--accent-bd:#b4d6fa;--neg:#c50f1f;--pos:#107c10;--pos-soft:#f1faf1;--warn:#bc4b09;--warn-soft:#fff4ec;
+  --head:#fafafa;--input:#fff;--sec:#f0f0f0;--total:#f7f7f7;--hover:#f0f0f0;--rowhov:#f5f9fe;
+  --appbar:#0c3b5e;--appink:#fff;--status:#f0f0f0;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1f1f1f;--panel:#292929;--ink:#f0f0f0;--muted:#adadad;--line:#3d3d3d;--line2:#5c5c5c;
+  --accent:#479ef5;--accent-d:#62abf5;--accent-soft:#082338;--accent-bd:#0e4775;--neg:#ff6b78;--pos:#54b054;--pos-soft:#052505;--warn:#f4a266;--warn-soft:#3b2416;
+  --head:#2e2e2e;--input:#1f1f1f;--sec:#333;--total:#2e2e2e;--hover:#3a3a3a;--rowhov:#2f3540;
+  --appbar:#141414;--appink:#fff;--status:#242424;
+}}
+*{box-sizing:border-box}
+b,strong{font-weight:600}
+h1,h2,h3{font-weight:600}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 "Segoe UI","Segoe UI Web (West European)",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+/* barra de aplicación */
+.appbar{display:flex;align-items:center;gap:12px;height:44px;padding:0 10px 0 16px;background:var(--appbar);color:var(--appink)}
+.brand{font-weight:600;font-size:15px;white-space:nowrap;letter-spacing:.1px}
+/* logo de la empresa (menú ⋯): pensado para logos más anchos que altos, sobre fondo blanco para que se vea en la barra azul */
+.logo{display:inline-flex;align-items:center;height:34px;padding:3px 8px;background:#fff;border-radius:4px;flex:none;margin-right:6px}
+.logo[hidden]{display:none}
+.logo img{display:block;height:28px;max-width:200px;object-fit:contain}
+.asep{width:1px;height:20px;background:rgba(255,255,255,.3);flex:none}
+.progname{min-width:160px;max-width:420px;width:32ch;font:inherit;font-size:13.5px;border:1px solid transparent;background:transparent;color:var(--appink);padding:4px 8px;border-radius:4px}
+.progname::placeholder{color:rgba(255,255,255,.6)}
+.progname:hover{background:rgba(255,255,255,.1)}
+.progname:focus{background:#fff;color:#242424;outline:none}
+.savestate{font-size:13px;color:rgba(255,255,255,.75);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.savestate.dirty{color:#ffd08a}
+.grow{flex:1}
+.appbar>button,.appbar>.menuwrap>button{border:0;background:transparent;color:var(--appink);height:32px;min-width:32px;padding:0 8px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.appbar>button:hover,.appbar>.menuwrap>button:hover{background:rgba(255,255,255,.12)}
+.appbar>button:disabled{opacity:.4;background:transparent}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0}
+.iconbtn:disabled{opacity:.35;cursor:default}
+/* pestañas tipo cinta, con icono */
+nav.tabs{display:flex;gap:2px;padding:0 12px;align-items:stretch;height:40px;overflow-x:auto}
+nav.tabs button{position:relative;border:0;border-radius:0;background:transparent;padding:0 12px;white-space:nowrap;font-size:13px;color:var(--muted);font-weight:400;display:inline-flex;align-items:center;gap:7px}
+nav.tabs button svg.ic{color:var(--muted)}
+nav.tabs button.on svg.ic{color:var(--accent)}
+nav.tabs button:hover{color:var(--ink);background:var(--head)}
+nav.tabs button.on{color:var(--ink);font-weight:600}
+nav.tabs button.on::after{content:'';position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:2px 2px 0 0;background:var(--accent)}
+.vsep{width:1px;height:22px;background:var(--line);margin:0 6px;flex:none}
+.menuwrap{position:relative}
+.menu{position:absolute;right:0;color:var(--ink);font-weight:400;top:calc(100% + 4px);z-index:50;min-width:330px;background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 16px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);padding:4px;display:flex;flex-direction:column}
+.menu[hidden]{display:none}
+.menu button{border:0;background:transparent;text-align:left;padding:7px 10px;border-radius:4px;display:flex;align-items:center;gap:9px}
+.menu button[hidden]{display:none}
+.menu button svg.ic{color:var(--accent)}
+.menu button.danger{color:var(--neg)}
+.menu .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 10px}
+.menu .seg button{display:inline-block;padding:4px 10px;border-radius:0}
+.menu button:hover{background:var(--hover)}
+.menu .mlbl{font-size:13px;font-weight:600;color:var(--muted);padding:6px 10px 2px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:5px 12px;border-radius:4px;white-space:nowrap}
+button:hover,.btn:hover{background:var(--hover)}
+button:disabled{opacity:.45;cursor:default}
+button.lang{font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:var(--accent-d)}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:3px 7px}
+button.ghost:hover{color:var(--ink);background:var(--hover)}
+button.danger:hover{color:var(--neg);border-color:var(--neg)}
+/* hojas (escalaciones) bajo las pestañas, como en Excel; barra de estado abajo */
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:20}
+.potabs{display:flex;align-items:stretch;height:34px;padding-left:12px;background:var(--head);border-top:1px solid var(--line);overflow-x:auto}
+.potabs[hidden]{display:none}
+.potabs button{border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;color:var(--muted);padding:0 14px;white-space:nowrap;display:inline-flex;align-items:center;gap:8px}
+.potabs button:hover{background:var(--hover);color:var(--ink)}
+.potabs button.on{background:var(--panel);color:var(--accent);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.potabs button.add{color:var(--accent)}
+.potabs .cnt{font-size:12px;color:var(--muted);font-weight:400}
+.statusbar{display:flex;align-items:center;gap:18px;height:24px;padding:0 14px;background:var(--status);border-top:1px solid var(--line);font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.statusbar .ready{color:var(--pos)}
+/* título de la página */
+.crumb{display:flex;align-items:baseline;gap:10px;margin:2px 0 14px;flex-wrap:wrap}
+.crumb h1{font-size:20px;margin:0}
+.crumb span{color:var(--muted)}
+main{padding:16px 20px 50px;max-width:1900px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+/* cabecera de tarjeta con línea separadora */
+.card>h2:first-child,.card>.ehead:first-child{margin:-16px -16px 14px;padding:10px 16px;border-bottom:1px solid var(--line);min-height:45px}
+.card>h2:first-child{padding:12px 16px}
+.card h2{font-size:14px;font-weight:600;margin:0 0 4px}
+.card .sub{color:var(--muted);margin:0 0 12px}
+.ehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ehead h2{margin:0}
+.ehead .sp{flex:1}
+.card>.ehead .progname{color:var(--ink);border-color:transparent;font-weight:600}
+.card>.ehead .progname:hover{background:var(--hover)}
+.card>.ehead .progname:focus{background:var(--input);border-color:var(--line2);border-bottom:2px solid var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 16px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi .v{font-size:22px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--muted);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.grid2>.card{margin:0}
+@media (max-width:1100px){.grid2{grid-template-columns:1fr}}
+.fgrid{display:grid;grid-template-columns:max-content 1fr;gap:8px 14px;align-items:center}
+.fgrid>label{color:var(--muted);font-size:13px;text-align:right}
+.fgrid .hint{grid-column:2;color:var(--muted);font-size:12px;margin-top:-4px}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.tw.tall{max-height:calc(100vh - 280px)}
+/* las tablas ocupan todo el ancho de la tarjeta */
+.card>.tw,.card>details>.tw{margin-left:-16px;margin-right:-16px;border-left:0;border-right:0;border-radius:0}
+.card table.narrow{width:auto;min-width:640px}
+.card table.narrow th,.card table.narrow td{padding-left:16px;padding-right:16px}
+.card>.tw:last-child,.card>details:last-child>.tw:last-child{margin-bottom:-16px;border-bottom:0}
+.card>.ehead:first-child+.tw,.card>.ehead:first-child+details>.tw:first-of-type{border-top:0}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;border-bottom:1px solid var(--sec);text-align:left;white-space:nowrap;vertical-align:middle;background:var(--panel)}
+thead th{position:sticky;top:0;z-index:2;background:var(--head);font-size:13px;font-weight:600;color:var(--muted);border-bottom-color:var(--line2)}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+/* cabecera de una columna de casillas: el texto queda encima del número escrito (relleno + borde de la casilla) */
+th.in{padding-right:15px}
+/* tablas compactas */
+table.compact th,table.compact td{padding:3px 4px}
+table.compact th.in{padding-right:12px}
+table.compact input.cell,table.compact select.cell{padding:3px 5px}
+table.compact input.cell.d{width:116px;min-width:116px}
+table.compact td.wrap{white-space:normal;max-width:130px;font-size:12px;line-height:1.25}
+/* títulos compactos */
+table.compact thead th{white-space:normal;line-height:1.2;vertical-align:bottom}
+table.compact td .badge{white-space:normal;line-height:1.25;max-width:96px;padding:1px 5px}
+.w96c{width:96px!important;min-width:96px!important}.w140c{width:140px!important;min-width:140px!important}.w100c{width:100px!important;min-width:100px!important}
+.w110c{width:110px!important;min-width:110px!important}.w200{width:200px!important;min-width:200px!important}
+tbody tr:hover td{background:var(--rowhov)}
+tfoot td{position:sticky;bottom:0;background:var(--total);font-weight:600;border-top:1px solid var(--line2)}
+tr.tot td{background:var(--total);font-weight:600}
+tr.base td{background:var(--accent-soft)}
+/* lista de facturación: concepto acotado e importe junto a él; la columna de información ocupa el resto */
+table.flist td.fcon{max-width:280px;overflow:hidden;text-overflow:ellipsis}
+table.flist td.finfo{white-space:normal;width:100%;min-width:260px}
+.finfo .itxt{font-size:12px;line-height:1.35;color:var(--ink);white-space:pre-line;max-height:3.9em;overflow:hidden}
+.attchip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:0 6px;line-height:18px;border-radius:2px;background:var(--sec);border:1px solid var(--line);margin:2px 4px 0 0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.splitbox{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:0 0 12px;background:var(--panel)}
+.splitbox table td,.splitbox table th{padding:3px 10px}
+.attlist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.attlist .row{justify-content:space-between;border:1px solid var(--line);border-radius:4px;padding:4px 8px}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--ink)}
+input.cell,select.cell,textarea.cell{font:inherit;color:var(--ink);background:var(--input);border:1px solid var(--line2);border-radius:4px;padding:4px 6px;width:100%;min-width:60px}
+input.cell:focus,select.cell:focus,textarea.cell:focus{outline:none;border-color:var(--accent);box-shadow:inset 0 -1px 0 var(--accent);background:var(--panel)}
+td input.cell,td select.cell{border-color:transparent;background:transparent}
+td input.cell:hover,td select.cell:hover{border-color:var(--line2)}
+td input.cell:focus,td select.cell:focus{border-color:var(--accent);background:var(--panel)}
+input.cell.num{text-align:right;font-variant-numeric:tabular-nums}
+td:has(> input.cell.num){text-align:right}
+input.cell.d.dman{background:var(--warn-soft);border-color:var(--warn);font-weight:600}
+input.cell[readonly]{background:transparent;border-color:transparent}
+input.cell.d{width:128px;min-width:128px;padding:3px 4px}
+input.cell.warn{color:var(--warn)}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+tr.badrow td{background:var(--warn-soft)}
+.vchip{font:11.5px ui-monospace,Consolas,Menlo,monospace;padding:2px 7px;border-radius:2px;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-bd)}
+.vchip:hover{background:var(--accent-soft);border-color:var(--accent)}
+.w60{width:60px!important;min-width:60px!important}.w180{width:180px!important;min-width:180px!important}.w120{width:120px!important;min-width:120px!important}.w220{width:220px!important;min-width:220px!important}.w80{width:80px!important;min-width:80px!important}.w110{width:110px!important;min-width:110px!important}.w140{width:140px!important;min-width:140px!important}.w280{width:280px!important;min-width:280px!important}
+.badge.accent{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-bd)}
+.badge{display:inline-block;font-size:11px;padding:0 6px;line-height:18px;border-radius:2px;background:var(--head);color:var(--muted);font-weight:600;border:1px solid var(--line)}
+.muted{color:var(--muted)}.neg{color:var(--neg)}.pos{color:var(--pos)}.warn{color:var(--warn)}
+.alert{background:var(--warn-soft);border-radius:4px;padding:9px 12px;margin:0 0 12px;border-left:3px solid var(--warn)}
+.alert b{color:var(--warn)}
+.note{background:var(--accent-soft);border-radius:4px;padding:10px 12px;margin:12px 0 0;border-left:3px solid var(--accent)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:5px 10px;background:var(--panel)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tag{font-size:12px;color:var(--muted)}
+.sumtbl{width:auto;min-width:380px}
+.sumtbl td,.sumtbl th{border:0;padding:4px 12px;background:transparent}
+.sumtbl tr.k td{font-weight:600;border-top:1px solid var(--line2)}
+/* diálogos */
+.mback{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:60px 20px;overflow:auto}
+.mback[hidden]{display:none}
+.modal{background:var(--panel);border-radius:4px;box-shadow:0 20px 50px rgba(0,0,0,.25);width:min(900px,100%);padding:18px 20px}
+.drvback{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding-top:80px}
+.drvbox{background:var(--panel);border-radius:4px;padding:18px 20px;width:min(760px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.drvroots{display:flex;gap:6px;margin:12px 0 8px}
+.drvroots button.on{background:var(--accent-soft);border-color:var(--accent-bd);color:var(--accent);font-weight:600}
+.drvpath{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-bottom:8px;min-height:28px}
+.drvpath button{padding:3px 6px}
+.drvbox tr.clickable{cursor:pointer}
+.drvbox tr.clickable:hover td{background:var(--rowhov)}
+.drvbox td svg.ic{vertical-align:-3px;margin-right:6px;color:var(--accent)}
+.drvfoot{margin-top:12px;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
+label.f input{font:inherit;padding:6px 8px;border:1px solid var(--line2);border-radius:4px;background:var(--input);color:var(--ink);height:30px}
+.spacer{flex:1}
+.mhead{display:flex;align-items:center;gap:10px;margin:-18px -20px 14px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.mhead h2{margin:0;font-size:16px;font-weight:600}
+.mhead .sp{flex:1}
+.toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#242424;color:#fff;padding:9px 16px;border-radius:4px;z-index:200;box-shadow:0 8px 16px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+details summary{cursor:pointer;color:var(--muted);font-weight:600;margin:6px 0}
+details summary:hover{color:var(--ink)}
+.drop{border:1.5px dashed var(--line2);border-radius:4px;padding:18px;text-align:center;color:var(--muted)}
+.drop.on{border-color:var(--accent);background:var(--accent-soft)}
+@media print{header,.bottombar,.menu,button{display:none!important}.tw.tall{max-height:none;overflow:visible}body{background:#fff}}
+#bShare[hidden],#bClose[hidden]{display:none!important}
+.appbar .closedoc{margin-left:-2px;width:24px;height:24px;min-width:24px;padding:0;border-radius:50%;background:rgba(255,255,255,.14)}
+.appbar .closedoc:hover{background:rgba(255,255,255,.28)}
+</style><style>
+#main{padding-bottom:50px}.tabsline{display:flex;gap:8px;margin-bottom:14px}.tabsline button.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}.sheetwrap{overflow:auto;max-height:65vh}.sheetgrid{border-collapse:separate;border-spacing:0}.sheetgrid td,.sheetgrid th{min-width:76px;height:30px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 7px;white-space:nowrap;cursor:pointer}.sheetgrid th{position:sticky;top:0;background:var(--head);z-index:2}.sheetgrid .rowhead{position:sticky;left:0;background:var(--head);z-index:1;min-width:46px}.sheetgrid td.sel{outline:2px solid var(--accent);outline-offset:-2px}.sheetgrid td.mapped{background:#e5f4ed}.sheetgrid td.mapped:after{content:attr(data-tag);display:inline-block;margin-left:5px;font-size:10px;color:#087443}.fieldrow,.tablerow{border:1px solid var(--line);padding:10px;margin:9px 0;border-radius:4px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}.fields label{display:flex;flex-direction:column;gap:3px;color:var(--muted)}.fields input,.fields select,.fields textarea{font:inherit;padding:5px;background:var(--input);color:var(--ink);border:1px solid var(--line2);border-radius:4px}.filetext{white-space:pre-wrap;max-height:60vh;overflow:auto}.cellsel{font-family:monospace}.subtabs{margin:8px 0}.drop{margin:10px 0}.si-missing{border-left:3px solid var(--warn)}
+</style></head><body><header><div class="appbar"><span id="logo" class="logo" hidden><img alt="Logo"></span><div class="brand">Modelo interpretación</div><span class="asep"></span><input id="planname" class="progname" placeholder="Nombre del modelo" title="Nombre del modelo"><span id="savestate" class="savestate"></span><span class="grow"></span><button id="bSave">Guardar</button><button data-m="saveAs">Guardar como…</button><button data-m="open">Abrir</button><button id="bShare" hidden>Compartir</button><span class="asep"></span><button id="bLang" class="lang"><span id="langLbl"></span></button><div class="menuwrap"><button data-menu="menu" class="iconbtn" title="Más acciones">⋯</button><div id="menu" class="menu" hidden><button data-m="aiSettings">Configurar IA…</button><button data-m="aiGuide">Pautas para la IA…</button><button data-m="new">Nuevo modelo</button></div></div></div></header><main id="main"></main><div class="bottombar"><div class="statusbar"><span class="ready" id="stReady">Listo</span><span id="stInfo"></span><span class="grow"></span><span id="foot"></span></div></div><div id="toast" class="toast" hidden></div><input id="fileIn" type="file" accept=".xlsx,.xlsm,.csv,.pdf,.docx" hidden><script>window.addEventListener('error',e=>{const m=document.getElementById('main');if(m&&!m.children.length)m.innerHTML='<div class="card alert">La app no ha podido arrancar. '+String(e.message||'').replace(/[<&]/g,'')+'</div>';});</script><script>
+/* @@dialogs-start */
+/* ---------- ventanas de aviso propias (suite/store/dialogs.js, copiado en cada app por apply_dialogs.py) ----------
+   En lugar de alert/confirm/prompt del navegador, que dentro de Google salen como «Una página insertada en
+   n-…googleusercontent.com dice…» (y en local «localhost dice…»). uiAlert(texto) avisa; await uiConfirm(texto) → true/false;
+   await uiPrompt(texto, valor) → texto o null. Usan los colores de la app (variables --panel, --ink, --accent…). */
+function uiDlg(o){
+  const lang = (document.documentElement.lang || 'es').slice(0, 2);
+  const T = (es, en) => lang === 'es' ? es : (window.__suiteT ? window.__suiteT(en) : en);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  if (!document.getElementById('ui-dlg-css')){
+    const st = document.createElement('style'); st.id = 'ui-dlg-css';
+    st.textContent = `.ui-dlg{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.34);display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px;overflow:auto}
+.ui-dlg .box{background:var(--panel,#fff);color:var(--ink,#242424);border-radius:8px;box-shadow:0 16px 48px rgba(0,0,0,.3);width:min(480px,100%);padding:18px 20px;font:13.5px/1.5 "Segoe UI",-apple-system,BlinkMacSystemFont,Arial,sans-serif;animation:uidlg .14s ease-out}
+@keyframes uidlg{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ui-dlg h2{margin:0 0 10px;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ui-dlg h2 i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 13px/1 inherit;font-style:normal;color:#fff;background:var(--accent,#0f6cbd);flex:none}
+.ui-dlg h2 i.w{background:#c27c0e}.ui-dlg h2 i.d{background:var(--neg,#c50f1f)}
+.ui-dlg .tx{white-space:pre-line;word-break:break-word;margin:0 0 14px;max-height:50vh;overflow:auto}
+.ui-dlg input{width:100%;box-sizing:border-box;font:inherit;color:inherit;background:var(--input,var(--panel,#fff));border:1px solid var(--line2,#d1d1d1);border-radius:4px;padding:6px 9px;margin:0 0 14px}
+.ui-dlg input:focus{outline:none;border-color:var(--accent,#0f6cbd)}
+.ui-dlg .ft{display:flex;justify-content:flex-end;gap:8px}
+.ui-dlg button{font:inherit;cursor:pointer;border:1px solid var(--line2,#d1d1d1);background:var(--panel,#fff);color:inherit;border-radius:4px;padding:6px 14px;min-width:84px}
+.ui-dlg button:hover{background:var(--hover,#f5f5f5)}
+.ui-dlg button.ok{background:var(--accent,#0f6cbd);border-color:var(--accent,#0f6cbd);color:#fff}
+.ui-dlg button.ok.d{background:var(--neg,#c50f1f);border-color:var(--neg,#c50f1f)}
+.ui-dlg button.ok:hover{filter:brightness(1.08)}`;
+    document.head.appendChild(st);
+  }
+  const text = String(o.text == null ? '' : o.text);
+  // confirmaciones que borran o sustituyen algo: botón rojo
+  const danger = o.kind === 'confirm' && /eliminar|borrar|quitar|vaciar|sustitu|sobrescrib|descartar|delete|remove|clear|replace|overwrite|discard/i.test(text);
+  const title = o.title || (o.kind === 'alert' ? T('Aviso', 'Notice') : o.kind === 'prompt' ? T('Escribe', 'Enter') : T('¿Seguro?', 'Are you sure?'));
+  const icon = o.kind === 'alert' ? '<i>i</i>' : danger ? '<i class="d">!</i>' : '<i class="w">?</i>';
+  return new Promise(res => {
+    const prev = document.activeElement;
+    const m = document.createElement('div'); m.className = 'ui-dlg';
+    m.innerHTML = `<div class="box" role="${o.kind === 'alert' ? 'alertdialog' : 'dialog'}" aria-modal="true"><h2>${icon}${esc(title)}</h2>
+      <div class="tx">${esc(text)}</div>${o.kind === 'prompt' ? `<input type="text" value="${esc(o.value)}">` : ''}
+      <div class="ft">${o.kind === 'alert' ? '' : `<button type="button" data-k="no">${esc(T('Cancelar', 'Cancel'))}</button>`}<button type="button" class="ok${danger ? ' d' : ''}" data-k="ok">${esc(o.kind === 'alert' ? T('Entendido', 'OK') : T('Aceptar', 'OK'))}</button></div></div>`;
+    const done = ok => { m.remove(); try{ if (prev && prev.focus) prev.focus(); }catch(e){}
+      res(o.kind === 'prompt' ? (ok ? m.querySelector('input').value : null) : o.kind === 'alert' ? undefined : !!ok); };
+    m.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (b) done(b.dataset.k === 'ok'); });
+    m.addEventListener('mousedown', ev => { if (ev.target === m && o.kind === 'alert') done(true); });
+    m.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); done(o.kind === 'alert'); }
+      else if (ev.key === 'Enter' && (o.kind !== 'confirm' || ev.target.tagName !== 'BUTTON')){ ev.preventDefault(); ev.stopPropagation(); done(true); }
+    });
+    document.body.appendChild(m);
+    const i = m.querySelector('input'); if (i){ i.focus(); i.select(); } else m.querySelector('[data-k=ok]').focus();
+  });
+}
+function uiAlert(text, title){ return uiDlg({kind:'alert', text, title}); }
+function uiConfirm(text, title){ return uiDlg({kind:'confirm', text, title}); }
+function uiPrompt(text, value, title){ return uiDlg({kind:'prompt', text, value:value == null ? '' : value, title}); }
+/* @@dialogs-end */
+/* @@ai-start */
+function aiEnv(){return window.__aiEnv||{GAS:typeof GAS!=='undefined'?GAS:false,gas:typeof gas!=='undefined'?gas:null,STORE_KEY:typeof STORE_KEY!=='undefined'?STORE_KEY:'app'};}
+function aiLocal(){try{return JSON.parse(localStorage.getItem(aiEnv().STORE_KEY+'-ai')||'{}');}catch(e){return {};}}
+async function aiConfigClient(){if(aiEnv().GAS)return aiEnv().gas('aiConfig');const c=aiLocal(),p=c.p||{},out={},ready={};['gemini','daisei'].forEach(k=>{const x=p[k]||{},own=!!x.key;out[k]=Object.assign({name:k==='gemini'?'Gemini':'Daisei',url:k==='gemini'?'https://generativelanguage.googleapis.com':'',model:'',auth:'bearer',via:'browser'},x,{via:'browser',hasKey:own,hasOwnKey:own,keyTail:own?String(x.key).slice(-4):''});ready[k]=!!(own&&(k==='gemini'||out[k].url));});return {def:c.def==='daisei'?'daisei':'gemini',p:out,ready};}
+function aiT(es,en){try{if(typeof LG==='function')return LG(es,en);if(typeof L==='function')return L(es,en);}catch(e){}return (document.documentElement.lang||'es').slice(0,2)==='en'?(window.__suiteT?window.__suiteT(en):en):es;}
+function aiDialog(text,buttons,css,top){return new Promise(resolve=>{const m=document.createElement('div');m.className='ai-modal';m.style.cssText='position:fixed;inset:0;z-index:'+(top||4999)+';display:flex;align-items:flex-start;justify-content:center;padding:12vh 14px;background:#0005;font:13px/1.5 var(--font,Arial,sans-serif);color:var(--ink,#242424)';m.innerHTML='<div style="width:min(520px,100%);padding:18px;background:var(--panel,#fff);border:1px solid var(--line,#ddd);border-radius:8px;box-shadow:var(--shadow,0 12px 40px #0005)"><div class="ai-body"></div><div class="ai-ft" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"></div></div>';m.querySelector('.ai-body').appendChild(text);const ft=m.querySelector('.ai-ft'),close=v=>{document.removeEventListener('keydown',key,true);m.remove();resolve(v);},key=ev=>{if(ev.key==='Escape'){ev.stopPropagation();close(null);}};document.addEventListener('keydown',key,true);m.addEventListener('mousedown',ev=>{if(ev.target===m)close(null);});buttons.forEach((b,i)=>{const x=document.createElement('button');x.textContent=b.label;x.className=b.primary?'ok':'';x.style.cssText='font:inherit;padding:6px 12px;border:1px solid var(--line2,#bbb);border-radius:4px;background:var(--panel,#fff);color:inherit;cursor:pointer';x.onclick=()=>close(b.value);ft.appendChild(x);});document.body.appendChild(m);});}
+async function aiPick(c,provider){const ready=['gemini','daisei'].filter(k=>c.ready[k]);if(provider)return ready.includes(provider)?provider:null;if(!ready.length)return null;if(ready.length===1)return ready[0];const box=document.createElement('div');box.innerHTML='<h2 style="margin:0 0 10px">'+aiT('Elige proveedor','Choose a provider')+'</h2>';return aiDialog(box,ready.map(k=>({label:k==='gemini'?'Gemini':(c.p[k].name||'Daisei'),value:k,primary:k===c.def})).concat([{label:aiT('Cancelar','Cancel'),value:null}]),'',5001);}
+async function aiBrowserCall(provider,cfg,key,system,user,files){cfg=cfg||{};if(provider!=='gemini'&&provider!=='daisei')throw new Error(aiT('Proveedor de IA no válido.','Invalid AI provider.'));let r,o={},body='',text='';try{if(provider==='daisei'){const h={};h[cfg.auth==='api-key'?'api-key':cfg.auth==='x-api-key'?'x-api-key':'Authorization']=cfg.auth==='api-key'||cfg.auth==='x-api-key'?key:'Bearer '+key;r=await fetch(cfg.url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({model:cfg.model||undefined,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:.3,max_tokens:4000})});}else{const model=String(cfg.model||'gemini-2.5-flash').replace(/^models\//,'');r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[...(files||[]).map(f=>({inlineData:{mimeType:f.mime,data:f.b64}})),{text:user}]}],generationConfig:{temperature:.3,maxOutputTokens:8192,...(/^gemini-2\.5/.test(model)?{thinkingConfig:{thinkingBudget:0}}:{})}})});}body=await r.text();try{o=JSON.parse(body);}catch(e){}if(!r.ok)throw new Error(provider+' ('+r.status+'): '+String(o.error&&o.error.message||body.slice(0,300)));if(provider==='daisei'){const z=o.choices&&o.choices[0]||{};text=z.message&&z.message.content||z.text||o.output_text||o.text||o.response||o.content||'';}else text=((((o.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('');if(!String(text||'').trim())throw new Error(aiT('La respuesta está vacía u opaca. Puede que el navegador haya bloqueado la conexión (CORS/red); configura la llamada desde el servidor.','The response is empty or unreadable. The browser may have blocked the connection (CORS/network); configure calls through the server.'));return String(text).trim();}catch(e){if(e instanceof TypeError||/failed to fetch|networkerror|load failed/i.test(String(e&&e.message||e)))throw new Error(aiT('No se pudo conectar desde el navegador. Puede ser un bloqueo CORS o de red; configura la llamada desde el servidor.','The browser could not connect. This may be a CORS or network block; configure calls through the server.'));throw e;}}
+async function aiAsk(system,user,opts){opts=opts||{};const c=await aiConfigClient(),choices=['gemini','daisei'].filter(k=>c.ready[k]);if(!choices.length)throw new Error(aiT(window.__suiteHook?'Configúrala en la Suite: menú › Inteligencia artificial…':'Configura la IA en ⋯ › Configurar IA…',window.__suiteHook?'Configure it in the Suite: menu › Artificial intelligence…':'Configure AI in ⋯ › Configure AI…'));if(opts.provider&&!choices.includes(opts.provider))throw new Error(aiT('El proveedor '+((c.p[opts.provider]||{}).name||opts.provider)+' no está configurado.','Provider '+((c.p[opts.provider]||{}).name||opts.provider)+' is not configured.'));const name=await aiPick(c,opts.provider);if(!name)return null;const x=c.p[name]||{};let result;if(x.via==='server'){if(!aiEnv().GAS)throw new Error(aiT('En local, configura «Mi navegador» para este proveedor.','In local mode, choose “My browser” for this provider.'));result=await aiEnv().gas('aiChat',name,system,user,{files:opts.files||[]});}else{const key=aiEnv().GAS?await aiEnv().gas('aiBrowserKey',name):((aiLocal().p||{})[name]||{}).key||'';result={text:await aiBrowserCall(name,x,key,system,user,opts.files||[]),provider:name};}return {text:result.text,provider:name,name:x.name||(name==='gemini'?'Gemini':'Daisei')};}
+function aiGuide(system,modelNotes,onceNotes){const a=String(modelNotes||'').trim(),b=String(onceNotes||'').trim(),notes=[a,b].filter(Boolean).join('\n\n');return String(system||'')+(notes?'\n\n'+aiT('Pautas del usuario (prioritarias):','User guidelines (take priority):')+'\n'+notes:'');}
+function aiGuideDialog(current){return new Promise(resolve=>{const box=document.createElement('div'),labels=[aiT('Pautas de este modelo (se guardan con el modelo)','Guidelines for this model (saved with the model)'),aiT('Solo esta vez (no se guarda)','This time only (not saved)')];box.innerHTML='<h2 style="margin:0 0 10px">'+aiT('Pautas para la IA','AI guidelines')+'</h2>';const fields=[];labels.forEach((label,i)=>{const l=document.createElement('label');l.style.cssText='display:block;margin:10px 0';l.textContent=label;const ta=document.createElement('textarea');ta.style.cssText='display:block;width:100%;min-height:90px;box-sizing:border-box;margin-top:5px;padding:8px;font:inherit;color:var(--ink,#222);background:var(--panel,#fff);border:1px solid var(--line2,#bbb);border-radius:4px';if(!i)ta.value=current||'';l.appendChild(ta);box.appendChild(l);fields.push(ta);});aiDialog(box,[{label:aiT('Cancelar','Cancel'),value:null},{label:aiT('Guardar pautas','Save guidelines'),value:false},{label:aiT('Guardar y generar','Save and generate'),value:true,primary:true}],'',4999).then(v=>resolve(v===null?null:{model:fields[0].value,once:fields[1].value,generate:v}));});}
+async function aiSettings(env){env=env||{};const t=env.t||aiT,call=env.call||((fn,...a)=>aiEnv().GAS?aiEnv().gas(fn,...a):Promise.resolve(null)),alert=env.dlg||((s)=>uiAlert(s));let c=await (env.config?env.config():aiConfigClient()),p=c.p;const esc=s=>String(s||'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));if(!document.getElementById('ai-settings-css')){const st=document.createElement('style');st.id='ai-settings-css';st.textContent='.ai-settings{position:fixed;inset:0;z-index:4999;background:#0005;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto;color:var(--ink,#222);font:13px/1.5 var(--font,Arial,sans-serif)}.ai-settings .box{background:var(--panel,#fff);width:min(620px,100%);padding:18px;border:1px solid var(--line,#ddd);border-radius:8px;box-shadow:var(--shadow,0 12px 40px #0004)}.ai-settings .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ai-settings fieldset{border:1px solid var(--line2,#aaa);border-radius:6px;padding:10px}.ai-settings label{display:block;margin:7px 0}.ai-settings input,.ai-settings select{box-sizing:border-box;width:100%;padding:6px;color:inherit;background:var(--panel,#fff);border:1px solid var(--line2,#aaa);border-radius:4px}.ai-settings .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.ai-settings button{font:inherit;padding:6px 12px;color:inherit;background:var(--panel,#fff);border:1px solid var(--line2,#aaa);border-radius:4px;cursor:pointer}.ai-settings button:hover{border-color:var(--accent,#0a6ed1)}@media(max-width:600px){.ai-settings .cols{grid-template-columns:1fr}}';document.head.appendChild(st);}const m=document.createElement('div');m.className='ai-settings';const section=k=>{const x=p[k]||{};return `<fieldset data-ai="${k}"><legend>${k==='gemini'?'Gemini':'Daisei'}</legend>${k==='daisei'?`<label>${t('Nombre','Name')}<input data-f="name" value="${esc(x.name||'Daisei')}"></label><label>URL<input data-f="url" value="${esc(x.url)}"></label>`:''}<label>${t('Modelo','Model')}<input data-f="model" value="${esc(x.model)}"></label><label>${t('Clave','Key')}<input type="password" data-f="key" placeholder="${x.hasKey?'•••• (…'+esc(x.keyTail)+')':t('Vacío = no cambiar','Blank = keep current')}"></label><button data-a="clear">${t('Borrar clave','Clear key')}</button>${k==='daisei'?`<label>${t('Autenticación','Authentication')}<select data-f="auth"><option>bearer</option><option>api-key</option><option>x-api-key</option></select></label>`:''}<label>${t('Llamar desde','Call from')}<select data-f="via"><option value="server">${t('Servidor','Server')}</option><option value="browser">${t('Mi navegador','My browser')}</option></select></label><label><input type="radio" name="ai-def" value="${k}" ${c.def===k?'checked':''}> ${t('Usar por defecto','Use by default')}</label><button data-a="test">${t('Probar','Test')}</button></fieldset>`;};m.innerHTML=`<div class="box"><h2>${t('Inteligencia artificial','Artificial intelligence')}</h2><div class="cols">${section('gemini')}${section('daisei')}</div><div class="ft"><button data-a="cancel">${t('Cancelar','Cancel')}</button><button data-a="save">${t('Guardar','Save')}</button></div></div>`;document.body.appendChild(m);const escKey=ev=>{if(!m.isConnected){document.removeEventListener('keydown',escKey);return;}if(ev.key==='Escape'&&!ev.defaultPrevented&&!document.querySelector('.ui-dlg,[data-uidlg]')){m.remove();document.removeEventListener('keydown',escKey);}};document.addEventListener('keydown',escKey);m.querySelectorAll('[data-ai]').forEach(f=>{const x=p[f.dataset.ai]||{};f.querySelector('[data-f="via"]').value=x.via||'server';if(f.querySelector('[data-f="auth"]'))f.querySelector('[data-f="auth"]').value=x.auth||'bearer';});const read=()=>{const n={def:m.querySelector('[name="ai-def"]:checked')?.value||'gemini',p:{}};m.querySelectorAll('[data-ai]').forEach(f=>{n.p[f.dataset.ai]={};f.querySelectorAll('[data-f]').forEach(e=>n.p[f.dataset.ai][e.dataset.f]=e.value);});return n;};async function save(){const n=read();if(env.save)c=await env.save(n);else if(aiEnv().GAS)c=await call('aiSaveConfig',JSON.stringify(n));else{const old=aiLocal();for(const k of ['gemini','daisei']){const q=old.p&&old.p[k]||{};if(n.p[k].key==='-')delete n.p[k].key;else if(!n.p[k].key)n.p[k].key=q.key||'';}localStorage.setItem(aiEnv().STORE_KEY+'-ai',JSON.stringify(n));c=await aiConfigClient();}p=c.p;}m.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const act=b.dataset.a,f=b.closest('[data-ai]');if(act==='cancel'){m.remove();return;}if(act==='clear'){f.querySelector('[data-f="key"]').value='-';return;}try{if(act==='save'){await save();await alert(t('Configuración guardada.','Settings saved.'));m.remove();}if(act==='test'){await save();const k=f.dataset.ai,x=c.p[k];if(env.test)await env.test(k,x);else if(x.via==='server')await call('aiTest',k);else{const key=aiEnv().GAS?await call('aiBrowserKey',k):x.key;await aiBrowserCall(k,x,key,'Responde solo: OK','Connection test');}await alert(t('Conexión correcta.','Connection successful.'));}}catch(x){await alert(String(x.message||x));}};}
+/* @@ai-end */
+if(window.__suiteHook){document.querySelectorAll('[data-m="aiSettings"]').forEach(x=>x.remove());}
+
+/* @@interp-start */
+(() => {
+  'use strict';
+
+  const W = typeof window !== 'undefined' ? window : globalThis;
+  function fmtDate(v){if(!v)return '';const d=new Date(v);return isNaN(d)?String(v):d.toLocaleString(undefined,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  let translator = null;
+  const CONCEPTS = [
+    ['sociedad','sociedad','company'], ['nombre_sociedad','nombre de sociedad','company name'],
+    ['cuenta','cuenta','account'], ['nombre_cuenta','nombre de cuenta','account name'],
+    ['debe','debe','debit'], ['haber','haber','credit'], ['importe','importe','amount'],
+    ['moneda','moneda','currency'], ['fecha','fecha','date'], ['fecha_valor','fecha valor','value date'],
+    ['periodo','periodo','period'], ['ejercicio','ejercicio','fiscal year'], ['concepto','concepto','description'],
+    ['asiento','asiento','entry'], ['referencia','referencia','reference'], ['documento','documento','document'],
+    ['unidad_negocio','unidad de negocio','business unit'], ['centro_coste','centro de coste','cost center'],
+    ['programa','programa','program'], ['proyecto','proyecto','project'], ['contrapartida','contrapartida','counterparty'],
+    ['proveedor','proveedor','supplier'], ['cliente','cliente','client'], ['factura','factura','invoice'],
+    ['base','base','base'], ['iva','iva','vat'], ['total','total','total'], ['total_debe','total debe','total debit'],
+    ['total_haber','total haber','total credit'], ['firmante','firmante','signatory'], ['email','email','email'],
+    ['observaciones','observaciones','notes'], ['lineas_asiento','líneas de asiento','journal lines']
+  ].map(([k,es,en]) => ({ k, es, en, kind: k === 'lineas_asiento' ? 'table' : 'both' }));
+
+  function t(es, en) {
+    try {
+      if (translator) return translator(es, en);
+      const fn = W.LG || W.L;
+      if (typeof fn === 'function') return fn(es, en);
+    } catch (_) {}
+    return es;
+  }
+  function setT(fn) { translator = typeof fn === 'function' ? fn : null; }
+  const enc = s => String(s ?? '').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
+  const XML_ENT = {lt:'<',gt:'>',quot:'"',apos:"'",amp:'&'};
+  const dec = s => String(s || '').replace(/&(lt|gt|quot|apos|amp|#x[\da-f]+|#\d+);/gi,(all,n)=>{if(n[0]!=='#')return XML_ENT[n.toLowerCase()]??all;const c=n[1]==='x'||n[1]==='X'?parseInt(n.slice(2),16):+n.slice(1);return c>0&&c<0x110000?String.fromCodePoint(c):'';});
+  const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', CSV_TYPE = 'text/csv;charset=utf-8', FILLABLE = ['xlsx','csv'];
+  const u8 = s => new TextEncoder().encode(s);
+  // Cadena latin1: cada byte es un carácter (para PDF).
+  const latin1 = b => { let s=''; for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192)); return s; };
+  const bytes = x => x instanceof Uint8Array ? x : new Uint8Array(x);
+  const utf8 = new TextDecoder();
+  function fromB64(s) {
+    if (typeof atob === 'function') return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    return new Uint8Array(Buffer.from(s, 'base64'));
+  }
+  function toB64(b) {
+    if (typeof btoa === 'function') { let s=''; for (const x of b) s += String.fromCharCode(x); return btoa(s); }
+    return Buffer.from(b).toString('base64');
+  }
+  async function inflate(data, format) {
+    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream(format || 'deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  async function deflate(data) {
+    const stream = new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  // Lee el ZIP por el directorio central (tamaños y posiciones reales, admite data descriptor, bit 3);
+  // sin directorio central recorre las cabeceras locales y busca el descriptor si el tamaño local es 0.
+  async function unzip(input) {
+    const b = bytes(input), view = new DataView(b.buffer, b.byteOffset, b.byteLength), out = {};
+    const put = async (name, method, packed) => {
+      if (name.endsWith('/')) return;
+      if (method===0) out[name]=packed; else if (method===8) out[name]=await inflate(packed); else throw new Error('Método ZIP no compatible: '+method);
+    };
+    let eocd=-1; for(let p=b.length-22;p>=Math.max(0,b.length-65557);p--)if(view.getUint32(p,true)===0x06054b50){eocd=p;break;}
+    if(eocd>=0){
+      const count=view.getUint16(eocd+10,true); let p=view.getUint32(eocd+16,true);
+      if(p+46<=b.length&&view.getUint32(p,true)===0x02014b50){
+        for(let i=0;i<count&&p+46<=b.length&&view.getUint32(p,true)===0x02014b50;i++){
+          const method=view.getUint16(p+10,true), size=view.getUint32(p+20,true), nl=view.getUint16(p+28,true), el=view.getUint16(p+30,true), cl=view.getUint16(p+32,true), off=view.getUint32(p+42,true);
+          const name=utf8.decode(b.subarray(p+46,p+46+nl));
+          if(off+30>b.length||view.getUint32(off,true)!==0x04034b50)throw new Error('ZIP dañado: '+name);
+          const start=off+30+view.getUint16(off+26,true)+view.getUint16(off+28,true);
+          if(start+size>b.length)throw new Error('ZIP truncado: '+name);
+          await put(name,method,b.slice(start,start+size)); p+=46+nl+el+cl;
+        }
+        return out;
+      }
+    }
+    for (let p = 0; p + 30 <= b.length;) {
+      if (view.getUint32(p, true) !== 0x04034b50) { p++; continue; }
+      const flags=view.getUint16(p+6,true), method=view.getUint16(p+8,true); let size=view.getUint32(p+18,true);
+      const nl=view.getUint16(p+26,true), el=view.getUint16(p+28,true), start=p+30+nl+el;
+      const name=utf8.decode(b.subarray(p+30,p+30+nl));
+      if((flags&8)&&!size){let q=start;for(;q+16<=b.length;q++)if(view.getUint32(q,true)===0x08074b50&&view.getUint32(q+8,true)===q-start)break;if(q+16>b.length)throw new Error('ZIP truncado: '+name);size=q-start;}
+      if (start + size > b.length) throw new Error('ZIP truncado: ' + name);
+      await put(name,method,b.slice(start,start+size));
+      p=start+size;
+      if (p+4<=b.length && view.getUint32(p,true)===0x08074b50) p+=16;
+    }
+    return out;
+  }
+  const crcTable = (() => { const a=[]; for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;a[n]=c>>>0;}return a; })();
+  function crc32(b) { let c=-1; for(const x of b)c=crcTable[(c^x)&255]^(c>>>8); return (c^-1)>>>0; }
+  // Crea ZIP con CRC propio; las entradas pequeñas pueden quedar en STORE.
+  async function zip(files, type) {
+    const locals=[], centrals=[]; let offset=0;
+    for(const [name,value] of Object.entries(files)) {
+      const n=new TextEncoder().encode(name), raw=typeof value==='string'?new TextEncoder().encode(value):bytes(value);
+      const compressed=await deflate(raw), store=compressed.length>=raw.length, packed=store?raw:compressed, method=store?0:8, crc=crc32(raw);
+      const h=new Uint8Array(30+n.length),v=new DataView(h.buffer); v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint16(8,method,true);v.setUint32(14,crc,true);v.setUint32(18,packed.length,true);v.setUint32(22,raw.length,true);v.setUint16(26,n.length,true);h.set(n,30);locals.push(h,packed);
+      const c=new Uint8Array(46+n.length),d=new DataView(c.buffer);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x800,true);d.setUint16(10,method,true);d.setUint32(16,crc,true);d.setUint32(20,packed.length,true);d.setUint32(24,raw.length,true);d.setUint16(28,n.length,true);d.setUint32(42,offset,true);c.set(n,46);centrals.push(c);offset+=h.length+packed.length;
+    }
+    const centralSize=centrals.reduce((n,x)=>n+x.length,0), end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,centrals.length,true);v.setUint16(10,centrals.length,true);v.setUint32(12,centralSize,true);v.setUint32(16,offset,true);
+    return new Blob([...locals,...centrals,end],{type:type||'application/zip'});
+  }
+  const colNum = s => { let n=0; for(const c of s)n=n*26+c.charCodeAt(0)-64; return n; };
+  const colName = n => { let s=''; for(;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s; return s; };
+  const cellRef=(c,r)=>colName(c)+r;
+  function csvParse(text) {
+    const sample=text.split(/\r?\n/,1)[0]||'';
+    const delim=[';',',','\t'].map(ch=>[ch,(sample.match(new RegExp(ch==='\t'?'\\t':ch===';'?'\\;':',','g'))||[]).length]).sort((a,b)=>b[1]-a[1])[0][0];
+    const rows=[]; let row=[], value='', quoted=false;
+    for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'&&quoted&&text[i+1]==='"'){value+='"';i++;}else if(ch==='"')quoted=!quoted;else if(ch===delim&&!quoted){row.push(value);value='';}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(value);rows.push(row);row=[];value='';}else value+=ch;}
+    if(value!==''||row.length){row.push(value);rows.push(row);} return {rows,delim};
+  }
+  function xmlAttr(s,name) { const m=s.match(new RegExp('(?:^|\\s)'+name+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')')); return m?dec(m[1]??m[2]):''; }
+  function xmlText(s) { return dec(s.replace(/<[^>]*>/g,'')); }
+  function parseDateSerial(n) { return new Date(Date.UTC(1899,11,30)+Number(n)*86400000).toISOString().slice(0,10); }
+  function dateFormat(fmt,id) {
+    if([14,15,16,17,18,19,20,21,22,45,46,47].includes(id))return true;
+    fmt=String(fmt||'').replace(/"[^"]*"|\\.|\[[^\]]*\]/g,'').toLowerCase();
+    return /[dmy]/.test(fmt) && (/[dy]/.test(fmt) || /m/.test(fmt));
+  }
+  function parseRelationships(xml) { const m={}; for(const x of xml.matchAll(/<Relationship\b([^>]*)\/?\s*>/g))m[xmlAttr(x[1],'Id')]=xmlAttr(x[1],'Target'); return m; }
+  function normalizePart(base,target) { if(target.startsWith('/'))return target.slice(1); const parts=base.split('/'); for(const p of target.split('/')){if(!p||p==='.')continue;if(p==='..')parts.pop();else parts.push(p);}return parts.join('/'); }
+  function workbookSheets(files) {
+    const wb=utf8.decode(files['xl/workbook.xml']||new Uint8Array()), rel=parseRelationships(utf8.decode(files['xl/_rels/workbook.xml.rels']||new Uint8Array()));
+    const result=[]; for(const m of wb.matchAll(/<(?:\w+:)?sheet\b([^>]*)\/?\s*>/g)){const a=m[1],name=xmlAttr(a,'name'),rid=xmlAttr(a,'r:id');if(name&&rel[rid])result.push({name,path:normalizePart('xl',rel[rid])});} return result;
+  }
+  // Texto de <si>/<is>: <t> normales o autocerrados; se ignoran las lecturas fonéticas (<rPh>, <phoneticPr>).
+  function runsText(s) { return [...String(s||'').replace(/<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>|<(?:\w+:)?phoneticPr\b[^>]*>/g,'').matchAll(/<(?:\w+:)?t\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?t>)/g)].map(m=>dec(m[1]||'')).join(''); }
+  function parseAttrs(source) {
+    const attrs = {};
+    for (const m of String(source||'').matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[m[1]] = dec(m[2]??m[3]);
+    return attrs;
+  }
+  // Filas y celdas de sheetData; fila autocerrada <row r="3"/> no se traga la siguiente; sin r= se infiere por posición.
+  const ROW_RE=/<(?:\w+:)?row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g, CELL_RE=/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g;
+  function parseRowsXml(body) {
+    const rows=[]; let prev=0;
+    for(const rm of String(body||'').matchAll(ROW_RE)){
+      const attrs=parseAttrs(rm[1]), r=+attrs.r||prev+1; prev=r; delete attrs.r; const cells=[]; let pc=0;
+      for(const cm of (rm[2]||'').matchAll(CELL_RE)){const a=parseAttrs(cm[1]),ref=String(a.r||'').match(/^\$?([A-Z]{1,3})\$?\d+$/),c=ref?colNum(ref[1]):pc+1;pc=c;delete a.r;cells.push({c,attrs:a,inner:cm[2]||''});}
+      rows.push({r,attrs,cells});
+    }
+    return rows;
+  }
+  const sheetDataBody = xml => (String(xml).match(/<(?:\w+:)?sheetData\b[^>]*>([\s\S]*?)<\/(?:\w+:)?sheetData>/)||[])[1]||'';
+  function parseXlsxSheet(xml, shared, styleInfo, name, path) {
+    const rows=[];let maxR=0,maxC=0;
+    for(const rw of parseRowsXml(sheetDataBody(xml))){
+      const rn=rw.r;if(!rn||rn>2000)continue;const row=[];
+      for(const cell of rw.cells){
+        const a=cell.attrs,body=cell.inner,ci=cell.c;if(ci>60)continue;
+        const typ=a.t||'n',vtag=(body.match(/<(?:\w+:)?v\b[^>]*>([\s\S]*?)<\/(?:\w+:)?v>/)||[])[1]||'',f=(body.match(/<(?:\w+:)?f\b[^>]*?(?<!\/)>([\s\S]*?)<\/(?:\w+:)?f>/)||[])[1]||'';let value=vtag?dec(vtag):'' ,type=typ;
+        if(typ==='s'){value=shared[+vtag]??'';type='s';}else if(typ==='inlineStr'){value=runsText(body);type='s';}else if(typ==='b'){value=vtag==='1';type='b';}else if(typ==='n'||!typ){value=vtag===''?'':Number(vtag);type='n';const style=+(a.s||0),fmt=styleInfo.xfs[style]||0;if(vtag!==''&&dateFormat(styleInfo.formats[fmt],fmt)){value=parseDateSerial(vtag);type='d';}}else if(typ==='str')value=dec(vtag);
+        row[ci-1]={v:value,t:type,f:f?dec(f):''};maxC=Math.max(maxC,ci);
+      }
+      rows[rn-1]=row;maxR=Math.max(maxR,rn);
+    }
+    const merges=[...xml.matchAll(/<(?:\w+:)?mergeCell\b[^>]*\bref="([^"]+)"/g)].map(m=>m[1]);
+    return {name,rows,maxR,maxC,merges,path};
+  }
+  // PDF: el archivo se trata como latin1 (byte a byte); los streams FlateDecode se inflan sobre sus bytes reales
+  // y el texto se saca de los bloques BT…ET (Tj, TJ, ', ") de los streams de contenido.
+  async function parsePdf(buf) {
+    const raw=bytes(buf), source=latin1(raw), chunks=[];
+    const re=/stream(\r\n|\n|\r)/g; let m;
+    while((m=re.exec(source))){
+      if(source.slice(m.index-3,m.index)==='end')continue;
+      const start=m.index+m[0].length, objAt=source.lastIndexOf('obj',m.index), dict=source.slice(objAt>=0?objAt:Math.max(0,m.index-2000),m.index);
+      const lm=dict.match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/); let end=lm?start+(+lm[1]):-1;
+      if(end<0||end>source.length||!/^\s*endstream/.test(source.slice(end,end+40))){end=source.indexOf('endstream',start);if(end<0)break;while(end>start&&/[\r\n]/.test(source[end-1]))end--;}
+      re.lastIndex=end;
+      if(/\/Subtype\s*\/(?:Image|Type1C|CIDFontType0C|OpenType)|\/Length[123]\b|\/Type\s*\/(?:XRef|ObjStm|Metadata)/.test(dict))continue;
+      const data=raw.subarray(start,end);
+      if(!/\/Filter/.test(dict)){chunks.push(source.slice(start,end));continue;}
+      if(!/\/FlateDecode/.test(dict)||/\/(?:DCT|JPX|CCITTFax|JBIG2|LZW|ASCII85|ASCIIHex|RunLength)Decode/.test(dict))continue;
+      let out=null; for(const fmt of ['deflate','deflate-raw']){try{out=await inflate(data,fmt);break;}catch(_){}}
+      if(out)chunks.push(latin1(out));
+    }
+    if(!chunks.length)chunks.push(source);
+    const literal=(s,start)=>{let depth=1,result='',i=start+1;for(;i<s.length&&depth;i++){const c=s[i];if(c==='\\'){const n=s[++i];if(n==='n')result+='\n';else if(n==='r')result+='\r';else if(n==='t')result+='\t';else if(n==='b')result+='\b';else if(n==='f')result+='\f';else if(n==='\n'){}else if(n==='\r'){if(s[i+1]==='\n')i++;}else if(/[0-7]/.test(n)){let oct=n;for(let j=0;j<2&&/[0-7]/.test(s[i+1]||'');j++)oct+=s[++i];result+=String.fromCharCode(parseInt(oct,8)&255);}else result+=n;}else if(c==='('){depth++;result+=c;}else if(c===')'){depth--;if(depth)result+=c;}else result+=c;}return [result,i];};
+    const lines=[]; let line='';
+    const nl=()=>{const s=line.replace(/[ \t]+/g,' ').trim();if(s)lines.push(s);line='';};
+    for(const chunk of chunks)for(const bt of chunk.matchAll(/\bBT\b([\s\S]*?)\bET\b/g)){
+      const s=bt[1]; let nums=[], arr=false;
+      for(let i=0;i<s.length;){
+        const ch=s[i];
+        if(ch==='('){const [v,ni]=literal(s,i);line+=v;i=ni;continue;}
+        if(ch==='<'&&s[i+1]!=='<'){const e=s.indexOf('>',i+1);if(e<0)break;const h=s.slice(i+1,e).replace(/\s/g,'');if(/^(?:[\da-f]{2})+$/i.test(h)){const v=h.match(/../g).map(x=>String.fromCharCode(parseInt(x,16))).join('');if(/^[\x20-\x7e\xa0-\xff\t]*$/.test(v))line+=v;}i=e+1;continue;}
+        if(ch==='['){arr=true;i++;continue;} if(ch===']'){arr=false;i++;continue;}
+        const num=s.slice(i).match(/^[+-]?(?:\d+\.?\d*|\.\d+)/);
+        if(num){const n=+num[0];nums.push(n);if(arr&&n<-180&&!/ $/.test(line))line+=' ';i+=num[0].length;continue;}
+        const op=s.slice(i).match(/^(?:[A-Za-z]+\*?|'|")/);
+        if(op){const o=op[0];if(o==='Td'||o==='TD'){if(nums.length>=2&&Math.abs(nums[nums.length-1])>0.01)nl();else if(line&&!/ $/.test(line))line+=' ';}else if(o==='T*'||o==="'"||o==='"')nl();nums=[];i+=o.length;continue;}
+        i++;
+      }
+      nl();
+    }
+    return lines.join('\n');
+  }
+  function styleInfoOf(files) {
+    const sx=utf8.decode(files['xl/styles.xml']||new Uint8Array()),formats={};for(const m of sx.matchAll(/<(?:\w+:)?numFmt\b([^>]*)\/?\s*>/g))formats[+xmlAttr(m[1],'numFmtId')]=xmlAttr(m[1],'formatCode');
+    const xfs=[...((sx.match(/<(?:\w+:)?cellXfs\b[^>]*>([\s\S]*?)<\/(?:\w+:)?cellXfs>/)||[])[1]||'').matchAll(/<(?:\w+:)?xf\b([^>]*?)(?:\/>|>)/g)].map(m=>+(xmlAttr(m[1],'numFmtId')||0));
+    return {formats,xfs};
+  }
+  async function read(arg) {
+    arg=arg||{};const name=arg.name||'file', ext=name.split('.').pop().toLowerCase();let buf=arg.buf;if(!buf&&arg.b64)buf=fromB64(arg.b64);if(!buf)throw new Error('Falta el contenido del archivo');buf=bytes(buf);
+    if(ext==='csv'){const parsed=csvParse(utf8.decode(buf).replace(/^\uFEFF/,''));return {kind:'csv',sheets:[{name:'csv',rows:parsed.rows.map(r=>r.map(v=>({v,t:'s',f:''}))),maxR:parsed.rows.length,maxC:Math.max(0,...parsed.rows.map(r=>r.length)),merges:[]}],text:'',paras:[],delim:parsed.delim};}
+    if(ext==='xlsx'||ext==='xlsm'){
+      const files=await unzip(buf), strings=[];if(files['xl/sharedStrings.xml'])for(const si of utf8.decode(files['xl/sharedStrings.xml']).matchAll(/<(?:\w+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g))strings.push(runsText(si[1]));
+      const styleInfo=styleInfoOf(files), sheets=workbookSheets(files).map(s=>parseXlsxSheet(utf8.decode(files[s.path]||new Uint8Array()),strings,styleInfo,s.name,s.path));
+      return {kind:'xlsx',sheets,text:'',paras:[],files};
+    }
+    if(ext==='docx'){
+      const files=await unzip(buf),xml=utf8.decode(files['word/document.xml']||new Uint8Array()), paragraphs=[];
+      for(const p of xml.matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g))paragraphs.push([...p[1].matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)].map(m=>dec(m[1])).join(''));
+      const tables=[...xml.matchAll(/<w:tbl\b[^>]*>([\s\S]*?)<\/w:tbl>/g)].map(tb=>[...tb[1].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g)].map(tr=>[...tr[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g)].map(tc=>[...tc[1].matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)].map(m=>dec(m[1])).join(''))));
+      const text=paragraphs.filter(Boolean).join('\n')+(tables.length?'\n'+tables.map(tb=>tb.map(r=>r.join(' | ')).join('\n')).join('\n'):'');return {kind:'docx',sheets:[],text,paras:paragraphs.filter(Boolean),tables};
+    }
+    if(ext==='pdf'){const text=await parsePdf(buf);return {kind:'pdf',sheets:[],text,paras:text?text.split('\n'):[]};}
+    throw new Error('Tipo de archivo no compatible: '+ext);
+  }
+  function describe(parsed,opts) {
+    if(!parsed)return '';opts=opts||{};const lines=[];if(parsed.text)lines.push(parsed.text);
+    for(const sh of parsed.sheets||[]){lines.push('['+sh.name+']');for(let r=0;r<sh.rows.length;r++){const cells=[];for(let c=0;c<(sh.rows[r]||[]).length;c++){const x=sh.rows[r][c];if(x&&x.v!==undefined&&x.v!=='')cells.push(cellRef(c+1,r+1)+'='+x.v);}if(cells.length)lines.push(cells.join(' | '));}if(sh.merges?.length)lines.push('merges: '+sh.merges.join(', '));}
+    return lines.join('\n').slice(0,opts.maxChars??60000);
+  }
+  function aiPrompt() { return {system:'Interpreta el archivo y devuelve únicamente JSON con summary, docType, fields y tables. Usa los conceptos comunes cuando encajen.',schema:JSON.stringify({concepts:CONCEPTS,fields:[{id:'',name:'',concept:'',desc:'',type:'text|number|date|percent',sheet:'',cell:null,value:'',required:false}],tables:[{id:'',name:'',concept:'',desc:'',sheet:'',headerRow:1,firstRow:2,cols:[{id:'',name:'',concept:'',col:'A',type:'text'}]}]})}; }
+  function parseAi(text) { text=String(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');return JSON.parse(text); }
+  function norm(s) { return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+  function autoMap(interp,sources) {
+    sources=sources||{};const map={fields:{},tables:{}};
+    for(const f of interp.fields||[]){const src=(sources.fields||[]).find(x=>f.concept&&x.concept===f.concept)||(sources.fields||[]).find(x=>norm(x.label)===norm(f.name));map.fields[f.id]=src?src.k:'';}
+    for(const table of interp.tables||[]){const src=(sources.tables||[]).find(x=>table.concept&&x.concept===table.concept)||(sources.tables||[]).find(x=>norm(x.label)===norm(table.name));const target={src:src?src.k:'',cols:{}};for(const col of table.cols||[]){const c=src&&(src.cols||[]).find(x=>col.concept&&x.concept===col.concept)||(src&&(src.cols||[]).find(x=>norm(x.label)===norm(col.name)));target.cols[col.id]=c?c.k:'';}map.tables[table.id]=target;}
+    return map;
+  }
+  // Datos para fill: los campos/columnas sin correspondencia (clave vacía) no se incluyen, así fill conserva
+  // el valor de la plantilla en los campos y deja vacías esas columnas en las filas escritas de la tabla.
+  function apply(interp,map,values) {
+    map=map||{};values=values||{};const data={fields:{},tables:{}};
+    for(const f of interp.fields||[]){const key=map.fields?.[f.id]||'';if(!key)continue;data.fields[f.id]=key.startsWith('=')?key.slice(1):(values.fields?.[key]??'');}
+    for(const table of interp.tables||[]){const m=map.tables?.[table.id]||{};if(!m.src)continue;const rows=values.tables?.[m.src];data.tables[table.id]=(Array.isArray(rows)?rows:[]).map(row=>{const out={};for(const col of table.cols||[]){const key=m.cols?.[col.id]||'';if(!key)continue;out[col.id]=key.startsWith('=')?key.slice(1):(row?.[key]??'');}return out;});}
+    return data;
+  }
+  // ===== VALORES CON TIPO =====
+  // Fecha → serial Excel (admite Date, número serial, ISO yyyy-mm-dd[Thh:mm[:ss]] y dd/mm/yyyy); NaN si no es fecha.
+  function excelSerial(v) {
+    const ser=(y,mo,d,h=0,mi=0,s=0)=>{const dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()!==+y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==+d)return NaN;return (Date.UTC(y,mo-1,d)-Date.UTC(1899,11,30))/86400000+(h*3600+mi*60+s)/86400;};
+    if(v instanceof Date)return Number.isNaN(v.getTime())?NaN:ser(v.getFullYear(),v.getMonth()+1,v.getDate(),v.getHours(),v.getMinutes(),v.getSeconds());
+    if(typeof v==='number')return Number.isFinite(v)?v:NaN;
+    const s=String(v??'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/);
+    if(m)return ser(+m[1],+m[2],+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0));
+    m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return ser(+m[3],+m[2],+m[1]);
+    return NaN;
+  }
+  // Número desde texto: '1.234,56', '1,234.56', '12,5%', '€ 100', '-3'; percent divide entre 100 si trae '%'.
+  function toNumber(v,percent) {
+    if(typeof v==='number')return v;if(typeof v==='boolean'||v==null)return NaN;
+    let s=String(v).replace(/[\s ]/g,'').replace(/^[€$]|[€$]$/g,'');const pct=/%$/.test(s);if(pct)s=s.slice(0,-1);
+    if(!/^[+-]?[\d.,]*\d[\d.,]*$/.test(s))return NaN;
+    const lc=s.lastIndexOf(','),ld=s.lastIndexOf('.');
+    if(lc>=0&&ld>=0)s=lc>ld?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
+    else if(lc>=0)s=(s.match(/,/g).length>1)?s.replace(/,/g,''):s.replace(',','.');
+    else if((s.match(/\./g)||[]).length>1)s=s.replace(/\./g,'');
+    const n=Number(s);return pct&&Number.isFinite(n)?n/100:n;
+  }
+  const PURE_NUM=/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/, ISO_DATE=/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+  const isoOf = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  // Decide qué se escribe: {k:'e'} vacío, {k:'n',v}, {k:'d',v:serial}, {k:'b',v}, {k:'s',v}. fmt = formato de la celda destino.
+  function coerce(val,type,fmt) {
+    if(val===null||val===undefined||val==='')return {k:'e'};
+    const text=()=>({k:'s',v:val instanceof Date?isoOf(val):String(val)});
+    if(type==='text')return text();
+    if(type==='date'){const n=excelSerial(val);return Number.isFinite(n)?{k:'d',v:n}:text();}
+    if(type==='number'||type==='percent'){const n=toNumber(val,type==='percent');return Number.isFinite(n)?{k:'n',v:n}:text();}
+    if(typeof val==='number')return Number.isFinite(val)?(fmt.date?{k:'d',v:val}:{k:'n',v:val}):text();
+    if(typeof val==='boolean')return {k:'b',v:val};
+    if(val instanceof Date){const n=excelSerial(val);return Number.isFinite(n)?{k:'d',v:n}:text();}
+    const s=String(val).trim();
+    if(PURE_NUM.test(s))return {k:'n',v:Number(s)};
+    if(fmt.date&&(ISO_DATE.test(s)||/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}$/.test(s))){const n=excelSerial(s);if(Number.isFinite(n))return {k:'d',v:n};}
+    if(fmt.num){const n=toNumber(s,/%$/.test(s));if(Number.isFinite(n))return {k:'n',v:n};}
+    return text();
+  }
+  const csvVal = v => v instanceof Date ? isoOf(v) : (v===null||v===undefined ? '' : String(v));
+  function escapeXml(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function attrsXml(attrs) { return Object.entries(attrs).map(([k,v]) => ` ${k}="${escapeXml(v)}"`).join(''); }
+  // ===== REFERENCIAS EN FÓRMULAS =====
+  // Recorre referencias A1, rangos, filas (5:7) y columnas (A:C) con prefijo de hoja opcional, fuera de las cadenas "…";
+  // no confunde nombres de función con dígitos (LOG10(, ATAN2() ni nombres definidos/tablas.
+  const REF_RE=/(^|[^\p{L}\p{N}_.$'!\[\]])((?:'(?:[^']|'')+'|[\p{L}_][\p{L}\p{N}_.]*)!)?(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?\d+:\$?\d+|\$?[A-Z]{1,3}:\$?[A-Z]{1,3})(?![\p{L}\p{N}_(\[!.])/gu;
+  function mapRefs(text,fn) {
+    return String(text??'').split(/("(?:[^"]|"")*")/).map((seg,i)=>i%2?seg:seg.replace(REF_RE,(all,lead,pre,tok)=>{
+      const sheet=pre?pre.slice(0,-1).replace(/^'([\s\S]*)'$/,(_,x)=>x).replace(/''/g,"'"):null;
+      const pts=tok.split(':').map(p=>{const m=p.match(/^(\$?)([A-Z]*)(\$?)(\d*)$/);return m[2]?{cA:m[1],c:colNum(m[2]),rA:m[3],r:m[4]?+m[4]:null}:{cA:'',c:null,rA:m[1]||m[3],r:+m[4]};});
+      if(pts.some(p=>(p.c!=null&&p.c>16384)||(p.r!=null&&(p.r<1||p.r>1048576))))return all;
+      if(fn(pts,sheet)===false)return all;
+      return lead+(pre||'')+pts.map(p=>(p.c!=null?p.cA+colName(p.c):'')+(p.r!=null?p.rA+p.r:'')).join(':');
+    })).join('');
+  }
+  const sameSheet=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
+  // Inserción de filas: refs ≥ at bajan delta; con expandFrom, un rango que contiene la fila modelo y termina en at-1 se amplía.
+  function shiftRefs(text,at,delta,expandFrom,sheetOk) {
+    return mapRefs(text,(pts,sheet)=>{
+      if(sheetOk&&!sheetOk(sheet))return false;
+      if(pts.length===1){if(pts[0].r!=null&&pts[0].r>=at)pts[0].r+=delta;return;}
+      const [p,q]=pts;if(p.r==null||q.r==null)return;const r1=p.r,r2=q.r;
+      if(r1>=at)p.r+=delta;
+      if(r2>=at)q.r+=delta;else if(expandFrom&&r2===at-1&&r1<=expandFrom&&r2>=expandFrom)q.r+=delta;
+    });
+  }
+  // Fórmula compartida → fórmula propia de la celda hija (refs relativas desplazadas dr filas y dc columnas).
+  function translateFormula(text,dr,dc) { return mapRefs(text,pts=>{for(const p of pts){if(p.c!=null&&!p.cA)p.c+=dc;if(p.r!=null&&!p.rA)p.r+=dr;}}); }
+  // Cambia un atributo de las etiquetas indicadas (ref, sqref…) con una función.
+  function fixAttr(xml,tag,attr,fn) { return xml.replace(new RegExp(`(<(?:\\w+:)?${tag}\\b[^>]*?\\s${attr}=")([^"]*)(")`,'g'),(all,a,v,z)=>a+escapeXml(fn(dec(v)))+z); }
+  // Cambia el texto de elementos <tag>…</tag> (no autocerrados).
+  function fixText(xml,tag,fn) { return xml.replace(new RegExp(`(<(?:\\w+:)?${tag}\\b[^>]*?(?<!\\/)>)([\\s\\S]*?)(<\\/(?:\\w+:)?${tag}>)`,'g'),(all,a,v,z)=>a+escapeXml(fn(dec(v)))+z); }
+  // ===== MODELO DE HOJA =====
+  // La hoja se edita como filas/celdas; el contenido interno de las celdas no tocadas se conserva tal cual.
+  const F_RE=/<(?:\w+:)?f\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?f>)/;
+  function sheetModel(xml) {
+    xml=String(xml).replace(/<((?:\w+:)?)sheetData\b([^>]*?)\s*\/>/,(all,p,a)=>`<${p}sheetData${a}></${p}sheetData>`);
+    const m=xml.match(/<((?:\w+:)?)sheetData\b[^>]*>([\s\S]*?)<\/(?:\w+:)?sheetData>/);if(!m)throw new Error('La hoja no contiene sheetData');
+    const open=m[0].match(/^<[^>]*>/)[0], close=m[0].match(/<\/[^>]*>$/)[0];
+    const model={pfx:m[1],pre:xml.slice(0,m.index)+open,post:close+xml.slice(m.index+m[0].length),rows:parseRowsXml(m[2])};
+    expandShared(model);return model;
+  }
+  // Expande las fórmulas compartidas (maestra con ref + hijas <f t="shared" si="n"/>) a fórmulas normales,
+  // así insertar filas o escribir sobre la maestra no deja hijas huérfanas.
+  function expandShared(model) {
+    const masters={}, p=model.pfx;
+    for(const row of model.rows)for(const cell of row.cells){const f=cell.inner.match(F_RE);if(!f)continue;const a=parseAttrs(f[1]);if(a.t==='shared'&&a.ref&&f[2]!=null&&f[2].trim()!=='')masters[a.si]={text:dec(f[2]),r:row.r,c:cell.c};}
+    for(const row of model.rows)for(const cell of row.cells){const f=cell.inner.match(F_RE);if(!f)continue;const a=parseAttrs(f[1]);if(a.t!=='shared')continue;const ms=masters[a.si];if(!ms)continue;
+      const text=ms.r===row.r&&ms.c===cell.c?ms.text:translateFormula(ms.text,row.r-ms.r,cell.c-ms.c);cell.inner=cell.inner.replace(F_RE,()=>`<${p}f>${escapeXml(text)}</${p}f>`);}
+  }
+  const hasFormula = cell => /<(?:\w+:)?f\b/.test(cell.inner);
+  const hasContent = cell => hasFormula(cell) || xmlText(cell.inner).trim()!=='';
+  function serializeModel(model) {
+    const p=model.pfx;let minR=Infinity,maxR=0,minC=Infinity,maxC=0;
+    const body=model.rows.sort((a,b)=>a.r-b.r).map(row=>{
+      const ra={r:String(row.r),...row.attrs};delete ra.spans;
+      const cells=row.cells.sort((a,b)=>a.c-b.c).map(cell=>{minR=Math.min(minR,row.r);maxR=Math.max(maxR,row.r);minC=Math.min(minC,cell.c);maxC=Math.max(maxC,cell.c);const a=attrsXml({r:cellRef(cell.c,row.r),...cell.attrs});return cell.inner?`<${p}c${a}>${cell.inner}</${p}c>`:`<${p}c${a}/>`;}).join('');
+      return cells?`<${p}row${attrsXml(ra)}>${cells}</${p}row>`:`<${p}row${attrsXml(ra)}/>`;
+    }).join('');
+    const pre=maxR?fixAttr(model.pre,'dimension','ref',()=>cellRef(minC,minR)+(maxR>minR||maxC>minC?':'+cellRef(maxC,maxR):'')):model.pre;
+    return pre+body+model.post;
+  }
+  function modelRow(model,r,create) { let row=model.rows.find(x=>x.r===r); if(!row&&create){row={r,attrs:{},cells:[]};model.rows.push(row);} return row; }
+  // Contexto de relleno: libro descomprimido, hojas, estilos y modelos de hoja abiertos.
+  function fillCtx(files) {
+    const ctx={files,sheets:workbookSheets(files),styles:styleInfoOf(files),models:{},dateXf:{}};
+    ctx.model=path=>ctx.models[path]||(ctx.models[path]=sheetModel(utf8.decode(files[path]||new Uint8Array())));
+    return ctx;
+  }
+  function fmtOf(ctx,s) {
+    const id=ctx.styles.xfs[+s||0]||0, code=ctx.styles.formats[id];
+    return {date:dateFormat(code,id),num:id!==0&&id!==49&&code!=='@'};
+  }
+  // Estilo de fecha basado en el estilo actual de la celda (copia su xf con numFmtId 14); se añade a styles.xml una vez.
+  function dateStyle(ctx,s) {
+    const key=String(+s||0);if(ctx.dateXf[key]!=null)return ctx.dateXf[key];
+    let sx=utf8.decode(ctx.files['xl/styles.xml']||new Uint8Array());const cx=sx.match(/<((?:\w+:)?)cellXfs\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?cellXfs>/);if(!cx)return s;
+    const list=[...cx[3].matchAll(/<(?:\w+:)?xf\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:\w+:)?xf>)/g)].map(m=>m[0]);
+    const base=(list[+key]||`<${cx[1]}xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>`).replace(/\snumFmtId="[^"]*"/,'').replace(/\sapplyNumberFormat="[^"]*"/,'').replace(/^<(?:\w+:)?xf\b/,a=>a+' numFmtId="14" applyNumberFormat="1"');
+    const idx=list.length, attrs=cx[2].replace(/\scount="[^"]*"/,'')+` count="${idx+1}"`;
+    sx=sx.slice(0,cx.index)+`<${cx[1]}cellXfs${attrs}>${cx[3]}${base}</${cx[1]}cellXfs>`+sx.slice(cx.index+cx[0].length);
+    ctx.files['xl/styles.xml']=u8(sx);ctx.styles.xfs[idx]=14;ctx.dateXf[key]=String(idx);return String(idx);
+  }
+  // Escribe una celda conservando su estilo; quita fórmula y tipo anteriores. Fila/celda inexistente se crea en su sitio.
+  function writeCell(ctx,model,c,r,val,type) {
+    const row=modelRow(model,r,true);let cell=row.cells.find(x=>x.c===c);if(!cell){cell={c,attrs:{},inner:''};row.cells.push(cell);}
+    const p=model.pfx, s=cell.attrs.s, out=coerce(val,type,fmtOf(ctx,s)), attrs=s!=null&&s!==''?{s}:{};
+    if(out.k==='e')cell.inner='';
+    else if(out.k==='n')cell.inner=`<${p}v>${out.v}</${p}v>`;
+    else if(out.k==='d'){if(!fmtOf(ctx,s).date)attrs.s=dateStyle(ctx,s);if(attrs.s==null||attrs.s==='')delete attrs.s;cell.inner=`<${p}v>${out.v}</${p}v>`;}
+    else if(out.k==='b'){attrs.t='b';cell.inner=`<${p}v>${out.v?1:0}</${p}v>`;}
+    else {attrs.t='inlineStr';cell.inner=`<${p}is><${p}t xml:space="preserve">${escapeXml(out.v)}</${p}t></${p}is>`;}
+    cell.attrs=attrs;
+  }
+  // Fórmulas de las celdas de un modelo (y ref de fórmulas de matriz).
+  function shiftModelFormulas(model,fn,refFn) {
+    for(const row of model.rows)for(const cell of row.cells)if(hasFormula(cell)){cell.inner=fixText(cell.inner,'f',fn);if(refFn)cell.inner=fixAttr(cell.inner,'f','ref',refFn);}
+  }
+  // Inserta count filas en at (coordenadas actuales) copiando estilos de la fila modelo, y ajusta todo lo que apunta a filas.
+  function insertRows(ctx,sh,at,count,modelRowNum) {
+    if(!count)return;
+    const model=ctx.model(sh.path), tpl=model.rows.find(r=>r.r===modelRowNum);
+    for(const row of model.rows)if(row.r>=at)row.r+=count;
+    const ra={...(tpl?.attrs||{})};delete ra.spans;
+    for(let i=0;i<count;i++)model.rows.push({r:at+i,attrs:{...ra},cells:(tpl?.cells||[]).map(c=>({c:c.c,attrs:c.attrs.s!=null?{s:c.attrs.s}:{},inner:''}))});
+    const own=s=>s==null||sameSheet(s,sh.name), other=s=>s!=null&&sameSheet(s,sh.name);
+    const fOwn=x=>shiftRefs(x,at,count,modelRowNum,own), rOwn=x=>shiftRefs(x,at,count,0,null), rExp=x=>shiftRefs(x,at,count,modelRowNum,null);
+    shiftModelFormulas(model,fOwn,rOwn);
+    let post=model.post;
+    post=fixAttr(post,'mergeCell','ref',rOwn);post=fixAttr(post,'hyperlink','ref',rOwn);post=fixAttr(post,'autoFilter','ref',rExp);
+    post=fixAttr(post,'conditionalFormatting','sqref',rExp);post=fixAttr(post,'dataValidation','sqref',rExp);
+    for(const tag of ['formula','formula1','formula2'])post=fixText(post,tag,fOwn);
+    model.post=post;
+    // Otras hojas: solo referencias con el prefijo de esta hoja.
+    for(const s2 of ctx.sheets){if(s2.path===sh.path)continue;if(!ctx.models[s2.path]){const x=utf8.decode(ctx.files[s2.path]||new Uint8Array());if(!/<(?:\w+:)?f\b/.test(x)||!x.includes('!'))continue;}shiftModelFormulas(ctx.model(s2.path),x=>shiftRefs(x,at,count,modelRowNum,other));}
+    // Nombres definidos: cada uno por separado, solo los que apuntan a esta hoja.
+    if(ctx.files['xl/workbook.xml'])ctx.files['xl/workbook.xml']=u8(fixText(utf8.decode(ctx.files['xl/workbook.xml']),'definedName',x=>shiftRefs(x,at,count,modelRowNum,other)));
+    // Tablas de la hoja (xl/tables/*.xml vía worksheets/_rels): ref y autoFilter.
+    const relPath=sh.path.replace(/([^/]+)$/,(_,f)=>`_rels/${f}.rels`), dir=sh.path.replace(/\/[^/]+$/,'');
+    if(ctx.files[relPath])for(const x of utf8.decode(ctx.files[relPath]).matchAll(/<(?:\w+:)?Relationship\b([^>]*)>/g)){
+      if(!/\/table$/.test(xmlAttr(x[1],'Type'))||/External/i.test(xmlAttr(x[1],'TargetMode')))continue;const part=normalizePart(dir,xmlAttr(x[1],'Target'));if(!ctx.files[part])continue;
+      let tx=utf8.decode(ctx.files[part]);tx=fixAttr(tx,'table','ref',rExp);tx=fixAttr(tx,'autoFilter','ref',rExp);tx=fixAttr(tx,'sortState','ref',rExp);ctx.files[part]=u8(tx);
+    }
+  }
+  // Busca valores por id y, si no está, por concepto.
+  const hasKey = (o,k) => o!=null&&k!=null&&k!==''&&Object.prototype.hasOwnProperty.call(o,k);
+  const pickVal = (o,x) => hasKey(o,x.id)?[true,o[x.id]]:(hasKey(o,x.concept)?[true,o[x.concept]]:[false]);
+  const cellParts = ref => { const m=String(ref||'').replace(/^.*!/,'').replace(/\$|\s/g,'').toUpperCase().match(/^([A-Z]{1,3})(\d+)$/); return m?{c:colNum(m[1]),r:+m[2]}:null; };
+  // Zona libre de una tabla (coordenadas originales): la fila modelo (firstRow) y las siguientes vacías o de ejemplo.
+  // Filas de ejemplo = contiguas desde firstRow, con datos SOLO en columnas de la tabla y sin fórmulas.
+  // at = primera fila posterior con otro contenido (null si no hay nada debajo: espacio ilimitado).
+  function freeZone(first,cols,rowCells) {
+    const rows=[...rowCells.keys()].filter(r=>r>=first).sort((a,b)=>a-b), examples=[];let contiguous=true,prev=first-1;
+    for(const r of rows){
+      const cells=rowCells.get(r).filter(c=>c.content);
+      if(r>prev+1&&r>first)contiguous=false;prev=r;
+      if(!cells.length){if(r>first)contiguous=false;continue;}
+      if(r===first){examples.push(r);continue;}
+      if(contiguous&&cells.every(c=>cols.has(c.c)&&!c.formula)){examples.push(r);continue;}
+      return {at:r,examples};
+    }
+    return {at:null,examples};
+  }
+  async function fill(interp,data) {
+    if(!interp?.file)throw new Error('Falta el archivo de la plantilla');const kind=interp.file.kind;if(kind==='pdf'||kind==='docx')throw new Error('Este tipo de archivo solo se interpreta, no se rellena');
+    const source=fromB64(interp.file.b64);data=data||{};const fields=data.fields||{}, tables=data.tables||{};
+    if(kind==='csv'){
+      const parsed=await read({name:interp.file.name,buf:source}), sh=parsed.sheets[0], matrix=sh.rows.map(r=>{const a=[];for(let i=0;i<sh.maxC;i++)a[i]=r?.[i]?.v??'';return a;});
+      const targets=[];
+      for(const tb of interp.tables||[]){const [has,rows]=pickVal(tables,tb);if(!has||!Array.isArray(rows))continue;const first=Math.max(1,+tb.firstRow||1),cols=new Set((tb.cols||[]).map(c=>colNum(String(c.col||'').toUpperCase())));
+        const rc=new Map();matrix.forEach((row,i)=>rc.set(i+1,row.map((v,j)=>({c:j+1,content:String(v??'')!=='',formula:false}))));
+        const z=freeZone(first,cols,rc);targets.push({tb,rows,first,cols,examples:z.examples,at:z.at,insert:z.at==null?0:Math.max(0,rows.length-(z.at-first))});}
+      for(const x of [...targets].filter(x=>x.insert).sort((a,b)=>b.at-a.at)){while(matrix.length<x.at-1)matrix.push([]);matrix.splice(x.at-1,0,...Array.from({length:x.insert},()=>[]));}
+      const shift=r=>r+targets.filter(x=>x.insert&&x.at<=r).reduce((n,x)=>n+x.insert,0);
+      const put=(r,c,v)=>{while(matrix.length<r)matrix.push([]);const row=matrix[r-1];while(row.length<c-1)row.push('');row[c-1]=csvVal(v);};
+      for(const x of targets){const base=shift(x.first);x.rows.forEach((row,i)=>{for(const col of x.tb.cols||[]){const c=colNum(String(col.col||'').toUpperCase());if(c<1)continue;const [has,v]=pickVal(row||{},col);put(base+i,c,has?v:'');}});
+        for(const r of x.examples)if(r>=x.first+x.rows.length)for(const c of x.cols)if(c>0)put(shift(r),c,'');}
+      for(const f of interp.fields||[]){if(!f.cell||(f.sheet&&f.sheet!=='csv'))continue;const [has,v]=pickVal(fields,f);const p=cellParts(f.cell);if(has&&p)put(shift(p.r),p.c,v);}
+      const width=Math.max(0,...matrix.map(r=>r.length));
+      const delim=parsed.delim||',';const quote=v=>{v=String(v??'');return v.includes(delim)||/["\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+      return {name:interp.file.name,blob:new Blob([matrix.map(r=>{const a=r.slice();while(a.length<width)a.push('');return a.map(quote).join(delim);}).join('\r\n')],{type:CSV_TYPE})};
+    }
+    if(kind!=='xlsx')throw new Error('Tipo de archivo no compatible');
+    const files=await unzip(source), ctx=fillCtx(files), targets=[];
+    // Zona libre e inserciones de cada tabla, calculadas sobre el estado original.
+    for(const tb of interp.tables||[]){
+      const sh=ctx.sheets.find(s=>s.name===tb.sheet);if(!sh)continue;const [has,rows]=pickVal(tables,tb);if(!has||!Array.isArray(rows))continue;
+      const model=ctx.model(sh.path), first=Math.max(1,+tb.firstRow||1), cols=new Set((tb.cols||[]).map(c=>colNum(String(c.col||'').toUpperCase())).filter(c=>c>0));
+      const rc=new Map(model.rows.map(r=>[r.r,r.cells.map(c=>({c:c.c,content:hasContent(c),formula:hasFormula(c)}))]));
+      const z=freeZone(first,cols,rc);targets.push({tb,sh,rows,first,cols,examples:z.examples,at:z.at,insert:z.at==null?0:Math.max(0,rows.length-(z.at-first))});
+    }
+    // Inserta de abajo arriba para que los 'at' originales sigan valiendo.
+    for(const x of [...targets].filter(x=>x.insert).sort((a,b)=>b.at-a.at))insertRows(ctx,x.sh,x.at,x.insert,x.first);
+    const shift=(name,r)=>r+targets.filter(x=>x.insert&&x.sh.name===name&&x.at<=r).reduce((n,x)=>n+x.insert,0);
+    // Filas de tabla: columnas sin dato quedan vacías en todas las filas escritas; ejemplos sobrantes se vacían (con estilo).
+    for(const x of targets){
+      const model=ctx.model(x.sh.path), base=shift(x.sh.name,x.first);
+      x.rows.forEach((row,i)=>{for(const col of x.tb.cols||[]){const c=colNum(String(col.col||'').toUpperCase());if(c<1)continue;const [has,v]=pickVal(row||{},col);writeCell(ctx,model,c,base+i,has?v:'',has?col.type:null);}});
+      for(const r of x.examples)if(r>=x.first+x.rows.length){const row=modelRow(model,shift(x.sh.name,r));if(row)for(const cell of row.cells)if(x.cols.has(cell.c))writeCell(ctx,model,cell.c,row.r,'',null);}
+    }
+    for(const f of interp.fields||[]){
+      if(!f.cell||f.sheet==null)continue;const [has,v]=pickVal(fields,f);if(!has)continue;const sh=ctx.sheets.find(s=>s.name===f.sheet);const p=cellParts(f.cell);if(!sh||!p)continue;
+      writeCell(ctx,ctx.model(sh.path),p.c,shift(sh.name,p.r),v,f.type);
+    }
+    for(const [path,model] of Object.entries(ctx.models))files[path]=u8(serializeModel(model));
+    // Quita la cadena de cálculo y fuerza recálculo al abrir el libro.
+    for(const key of Object.keys(files))if(/(?:^|\/)calcChain\.xml$/.test(key))delete files[key];
+    const types=utf8.decode(files['[Content_Types].xml']||new Uint8Array()).replace(/<(?:\w+:)?Override\b[^>]*PartName="[^"]*calcChain\.xml"[^>]*\/?\s*>/g,'');if(types)files['[Content_Types].xml']=u8(types);
+    for(const key of Object.keys(files))if(/\.rels$/.test(key)){const xml=utf8.decode(files[key]).replace(/<(?:\w+:)?Relationship\b(?=[^>]*calcChain)[^>]*\/?\s*>/g,'');files[key]=u8(xml);}
+    if(files['xl/workbook.xml']){
+      let wb=utf8.decode(files['xl/workbook.xml']);const p=(wb.match(/<((?:\w+:)?)workbook\b/)||[])[1]||'';
+      if(/<(?:\w+:)?calcPr\b/.test(wb))wb=wb.replace(/<((?:\w+:)?)calcPr\b([^>]*?)(\/?)>/,(all,q,a,sl)=>`<${q}calcPr${a.replace(/\s+fullCalcOnLoad\s*=\s*("[^"]*"|'[^']*')/,'').replace(/\s+$/,'')} fullCalcOnLoad="1"${sl}>`);
+      else{const tag=`<${p}calcPr fullCalcOnLoad="1"/>`;let done=false;for(const after of ['definedNames','externalReferences','functionGroups','sheets']){const re=new RegExp(`<\\/(?:\\w+:)?${after}>|<(?:\\w+:)?${after}\\b[^>]*\\/>`);const m=wb.match(re);if(m){const i=m.index+m[0].length;wb=wb.slice(0,i)+tag+wb.slice(i);done=true;break;}}if(!done)wb=wb.replace(/<\/(?:\w+:)?workbook>/,a=>tag+a);}
+      files['xl/workbook.xml']=u8(wb);
+    }
+    const blob=await zip(files,XLSX_TYPE);return {name:interp.file.name,blob};
+  }
+  // ===== BIBLIOTECA =====
+  // Nube solo si SuiteCloud está activo (espera un poco si está conectando); si no, almacén local.
+  const cloudNow = () => { const C=W.SuiteCloud; try { return !!(C?.rpc && typeof C.active==='function' && C.active()); } catch(_) { return false; } };
+  async function cloudReady() { const C=W.SuiteCloud; if(!C?.rpc)return false; try { for(let i=0;i<40&&typeof C.connecting==='function'&&C.connecting();i++)await new Promise(r=>setTimeout(r,200)); } catch(_) {} return cloudNow(); }
+  function localDocs() { try{const a=JSON.parse(W.localStorage?.getItem('suite-interp-local')||'[]');return Array.isArray(a)?a:[];}catch(_){return [];} }
+  const conceptsOf = x => [...new Set([...(x.fields||[]).map(f=>f.concept),...(x.tables||[]).flatMap(tb=>[tb.concept,...(tb.cols||[]).map(c=>c.concept)])].filter(Boolean))];
+  async function list() {
+    if(await cloudReady()){const result=await W.SuiteCloud.rpc('list','interpretacion');return (result?.docs||[]).map(d=>{const o={id:d.id,name:d.name,updated:d.updated,owner:d.owner,role:d.role};for(const k of ['kind','docType','concepts'])if(d[k]!=null)o[k]=d[k];return o;});}
+    return localDocs().map(d=>({id:d.id,name:d.name,updated:d.updated,owner:d.owner||'',role:d.role||'owner',kind:d.file?.kind||'',docType:d.docType||'',concepts:conceptsOf(d)}));
+  }
+  // Devuelve el contenido con .id = id del documento (el id no se guarda dentro del contenido de la nube).
+  async function load(id) {
+    if(id==null||id==='')return null;id=String(id);
+    if(id.startsWith('local:')){const d=localDocs().find(d=>d.id===id);return d?{...d,id}:null;}
+    if(!await cloudReady())return null;const result=await W.SuiteCloud.rpc('open',id);let content=result?.content;
+    if(typeof content==='string')content=content?JSON.parse(content):null;
+    return content&&typeof content==='object'?{...content,id}:null;
+  }
+  // Solo sin SuiteCloud activo (con nube devuelve null y no toca nada).
+  function saveLocal(interp) {
+    if(!interp||cloudNow())return null;
+    const docs=localDocs(), id=String(interp.id||'').startsWith('local:')?interp.id:'local:'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);interp.id=id;const doc={...interp,id};const at=docs.findIndex(d=>d.id===id);if(at>=0)docs[at]=doc;else docs.push(doc);W.localStorage?.setItem('suite-interp-local',JSON.stringify(docs));return id;
+  }
+  async function notify(msg) { try { if(typeof W.uiAlert==='function') await W.uiAlert(msg); else console.warn(msg); } catch(_) {} }
+
+  // ===== DIÁLOGOS =====
+  let dialogCss=false;
+  function ensureDialogCss(){if(dialogCss||!W.document)return;dialogCss=true;const style=W.document.createElement('style');style.textContent='.si-backdrop{position:fixed;inset:0;z-index:5000;background:#0008;display:grid;place-items:center;padding:16px}.si-panel{box-sizing:border-box;background:var(--panel,#fff);color:var(--ink,#20252b);border:1px solid var(--line,#d4d8dc);border-radius:12px;width:min(760px,96vw);max-height:90vh;overflow:auto;padding:20px;font:14px system-ui;box-shadow:0 12px 50px #0004}.si-panel *{box-sizing:border-box}.si-panel h2{margin:0 0 14px}.si-panel input,.si-panel select{font:inherit;padding:8px;border:1px solid var(--line,#d4d8dc);border-radius:6px;color:inherit;background:var(--panel,#fff)}.si-panel button{font:inherit;padding:8px 14px;border:1px solid var(--line,#d4d8dc);border-radius:6px;background:var(--panel,#fff);color:inherit;cursor:pointer}.si-panel button.si-primary{background:var(--accent,#167d75);color:white}.si-row{padding:10px 0;border-bottom:1px solid var(--line,#d4d8dc)}.si-meta{opacity:.72;font-size:12px}.si-warn{color:#a44900}.si-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.si-maprow{display:grid;grid-template-columns:minmax(150px,1fr) minmax(210px,1fr) minmax(130px,1fr);gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line,#d4d8dc)}';(W.document.head||W.document.documentElement).appendChild(style);}
+  // opts.onOpen(root) al abrir; opts.validate(root) → true para cerrar con «Elegir» (si da false el diálogo sigue abierto).
+  function openDialog(title,body,opts={}){if(!W.document)return Promise.resolve(null);ensureDialogCss();return new Promise(resolve=>{const root=W.document.createElement('div');root.className='si-backdrop';root.innerHTML=`<section class="si-panel" role="dialog" aria-modal="true"><h2>${enc(title)}</h2>${body}<div class="si-actions"><button type="button" data-cancel>${enc(t('Cancelar','Cancel'))}</button><button type="button" class="si-primary" data-ok>${enc(t('Elegir','Choose'))}</button></div></section>`;W.document.body.appendChild(root);let closed=false,busy=false;const done=yes=>{if(closed)return;closed=true;W.document.removeEventListener('keydown',key);root.remove();resolve(yes?root:null);},key=e=>{if(e.key==='Escape')done(false);};W.document.addEventListener('keydown',key);root.addEventListener('click',async e=>{if(e.target===root||e.target.closest('[data-cancel]'))done(false);else if(e.target.closest('[data-ok]')){if(busy)return;if(opts.validate){busy=true;const btn=root.querySelector('[data-ok]');btn.disabled=true;let ok=false;try{ok=await opts.validate(root);}catch(_){ok=false;}busy=false;btn.disabled=false;if(!ok)return;}done(true);}});try{opts.onOpen?.(root);}catch(_){}});}
+  // Lista con list() (sin abrir cada documento) y carga solo la elegida; si falla o no es rellenable avisa y deja elegir otra.
+  async function pick(opts={}){
+    if(!W.document)return null;const fillable=!!opts.fillable, need=opts.need||[];let docs;
+    try{docs=await list();}catch(e){await notify(t('No se pudo leer la lista de plantillas: ','Could not read the template list: ')+(e?.message||e));return null;}
+    if(fillable)docs=docs.filter(d=>!d.kind||FILLABLE.includes(d.kind));
+    let chosen=null;
+    const body=`<input data-search placeholder="${enc(t('Buscar…','Search…'))}" style="width:100%"><div data-list></div><div class="si-warn" data-msg></div>`;
+    const render=root=>{const box=root.querySelector('[data-list]'),q=norm(root.querySelector('[data-search]').value);box.innerHTML='';const shown=docs.filter(d=>!q||norm(d.name).includes(q));if(!shown.length){box.innerHTML=`<div class="si-row si-meta">${enc(docs.length?t('Nada coincide con la búsqueda.','Nothing matches the search.'):t('No hay plantillas interpretadas.','There are no interpreted templates.'))}</div>`;return;}
+      for(const d of shown){const missing=Array.isArray(d.concepts)?need.filter(n=>!d.concepts.includes(n)):[],meta=[d.docType||d.kind||'',fmtDate(d.updated),d.owner||''].filter(Boolean).join(' · '),row=W.document.createElement('div');row.className='si-row';row.innerHTML=`<label><input type="radio" name="si-pick" value="${enc(d.id)}"> <b>${enc(d.name||'')}</b></label>${meta?`<div class="si-meta">${enc(meta)}</div>`:''}${missing.length?`<div class="si-warn">${enc(t('Faltan conceptos: ','Missing concepts: '))}${enc(missing.join(', '))}</div>`:''}`;box.appendChild(row);}};
+    const validate=async root=>{const msg=root.querySelector('[data-msg]'),id=root.querySelector('input[name="si-pick"]:checked')?.value||'';if(!id){msg.textContent=t('Elige una plantilla.','Choose a template.');return false;}
+      msg.textContent=t('Abriendo…','Opening…');let x=null;try{x=await load(id);}catch(_){x=null;}
+      if(!x){msg.textContent=t('No se pudo abrir esa plantilla; prueba de nuevo o elige otra.','That template could not be opened; try again or choose another.');return false;}
+      if(fillable&&!FILLABLE.includes(x.file?.kind)){msg.textContent=t('Esa plantilla no se puede rellenar (solo Excel o CSV).','That template cannot be filled (Excel or CSV only).');return false;}
+      msg.textContent='';chosen=x;return true;};
+    const done=await openDialog(opts.title||t('Plantillas interpretadas','Interpreted templates'),body,{validate,onOpen:root=>{render(root);root.querySelector('[data-search]').addEventListener('input',()=>render(root));}});
+    return done?chosen:null;
+  }
+  async function mapDialog(opts={}){const interp=opts.interp||{},sources=opts.sources||{},map=JSON.parse(JSON.stringify(opts.map||autoMap(interp,sources))),rows=[];for(const f of interp.fields||[])rows.push({type:'field',id:f.id,name:f.name,arr:sources.fields||[],value:map.fields?.[f.id]||''});for(const tb of interp.tables||[]){const chosen=(sources.tables||[]).find(x=>x.k===map.tables?.[tb.id]?.src),tabs=sources.tables||[];rows.push({type:'table',id:tb.id,name:tb.name,arr:tabs,value:map.tables?.[tb.id]?.src||''});for(const c of tb.cols||[])rows.push({type:'col',id:c.id,parent:tb.id,name:`${tb.name} · ${c.name}`,arr:chosen?.cols||[],value:map.tables?.[tb.id]?.cols?.[c.id]||''});}const html=rows.map((r,i)=>{const value=r.value.startsWith('=')?'__fixed':r.value,options=`<option value="">${enc(t('(vacío)','(empty)'))}</option>${r.arr.map(x=>`<option value="${enc(x.k)}" ${value===x.k?'selected':''}>${enc(x.label||x.k)}</option>`).join('')}<option value="__fixed" ${value==='__fixed'?'selected':''}>${enc(t('Texto fijo…','Fixed text…'))}</option>`;return `<div class="si-maprow"><span>${enc(r.name||'')}</span><select data-i="${i}">${options}</select><input data-fixed="${i}" style="display:${value==='__fixed'?'block':'none'}" value="${enc(r.value.startsWith('=')?r.value.slice(1):'')}" placeholder="${enc(t('Texto fijo','Fixed text'))}"></div>`;}).join('');const pending=openDialog(t('Correspondencias','Mappings'),html);await new Promise(r=>setTimeout(r,0));const root=W.document?.querySelector('.si-backdrop:last-child');if(!root)return null;root.querySelectorAll('select[data-i]').forEach(sel=>sel.addEventListener('change',()=>{root.querySelector(`[data-fixed="${sel.dataset.i}"]`).style.display=sel.value==='__fixed'?'block':'none';}));const done=await pending;if(!done)return null;for(let i=0;i<rows.length;i++){const r=rows[i],sel=root.querySelector(`select[data-i="${i}"]`);let v=sel.value;if(v==='__fixed')v='='+root.querySelector(`[data-fixed="${i}"]`).value;if(r.type==='field'){map.fields||={};map.fields[r.id]=v;}else if(r.type==='table'){map.tables||={};map.tables[r.id]||={cols:{}};map.tables[r.id].src=v;}else{map.tables||={};map.tables[r.parent]||={cols:{}};map.tables[r.parent].cols||={};map.tables[r.parent].cols[r.id]=v;}}return map;}
+
+  W.SuiteInterp = {CONCEPTS,t,setT,unzip,zip,read,describe,aiPrompt,parseAi,fill,list,load,saveLocal,pick,autoMap,mapDialog,apply};
+})();
+/* @@interp-end */
+const APP_VERSION='1.0.0'; const GAS=typeof google!=='undefined'&&!!(google.script&&google.script.run); function gas(fn,...args){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);r[fn](...args);});} const STORE_KEY='interpretacion-v1'; window.__aiEnv = {GAS, gas, STORE_KEY}; /* puente del módulo de IA */
+
+const L=(es,en)=>document.documentElement.lang==='en'?en:es,LG=L;let ui={lang:localStorage.getItem('interpretacion-lang')||'es'},parsed=null,sel=null,tab='archivo',dirty=false,cloudId='';
+const blank=()=>({app:'interpretacion',v:1,name:'',desc:'',file:null,summary:'',docType:'',fields:[],tables:[],aiGuide:'',updated:new Date().toISOString()});let state=(()=>{try{return JSON.parse(localStorage.getItem(STORE_KEY))||blank()}catch(e){return blank()}})();
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}function id(){return Math.random().toString(36).slice(2,10)}function toast(s){const x=document.getElementById('toast');x.textContent=s;x.hidden=false;setTimeout(()=>x.hidden=true,2200)}let quotaWarn=false;function persist(){state.updated=new Date().toISOString();try{const snap=Object.assign({},state);if(snap.file)snap.file=Object.assign({},snap.file,{b64:undefined});localStorage.setItem(STORE_KEY,JSON.stringify(snap));if(window.SuiteInterp&&!window.SuiteCloud?.active?.())SuiteInterp.saveLocal(Object.assign({},state,{id:undefined}));}catch(e){if((e.name==='QuotaExceededError'||e.code===22)&&!quotaWarn){quotaWarn=true;uiAlert(L('No hay espacio para guardar el modelo localmente.','There is not enough space to save the model locally.'));}}if(window.SuiteCloud)SuiteCloud.changed();dirty=true;document.getElementById('savestate').textContent=L('Sin guardar','Unsaved');}
+function missing(){if(!window.SuiteInterp){uiAlert(L('Falta el módulo compartido SuiteInterp. La app está preparada, pero no puede leer ni rellenar archivos hasta que se inserte.','The shared SuiteInterp module is missing. The app is ready, but cannot read or fill files until it is inserted.'));return true}return false}
+function req(fn,...a){if(missing())return;return SuiteInterp[fn](...a)}
+function render(){document.getElementById('planname').value=state.name||'';const m=document.getElementById('main');m.innerHTML='<div class="tabsline">'+[['archivo','Archivo'],['campos','Campos'],['probar','Probar']].map(x=>`<button data-tab="${x[0]}" class="${tab===x[0]?'on':''}">${L(x[1],{Archivo:'File',Campos:'Fields',Probar:'Test'}[x[1]])}</button>`).join('')+'</div>'+ (tab==='archivo'?renderFile():tab==='campos'?renderFields():renderTest());}
+function renderFile(){if(!state.file)return `<div class="card"><h2>${L('Modelo interpretación','Interpretation model')}</h2><p>${L('Adjunta un Excel, CSV, PDF o Word. La app lee su estructura y permite definir campos para reutilizarla desde otras apps.','Attach an Excel, CSV, PDF or Word file. The app reads its structure and lets you define reusable fields for other apps.')}</p><div class="drop" id="drop">${L('Arrastra aquí el archivo o','Drop a file here or')} <button id="choose">${L('Adjuntar archivo…','Attach file…')}</button></div></div>`;if(!parsed)return '<div class="card"><button id="choose">'+esc(state.file.name)+'</button></div>';if(state.file.kind==='pdf'||state.file.kind==='docx')return `<div class="card"><h2>${esc(state.file.name)}</h2><div class="filetext">${esc(parsed.text||'')}</div></div>`;const sh=parsed.sheets.find(s=>s.name===(sel&&sel.sheet))||parsed.sheets[0];if(!sh)return '<div class="card">Sin hojas</div>';const maxR=Math.min(sh.maxR||1,80),maxC=Math.min(sh.maxC||1,24);return `<div class="card"><div class="row"><b>${esc(state.file.name)}</b><select id="sheet">${parsed.sheets.map(s=>`<option ${s.name===sh.name?'selected':''}>${esc(s.name)}</option>`).join('')}</select><span class="spacer"></span><button class="primary" id="interpret">✨ ${L('Interpretar con IA','Interpret with AI')}</button></div><div class="sheetwrap"><table class="sheetgrid"><thead><tr><th></th>${Array.from({length:maxC},(_,i)=>`<th>${col(i+1)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:maxR},(_,r)=>`<tr><th class="rowhead">${r+1}</th>${Array.from({length:maxC},(_,c)=>{let a=String.fromCharCode(65+c)+(r+1),v=sh.rows[r]&&sh.rows[r][c]?sh.rows[r][c].v:'';let f=state.fields.find(x=>x.sheet===sh.name&&x.cell===a);return `<td data-cell="${a}" class="${sel&&sel.cell===a?'sel ':''}${f?'mapped':''}" ${f?`data-tag="${esc(f.name)}"`:''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>`}
+function col(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
+function concepts(kind,value=''){const cs=window.SuiteInterp&&SuiteInterp.CONCEPTS||[];return `<option value="">—</option>`+cs.filter(x=>x.kind==='both'||x.kind===kind).map(x=>`<option value="${esc(x.k)}" ${x.k===value?'selected':''}>${esc(x.es)}</option>`).join('')}
+function renderFields(){return `<div class="card"><div class="ehead"><h2>${L('Campos','Fields')}</h2><span class="sp"></span><button id="assign">${L('Asignar a la celda seleccionada','Assign selected cell')}</button><button id="addfield">＋ ${L('Campo','Field')}</button></div><div>${state.fields.map((f,i)=>`<div class="fieldrow"><div class="fields"><label>${L('Nombre','Name')}<input data-f="name" data-i="${i}" value="${esc(f.name)}"></label><label>${L('Concepto','Concept')}<select data-f="concept" data-i="${i}">${concepts('field',f.concept)}</select><input data-f="concept" data-i="${i}" value="${esc(f.concept)}" placeholder="${L('Texto libre','Free text')}"></label><label>${L('Descripción','Description')}<input data-f="desc" data-i="${i}" value="${esc(f.desc)}"></label><label>${L('Tipo','Type')}<select data-f="type" data-i="${i}">${['text','number','date','percent'].map(v=>`<option ${f.type===v?'selected':''}>${v}</option>`).join('')}</select></label><label>${L('Hoja!celda','Sheet!cell')}<input data-f="cell" data-i="${i}" value="${esc(f.sheet||'')}!${esc(f.cell||'')}"></label><label>${L('Valor leído','Read value')}<input data-f="value" data-i="${i}" value="${esc(f.value)}"></label><label><span>${L('Obligatorio','Required')}</span><input type="checkbox" data-f="required" data-i="${i}" ${f.required?'checked':''}></label><label>${L('Origen','Source')}<input data-f="src" data-i="${i}" value="${esc(f.src)}"></label></div><button data-rmf="${i}">${L('Quitar','Remove')}</button></div>`).join('')}</div><div class="ehead"><h2>${L('Tablas repetidas','Repeated tables')}</h2><span class="sp"></span><button id="firstrow">${L('Usar la fila seleccionada como primera fila','Use selected row as first row')}</button><button id="addtable">＋ ${L('Tabla','Table')}</button></div>${state.tables.map((t,i)=>`<div class="tablerow"><div class="fields"><label>${L('Nombre','Name')}<input data-t="name" data-i="${i}" value="${esc(t.name)}"></label><label>${L('Concepto','Concept')}<select data-t="concept" data-i="${i}">${concepts('table',t.concept)}</select><input data-t="concept" data-i="${i}" value="${esc(t.concept)}"></label><label>${L('Hoja','Sheet')}<input data-t="sheet" data-i="${i}" value="${esc(t.sheet)}"></label><label>${L('Fila cabecera','Header row')}<input type="number" data-t="headerRow" data-i="${i}" value="${t.headerRow||1}"></label><label>${L('Primera fila','First row')}<input type="number" data-t="firstRow" data-i="${i}" value="${t.firstRow||2}"></label></div><button data-addcol="${i}">${L('Usar la celda como columna','Use cell as column')}</button>${(t.cols||[]).map((c,j)=>`<div class="fields"><label>${L('Columna','Column')}<input data-c="col" data-i="${i}" data-j="${j}" value="${esc(c.col)}"></label><label>${L('Nombre','Name')}<input data-c="name" data-i="${i}" data-j="${j}" value="${esc(c.name)}"></label><label>${L('Concepto','Concept')}<input data-c="concept" data-i="${i}" data-j="${j}" value="${esc(c.concept)}"></label><label>${L('Tipo','Type')}<select data-c="type" data-i="${i}" data-j="${j}">${['text','number','date','percent'].map(v=>`<option ${c.type===v?'selected':''}>${v}</option>`).join('')}</select></label><button data-rmc="${i}:${j}">×</button></div>`).join('')}<button data-rmt="${i}">${L('Quitar tabla','Remove table')}</button></div>`).join('')}</div>`}
+function renderTest(){return `<div class="card"><h2>${L('Probar modelo','Test model')}</h2>${state.file&&['pdf','docx'].includes(state.file.kind)?`<p>${L('Los PDF y Word solo se interpretan; no se rellenan.','PDF and Word files are interpreted only; they cannot be filled.')}</p>`:`<h3>${L('Valores de campos','Field values')}</h3>${state.fields.map(f=>`<label class="f">${esc(f.name)}<input data-val="${esc(f.id||f.concept)}" value="${esc(f.value)}"></label>`).join('')}<h3>${L('Valores de tablas','Table values')}</h3>${state.tables.map(t=>`<div class="tablerow"><b>${esc(t.name)}</b><div class="fields">${(t.cols||[]).map(c=>`<label>${esc(c.name)}<input data-tval="${esc(t.id||t.concept)}" data-col="${esc(c.id||c.concept)}" value="${esc(c.value||'')}"></label>`).join('')}</div></div>`).join('')}<h3>${L('Quién la usa','Who uses it')}</h3><p>${L('Las demás apps pueden encontrar este modelo desde «Plantillas interpretadas».','Other apps can find this model under “Interpreted templates”.')}</p><button class="primary" id="fill">${L('Generar y descargar','Generate and download')}</button>`}</div>`}
+async function readFile(f){const ext=(f.name.match(/\.([^.]+)$/)||[])[1]?.toLowerCase();if(!['xlsx','xlsm','csv','pdf','docx'].includes(ext)){await uiAlert(L('Extensión no admitida. Usa xlsx, xlsm, csv, pdf o docx.','Unsupported extension. Use xlsx, xlsm, csv, pdf, or docx.'));return}const rd=new FileReader();rd.onerror=()=>uiAlert(L('No se pudo leer el archivo.','Could not read the file.'));rd.onload=async()=>{const b64=String(rd.result).split(',')[1],kind=ext==='xlsm'?'xlsx':ext;try{const next=await req('read',{name:f.name,b64});parsed=next;state.file={name:f.name,mime:f.type||'application/octet-stream',size:f.size,kind,b64};state.name=state.name||f.name.replace(/\.[^.]+$/,'');persist();render()}catch(e){await uiAlert(String(e.message||e))}};rd.readAsDataURL(f)}
+async function interpret(){if(missing())return;if(!state.file)return;let once='';if(state.fields.length&&!await uiConfirm(L('Reinterpretar el archivo y actualizar los campos de IA?','Reinterpret the file and update AI fields?')))return;const g=await aiGuideDialog(state.aiGuide);if(!g)return;state.aiGuide=String(g.model||'');once=String(g.once||'');const p=SuiteInterp.aiPrompt(),desc=SuiteInterp.describe(parsed),user=desc+'\n\n'+(once?'Guidelines: '+once:'');const files=state.file.kind==='pdf'?[{mime:'application/pdf',b64:state.file.b64}]:[];try{const a=await aiAsk(p.system,user,{files}),o=SuiteInterp.parseAi(a&&a.text||'');state.summary=o.summary||'';state.docType=o.docType||'';const olds=state.fields.filter(x=>x.src==='user'),incoming=(o.fields||[]).map(x=>Object.assign({id:id(),src:'ai',required:false},x));state.fields=olds.concat(incoming.filter(x=>!olds.some(y=>y.concept&&y.concept===x.concept)));const oldTables=state.tables.filter(x=>x.src==='user'),seen=new Set(),tabs=(o.tables||[]).map(x=>{x.id=x.id||id();while(seen.has(x.id))x.id=id();seen.add(x.id);const cs=new Set();x.cols=(x.cols||[]).map(c=>{c.id=c.id||id();while(cs.has(c.id))c.id=id();cs.add(c.id);c.col=String(c.col||'').toUpperCase();c.type=['text','number','date','percent'].includes(c.type)?c.type:'text';return c});return x});state.tables=oldTables.concat(tabs.filter(x=>!oldTables.some(y=>y.concept&&y.concept===x.concept)));state.fields.forEach(x=>{x.type=['text','number','date','percent'].includes(x.type)?x.type:'text'});persist();render()}catch(e){await uiAlert(String(e.message||e))}}
+async function save(){state.name=document.getElementById('planname').value||state.name;if(window.SuiteCloud){try{await SuiteCloud.saveNow()}catch(e){await uiAlert(String(e.message||e));return}}else{try{localStorage.setItem(STORE_KEY,JSON.stringify(Object.assign({},state,{file:state.file&&Object.assign({},state.file,{b64:undefined})})));if(window.SuiteInterp&&!window.SuiteCloud?.active?.())SuiteInterp.saveLocal(Object.assign({},state,{id:undefined}))}catch(e){if(!quotaWarn){quotaWarn=true;await uiAlert(L('No hay espacio para guardar el modelo localmente.','There is not enough space to save the model locally.'))}return}}dirty=false;document.getElementById('savestate').textContent=L('Guardado','Saved')}
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}function blobB64(blob){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)})}
+document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-cell]');if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;render()}else if(b.id==='choose')document.getElementById('fileIn').click();else if(b.dataset.rmf){state.fields.splice(+b.dataset.rmf,1);persist();render()}else if(b.dataset.rmt){state.tables.splice(+b.dataset.rmt,1);persist();render()}else if(b.dataset.rmc){const [i,j]=b.dataset.rmc.split(':').map(Number);state.tables[i].cols.splice(j,1);persist();render()}else if(b.dataset.cell){sel={sheet:document.getElementById('sheet')?.value||'csv',cell:b.dataset.cell};render()}else if(b.id==='addfield'){state.fields.push({id:id(),name:'',concept:'',desc:'',type:'text',sheet:'',cell:null,value:'',required:false,src:'user'});persist();render()}else if(b.id==='assign'){if(!sel){uiAlert(L('Selecciona antes una celda en la pestaña Archivo.','First select a cell in the File tab.'));return}let f=state.fields.slice().reverse().find(x=>x.src==='user'&&!x.cell);if(!f){f={id:id(),name:'',concept:'',desc:'',type:'text',sheet:'',cell:null,value:'',required:false,src:'user'};state.fields.push(f)}f.sheet=sel.sheet;f.cell=sel.cell;try{const sh=parsed&&parsed.sheets.find(x=>x.name===sel.sheet)||parsed&&parsed.sheets[0],m=/^([A-Z]+)(\d+)$/.exec(sel.cell);if(sh&&m){let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;const x=(sh.rows[+m[2]-1]||[])[c-1];if(x&&x.v!=null&&!f.value)f.value=String(x.v)}}catch(e){}persist();render()}else if(b.id==='addtable'){state.tables.push({id:id(),name:'',concept:'',desc:'',sheet:sel?.sheet||'',headerRow:1,firstRow:2,cols:[]});persist();render()}else if(b.id==='firstrow'&&sel){const t=state.tables[state.tables.length-1];if(t){t.sheet=sel.sheet;t.firstRow=+sel.cell.replace(/\D/g,'');persist();render()}}else if(b.dataset.addcol){const [i]=[+b.dataset.addcol],t=state.tables[i];if(sel&&t){t.cols.push({id:id(),name:'',concept:'',col:sel.cell.replace(/\d/g,''),type:'text'});persist();render()}}else if(b.id==='interpret')interpret();else if(b.id==='fill'){if(missing()||!state.file)return;try{const vals={fields:{},tables:{}};document.querySelectorAll('[data-val]').forEach(x=>vals.fields[x.dataset.val]=x.value);document.querySelectorAll('[data-tval]').forEach(x=>{const t=x.dataset.tval;vals.tables[t]=vals.tables[t]||[{}];vals.tables[t][0][x.dataset.col]=x.value});const out=await SuiteInterp.fill(state,vals);if(GAS){const url=await gas('saveFile',out.name,await blobB64(out.blob),out.blob.type||state.file.mime);window.open(url,'_blank')}else download(out.name,out.blob)}catch(x){await uiAlert(String(x.message||x))}}else if(b.id==='bSave')save();else if(b.dataset.menu){document.getElementById('menu').hidden=!document.getElementById('menu').hidden}else if(b.dataset.m==='aiGuide'){const g=await aiGuideDialog(state.aiGuide);if(g){state.aiGuide=g.model;persist()}}else if(b.dataset.m==='aiSettings')aiSettings();else if(b.dataset.m==='saveAs'&&window.SuiteCloud)SuiteCloud.copy();else if(b.dataset.m==='open'&&window.SuiteCloud)SuiteCloud.openDialog();else if(b.dataset.m==='new'){if(await uiConfirm(L('¿Empezar un modelo nuevo?','Start a new model?'))){state=blank();parsed=null;sel=null;persist();render()}}});
+document.addEventListener('change',e=>{if(e.target.id==='sheet'){sel={sheet:e.target.value,cell:''};render();return}const el=e.target;if(el.dataset.f){let f=state.fields[+el.dataset.i],k=el.dataset.f,v=el.type==='checkbox'?el.checked:el.value;if(k!=='src')f.src='user';if(k==='concept'){const sib=document.querySelector('[data-f="concept"][data-i="'+el.dataset.i+'"]:not(select)');if(sib&&sib!==el)sib.value=v;}if(k==='cell'){const a=v.split('!');f.sheet=a[0];f.cell=a[1]||null}else f[k]=v;if(k==='src'&&v==='user')f.src='user';persist()}if(el.dataset.t){const tb=state.tables[+el.dataset.i];tb[el.dataset.t]=el.value;tb.src='user';if(el.dataset.t==='concept'){const sib=document.querySelector('[data-t="concept"][data-i="'+el.dataset.i+'"]:not(select)');if(sib&&sib!==el)sib.value=el.value;}persist()}if(el.dataset.c){const tb=state.tables[+el.dataset.i];tb.src='user';tb.cols[+el.dataset.j][el.dataset.c]=el.value;persist()}if(el.dataset.val){el.dataset.changed='1'}});
+document.getElementById('fileIn').onchange=e=>e.target.files[0]&&readFile(e.target.files[0]);document.addEventListener('dragover',e=>{if(e.target.closest('#drop'))e.preventDefault()});document.addEventListener('drop',e=>{if(e.target.closest('#drop')){e.preventDefault();if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])}});document.getElementById('planname').onchange=e=>{state.name=e.target.value;persist()};document.getElementById('bLang').onclick=()=>{ui.lang=ui.lang==='es'?'en':'es';localStorage.setItem('interpretacion-lang',ui.lang);applyLang();render()};function applyLang(){document.documentElement.lang=ui.lang;document.getElementById('langLbl').textContent=ui.lang==='es'?'EN':'ES'}
+if(window.SuiteInterp)SuiteInterp.setT(L);window.__interp={get state(){return state},set state(v){state=v;persist();render()},save,render,interpret,readFile};const cloudMockQ=()=>/[?&]cloudmock\b/.test(location.search);if(window.SuiteCloud&&(GAS||cloudMockQ()))SuiteCloud.init({app:'interpretacion',appName:()=>'Modelo interpretación',L,loc:()=>(ui.lang==='en'?'en-GB':'es-ES'),toast,storeUrl:()=>GAS?gas('storeUrl'):Promise.resolve(''),getContent:()=>JSON.stringify(state),getName:()=>state.name||'',setName:n=>{state.name=n;persist();render()},apply:async o=>{state=JSON.parse(o.content||o);parsed=null;if(state.file?.b64&&window.SuiteInterp)try{parsed=await SuiteInterp.read({name:state.file.name,b64:state.file.b64})}catch(e){await uiAlert(String(e.message||e))}render()},blank, saved:()=>{dirty=false},onState:()=>{},notify:o=>gas('shareMail',o.to,o.name,o.id,o.role,o.message||'',ui.lang)}).then(()=>render());applyLang();render();if(state.file?.b64&&window.SuiteInterp)SuiteInterp.read({name:state.file.name,b64:state.file.b64}).then(x=>{parsed=x;render()}).catch(e=>uiAlert(String(e.message||e)));
+</script></body></html>

@@ -73,4 +73,5 @@ Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí.
 
 ## Novedades
 
+- 1.29.1: el módulo común de IA admite archivos adjuntos (solo Gemini los recibe).
 - 1.29.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.

@@ -3,7 +3,7 @@
 import pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-APPS = ['consolidacion', 'flujoscaja', 'reportecierre', 'escalacion', 'modelocaja']
+APPS = ['consolidacion', 'flujoscaja', 'reportecierre', 'escalacion', 'modelocaja', 'interpretacion']
 bad = [a for a in sys.argv[1:] if a not in APPS]
 if bad: sys.exit('apps desconocidas: ' + ', '.join(bad))
 
@@ -34,6 +34,9 @@ def copy(path, marker, source, after_dialogs=False):
 js = (HERE / 'ai.js').read_text(encoding='utf-8').strip()
 gs = (HERE / 'ai.gs').read_text(encoding='utf-8').strip()
 for app in sys.argv[1:] or APPS:
+    if not (ROOT / app).is_dir():
+        print(app + ': carpeta ausente, se omite')
+        continue
     copy(ROOT / app / 'apps-script' / 'Code.gs', 'ai', gs)
     copy(ROOT / app / 'index.html', 'ai', js, True)
     # Puente: en las apps cuyo código vive dentro de una función, GAS/gas/STORE_KEY no son globales.
@@ -41,8 +44,10 @@ for app in sys.argv[1:] or APPS:
     it = ip.read_text(encoding='utf-8')
     if 'puente del módulo de IA' not in it:
         it2 = re.sub(r"(\nconst STORE_KEY = [^\n]*\n)", lambda m: m.group(1) + 'window.__aiEnv = {GAS, gas, STORE_KEY}; /* puente del módulo de IA */\n', it, count=1)
-        if it2 == it: raise SystemExit(app + ': no encuentro const STORE_KEY')
-        ip.write_text(it2, encoding='utf-8')
+        if it2 == it:
+            if app != 'interpretacion': raise SystemExit(app + ': no encuentro const STORE_KEY')
+            print(app + ': STORE_KEY pendiente, se omite puente')
+        else: ip.write_text(it2, encoding='utf-8')
     print(app + ': módulo IA copiado')
 
 portal = ROOT / 'suite' / 'index.html'

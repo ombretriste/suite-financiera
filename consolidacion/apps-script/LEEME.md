@@ -92,6 +92,7 @@ Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí.
 
 ## Novedades
 
+- 4.44.0: Análisis más completo: filtros en los campos de filas y columnas (elementos, etiqueta, valor), periodos (agrupar por mes, trimestre, año o acumulado del año; rangos de meses), «Mostrar como» por valor (% de fila/columna, diferencia y % con el anterior, frente al año anterior, acumulado, ranking), «Comparar periodos» y campos calculados.
 - 4.43.0: en la solicitud de contabilización, botón «Vista previa» del adjunto generado (con el formato real de la plantilla interpretada, módulo de interpretación 2.0).
 - 4.42.1: al cancelar la elección de proveedor de IA en «Generar comentarios» ya no sale una alerta de error.
 - 4.42.0: «Solicitar contabilización…» puede usar como adjunto una «plantilla interpretada» (app Modelo interpretación): elige formato, correspondencias automáticas y el Excel/CSV sale con el formato de la plantilla. El módulo común de IA admite archivos adjuntos (solo Gemini los recibe).

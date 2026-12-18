@@ -379,27 +379,133 @@ function makeKit(A){
   const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
   const isMon = v => /^\d{4}-\d{2}$/.test(v);
   const monLab = v => { const d = new Date(+v.slice(0, 4), +v.slice(5, 7) - 1, 1), s = d.toLocaleString(A.loc(), {month:'short'}).replace('.', ''); return s + ' ' + v.slice(0, 4); };
-  const S = () => { const s = A.store(); if (!Array.isArray(s.views)) s.views = []; if (!s.panel || typeof s.panel !== 'object') s.panel = {}; if (!Array.isArray(s.panel.items)) s.panel.items = null; return s; };
+  const S = () => { const s = A.store(); if (!Array.isArray(s.views)) s.views = []; if (!s.panel || typeof s.panel !== 'object') s.panel = {}; if (!Array.isArray(s.panel.items)) s.panel.items = null; if (!Array.isArray(s.calc)) s.calc = []; return s; };
   const U = () => A.ui();
   const fmtv = (v, f) => v == null || v === '' ? '—' : typeof v === 'string' ? v : f === 'pct' ? (v * 100).toLocaleString(A.loc(), {minimumFractionDigits:1, maximumFractionDigits:1}) + ' %' : f === 'num' ? A.fmtN(v, 0) : A.fmt(v);
   K.uid = uid;
 
   /* ======================= análisis: tabla dinámica ======================= */
   const PV_AGG = () => [['sum', L('Suma', 'Sum')], ['avg', L('Media', 'Average')], ['min', L('Mín.', 'Min.')], ['max', L('Máx.', 'Max.')], ['cnt', L('Recuento', 'Count')]];
+  // «Mostrar como» de cada valor: [id, nombre, sufijo corto para la cabecera]
+  const PV_SHOW = () => [['val', L('Valor', 'Value'), ''], ['pct', L('% del total general', '% of grand total'), L('% total', '% total')], ['pctRow', L('% del total de la fila', '% of row total'), L('% fila', '% row')], ['pctCol', L('% del total de la columna', '% of column total'), L('% columna', '% column')],
+    ['diff', L('Diferencia con el anterior', 'Difference from previous'), L('Δ anterior', 'Δ previous')], ['diffPct', L('% de variación con el anterior', '% change from previous'), L('Δ% anterior', 'Δ% previous')], ['yoy', L('Diferencia con el año anterior', 'Difference from last year'), L('Δ año anterior', 'Δ last year')], ['yoyPct', L('% de variación con el año anterior', '% change from last year'), L('Δ% año anterior', 'Δ% last year')],
+    ['run', L('Acumulado progresivo', 'Running total'), L('acumulado', 'running total')], ['rank', L('Ranking (1 = mayor)', 'Rank (1 = largest)'), L('ranking', 'rank')]];
+  const SHOW_PCT = ['pct', 'pctRow', 'pctCol', 'diffPct', 'yoyPct'], LOPS = ['has', 'not', 'starts', 'eq'], VOPS = ['gt', 'lt', 'between', 'top', 'bottom'], GRPS = ['m', 'q', 'y', 'ytd'], RELS = ['l3', 'l6', 'l12', 'cy'], GRANS = ['d', 'm', 'q', 'y'];
   let activeSrc = '';
   let pvAiBusy = false;
-  const dimsOf = () => A.sourceAware ? A.dims(activeSrc) : A.dims(), measOf = () => A.sourceAware ? A.meas(activeSrc) : A.meas();
+  const dimsFor = src => A.sourceAware ? A.dims(src) : A.dims();
+  const measFor = src => withCalc(A.sourceAware ? A.meas(src) : A.meas());
+  const dimsOf = () => dimsFor(activeSrc), measOf = () => measFor(activeSrc);
   const dim = k => dimsOf().find(d => d[0] === k), mea = k => measOf().find(m => m[0] === k);
-  const lab = (k, v) => v === '' || v == null ? L('(vacío)', '(empty)') : isMon(v) ? monLab(v) : String(v);
-  const valName = v => `${(PV_AGG().find(a => a[0] === v.agg) || [0, L('Suma', 'Sum')])[1]} ${L('de', 'of')} ${(mea(v.m) || [0, ''])[1]}`;
-  const cmp = k => { const d = dim(k); return d && typeof d[3] === 'function' ? d[3] : natCmp; };
-  function agg(a0, ag){ const a = a0.filter(v => v != null && !isNaN(v)); if (ag === 'cnt') return a0.length; if (!a.length) return null;
-    if (ag === 'avg') return a.reduce((s, v) => s + v, 0) / a.length; if (ag === 'min') return Math.min(...a); if (ag === 'max') return Math.max(...a); return a.reduce((s, v) => s + v, 0); }
+  const lab = (k, v) => { v = v == null ? '' : String(v); if (v === '') return L('(vacío)', '(empty)'); if (v.charCodeAt(0) === 3) return v.slice(v.indexOf('\u0004') + 1);
+    if (isMon(v)) return monLab(v); const q = /^(\d{4})-Q([1-4])$/.exec(v); return q ? `${L('T', 'Q')}${q[2]} ${q[1]}` : v; };
+  const calcOf = m => m && m[3] && typeof m[3] === 'object' && typeof m[3].calc === 'function' ? m[3].calc : null;
+  const showOf = v => PV_SHOW().find(s => s[0] === (v.show || 'val')) || PV_SHOW()[0];
+  const valName = v => { const m = mea(v.m), s = showOf(v)[2]; return `${calcOf(m) ? '' : `${(PV_AGG().find(a => a[0] === v.agg) || [0, L('Suma', 'Sum')])[1]} ${L('de', 'of')} `}${(m || [0, ''])[1]}${s ? ` (${s})` : ''}`; };
+  const mfmt = m => { const x = m && m[3]; return x === 'f4' ? 'f4' : x === 'pct' || x && x.fmt === 'pct' ? 'pct' : x && x.fmt === 'num' ? 'num' : ''; };
+
+  /* ---- periodos: valores AAAA-MM(-DD), AAAA-Qn, Tn AAAA, AAAA ---- */
+  const MRE = /^(\d{4})-(\d{2})(?:-\d{2})?/;
+  const pgran = v => { v = String(v ?? ''); return /^\d{4}-\d{2}-\d{2}/.test(v) ? 'd' : /^\d{4}-\d{2}$/.test(v) ? 'm' : /^\d{4}-Q[1-4]$/.test(v) || /^[TQ][1-4] \d{4}$/.test(v) ? 'q' : /^(19|20)\d{2}$/.test(v) || v === '2100' ? 'y' : null; };
+  const pparse = v => { v = String(v ?? ''); let m; if ((m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(v))) return {y:+m[1], i:+m[2], d:+(m[3] || 0)}; if ((m = /^(\d{4})-Q([1-4])$/.exec(v))) return {y:+m[1], i:+m[2], d:0};
+    if ((m = /^[TQ]([1-4]) (\d{4})$/.exec(v))) return {y:+m[2], i:+m[1], d:0}; if ((m = /^(\d{4})$/.exec(v))) return {y:+m[1], i:0, d:0}; return null; };
+  const pyoy = v => { v = String(v ?? ''); let m; if (!pparse(v)) return null; if ((m = /^([TQ][1-4]) (\d{4})$/.exec(v))) return `${m[1]} ${+m[2] - 1}`; m = /^(\d{4})(.*)$/.exec(v); return m ? (+m[1] - 1) + m[2] : null; };
+  const pcmp = (a, b) => { const x = pparse(a), y = pparse(b); if (x && y) return x.y - y.y || x.i - y.i || x.d - y.d; if (x) return -1; if (y) return 1; return natCmp(a, b); };
+  const addM = (ym, n) => { let y = +ym.slice(0, 4), m = +ym.slice(5, 7) + n; while (m < 1){ m += 12; y--; } while (m > 12){ m -= 12; y++; } return `${y}-${String(m).padStart(2, '0')}`; };
+  const dmeta = d => (d && d.slice(3).find(x => x && typeof x === 'object' && !Array.isArray(x))) || {};
+  const granC = new Map();
+  // granularidad de periodo de un campo ('d','m','q','y' o null): la marca la app ({type:'period', gran}) o se deduce de los valores
+  function dgran(k, src = activeSrc){ const ck = src + '\u0001' + k; if (granC.has(ck)) return granC.get(ck); const d = dimsFor(src).find(x => x[0] === k); let g = null;
+    if (d){ const meta = dmeta(d); if (meta.type === 'period' && GRANS.includes(meta.gran)) g = meta.gran;
+      else { const rows = rowsOf(src), st = Math.max(1, Math.floor(rows.length / 400)), gs = new Set(); let n = 0, bad = false;
+        for (let i = 0; i < rows.length; i += st){ const v = d[2](rows[i]); if (v === '' || v == null) continue; const x = pgran(v); if (!x){ bad = true; break; } gs.add(x); n++; }
+        if (!bad && n) g = gs.size === 1 ? [...gs][0] : gs.size === 2 && gs.has('d') && gs.has('m') ? 'm' : null;
+        if (!g && !n && meta.type === 'period') g = 'm'; } }
+    granC.set(ck, g); return g; }
+  const monthly = k => ['m', 'd'].includes(dgran(k));
+  const cmp = k => { const d = dim(k); if (!d) return natCmp; if (dgran(k)) return pcmp; return typeof d[3] === 'function' ? d[3] : natCmp; };
+  // claves de un campo según la configuración (agrupación de periodos por mes / trimestre / año)
+  function kfOf(P){ const M = new Map(); return k => { let f = M.get(k); if (f) return f; const d = dim(k);
+      if (!d) f = () => ''; else { const g0 = d[2], pr = P.per && P.per[k], grp = pr && pr.grp && monthly(k) ? pr.grp : '', s = o => { const v = g0(o); return v == null ? '' : String(v); };
+        f = !grp ? s : grp === 'q' ? o => { const v = s(o), m = MRE.exec(v); return m ? `${m[1]}-Q${Math.floor((+m[2] - 1) / 3) + 1}` : v; } : grp === 'y' ? o => { const v = s(o), m = MRE.exec(v); return m ? m[1] : v; } : o => { const v = s(o); return MRE.test(v) ? v.slice(0, 7) : v; }; }
+      M.set(k, f); return f; }; }
+  // rango de meses de un campo (desde–hasta o últimos N meses / año en curso respecto al último mes con datos)
+  function rangeOf(P, k, all){ const pr = P.per && P.per[k]; if (!pr || !(pr.from || pr.to || pr.rel) || !monthly(k)) return null; const g0 = dim(k)[2], mon = o => { const v = String(g0(o) ?? ''); return MRE.test(v) ? v.slice(0, 7) : ''; };
+    let from = pr.from || '', to = pr.to || '';
+    if (pr.rel){ let mx = ''; for (let i = 0; i < all.length; i++){ const m = mon(all[i]); if (m > mx) mx = m; } if (!mx) return null; to = mx; from = pr.rel === 'cy' ? mx.slice(0, 4) + '-01' : addM(mx, 1 - +pr.rel.slice(1)); }
+    if (from && to && from > to) [from, to] = [to, from];
+    return {mon, from, to, ok:m => m !== '' && (!from || m.slice(0, 7) >= from) && (!to || m.slice(0, 7) <= to)}; }
+
+  /* ---- campos calculados del modelo (S().calc = [{id, name, f, fmt}]) ---- */
+  const cfMemo = new Map();
+  function cfTok(src){ const out = [], s = String(src || ''); let i = 0;
+    while (i < s.length){ const c = s[i]; if (/\s/.test(c)){ i++; continue; }
+      let m = /^\d+(?:[.,]\d+)?/.exec(s.slice(i)); if (m){ out.push({t:'n', v:parseFloat(m[0].replace(',', '.'))}); i += m[0].length; continue; }
+      if (c === '['){ const j = s.indexOf(']', i); if (j < 0) throw new Error(L('Falta cerrar un corchete «]».', 'A bracket “]” is not closed.')); out.push({t:'r', k:s.slice(i + 1, j).trim(), br:true}); i = j + 1; continue; }
+      m = /^[A-Za-z_][\w]*/.exec(s.slice(i)); if (m){ out.push({t:'r', k:m[0]}); i += m[0].length; continue; }
+      if ('+-*/×÷()'.includes(c)){ out.push({t:'o', v:c === '×' ? '*' : c === '÷' ? '/' : c}); i++; continue; }
+      throw new Error(L(`Carácter no válido: «${c}»`, `Invalid character: “${c}”`)); }
+    return out; }
+  function cfParse(src){ if (cfMemo.has(src)) return cfMemo.get(src); let r;
+    try { const T = cfTok(src); let p = 0; const refs = new Set(), peek = () => T[p], eat = v => { const t = T[p]; if (t && t.t === 'o' && t.v === v){ p++; return true; } return false; };
+      const fac = () => { if (eat('-')) return {t:'u', a:fac()}; if (eat('+')) return fac(); if (eat('(')){ const e = exp(); if (!eat(')')) throw new Error(L('Falta cerrar un paréntesis.', 'A parenthesis is not closed.')); return e; }
+        const t = T[p++]; if (!t) throw new Error(L('La fórmula está incompleta.', 'The formula is incomplete.')); if (t.t === 'n') return {t:'n', v:t.v}; if (t.t === 'r'){ refs.add(t.k); return {t:'r', k:t.k}; } throw new Error(L(`No esperaba «${t.v}».`, `Unexpected “${t.v}”.`)); };
+      const term = () => { let a = fac(); for (;;){ const t = peek(); if (t && t.t === 'o' && (t.v === '*' || t.v === '/')){ p++; a = {t:'b', op:t.v, a, b:fac()}; } else return a; } };
+      const exp = () => { let a = term(); for (;;){ const t = peek(); if (t && t.t === 'o' && (t.v === '+' || t.v === '-')){ p++; a = {t:'b', op:t.v, a, b:term()}; } else return a; } };
+      if (!T.length) throw new Error(L('Escribe una fórmula.', 'Enter a formula.'));
+      const node = exp(); if (p < T.length) throw new Error(L('Sobra algo al final de la fórmula.', 'There is something extra at the end of the formula.'));
+      r = {ok:true, node, refs:[...refs]}; } catch(e){ r = {ok:false, err:e.message || String(e), refs:[]}; }
+    cfMemo.set(src, r); return r; }
+  // se evalúa sobre los agregados (sumas) de las medidas; división por cero o sin datos → vacío
+  function cfEval(n, s){ if (n.t === 'n') return n.v; if (n.t === 'r') return s(n.k); if (n.t === 'u'){ const a = cfEval(n.a, s); return a == null ? null : -a; }
+    const a = cfEval(n.a, s), b = cfEval(n.b, s);
+    if (n.op === '+' || n.op === '-') return a == null && b == null ? null : n.op === '+' ? (a || 0) + (b || 0) : (a || 0) - (b || 0);
+    if (a == null || b == null) return null; if (n.op === '*') return a * b; return b === 0 ? null : a / b; }
+  const cfList = () => { try { const s = A.store(); return Array.isArray(s && s.calc) ? s.calc : []; } catch(e){ return []; } };
+  // añade a las medidas de la app los campos calculados que se pueden resolver con ellas (y con otros calculados anteriores)
+  function withCalc(base){ const cf = cfList(); if (!cf.length) return base; const out = base.slice(), ids = new Set(base.map(m => m[0])); let pend = cf.filter(c => c && c.id && !ids.has(c.id)), more = true;
+    while (more){ more = false; pend = pend.filter(c => { const p = cfParse(c.f); if (!p.ok) return false; if (!p.refs.every(r => ids.has(r))) return true;
+      out.push([c.id, c.name || c.id, () => null, {calc:s => cfEval(p.node, s), fmt:c.fmt === 'pct' ? 'pct' : c.fmt === 'num' ? 'num' : undefined, kc:true, deps:p.refs}]); ids.add(c.id); more = true; return false; }); }
+    return out; }
+
+  /* ---- motor de agregación: acumuladores por celda (suma, recuento, mín., máx.) ---- */
+  const accV = (x, ag) => { if (!x) return null; if (ag === 'cnt') return x.n; if (!x.c) return null; return ag === 'avg' ? x.s / x.c : ag === 'min' ? x.mn : ag === 'max' ? x.mx : x.s; };
+  function mctx(ids){
+    const MM = new Map(measOf().map(m => [m[0], m])), base = [], bi = new Map();
+    const deps = m => { if (Array.isArray(m[3].deps)) return m[3].deps; const s = new Set(); try { m[3].calc(k => { s.add(k); return 1; }); } catch(e){} return [...s]; };
+    const need = (k, d) => { const m = MM.get(k); if (!m || d > 8) return; if (!calcOf(m)){ if (!bi.has(k)){ bi.set(k, base.length); base.push(m[2]); } return; } deps(m).forEach(x => need(x, d + 1)); };
+    ids.forEach(k => need(k, 0));
+    const nb = base.length;
+    const ev = (k, ag, a, d = 0) => { const i = bi.get(k); if (i != null) return accV(a[i], ag); const c = calcOf(MM.get(k)); if (!c || d > 8) return null; let r;
+      try { r = c(x => ev(x, 'sum', a, d + 1)); } catch(e){ r = null; } return typeof r === 'number' && isFinite(r) ? r : null; };
+    return {MM, ev, row:o => { const r = new Array(nb); for (let i = 0; i < nb; i++) r[i] = base[i](o); return r; },
+      make:() => { const a = new Array(nb); for (let i = 0; i < nb; i++) a[i] = {s:0, c:0, n:0, mn:Infinity, mx:-Infinity}; return a; },
+      add:(a, r) => { for (let i = 0; i < nb; i++){ const x = a[i]; x.n++; let v = r[i]; if (v == null || v === '' || typeof v === 'boolean') continue; v = +v; if (isNaN(v)) continue; x.s += v; x.c++; if (v < x.mn) x.mn = v; if (v > x.mx) x.mx = v; } }};
+  }
+  const numIn = s => { s = String(s ?? '').trim().replace(/\s/g, ''); if (!s) return null; if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); const x = +s; return isNaN(x) ? null : x; };
+
   function pvNorm(P){
-    P = Object.assign({src:'', rows:[], cols:[], vals:[], fz:[], fsel:{}, show:'val', heat:true, sub:true, q:'', sort:null, top:0, rest:false}, A.defView(), P || {});
+    P = Object.assign({src:'', rows:[], cols:[], vals:[], fz:[], fsel:{}, flt:{}, per:{}, cmp:null, show:'val', heat:true, sub:true, q:'', sort:null, top:0, rest:false}, A.defView(), P || {});
     if (P.src && !A.sources().some(s => s.id === P.src)) P.src = '';
     activeSrc = P.src;
-    ['rows', 'cols', 'fz'].forEach(z => P[z] = (P[z] || []).filter(dim)); P.vals = (P.vals || []).filter(v => mea(v.m)); if (!P.fsel || typeof P.fsel !== 'object') P.fsel = {};
+    ['rows', 'cols', 'fz'].forEach(z => P[z] = (P[z] || []).filter(dim)); if (!P.fsel || typeof P.fsel !== 'object') P.fsel = {};
+    // «% del total» general de versiones anteriores → «Mostrar como» de cada valor
+    const SH = PV_SHOW().map(s => s[0]), gPct = P.show === 'pct';
+    P.vals = (P.vals || []).filter(v => v && mea(v.m)).map(v => { const o = {m:v.m, agg:PV_AGG().some(a => a[0] === v.agg) ? v.agg : 'sum'}, s = v.show || (gPct ? 'pct' : ''); if (s && s !== 'val' && SH.includes(s)) o.show = s; return o; });
+    P.show = 'val';
+    const Z = new Set([...P.rows, ...P.cols, ...P.fz]), F0 = P.flt && typeof P.flt === 'object' ? P.flt : {}, flt = {};
+    Object.keys(F0).forEach(k => { const F = F0[k] || {}, o = {}; if (!Z.has(k)) return;
+      if (Array.isArray(F.sel) && !P.fz.includes(k)) o.sel = F.sel.map(String);
+      if (F.lbl && LOPS.includes(F.lbl.op)) o.lbl = {op:F.lbl.op, txt:String(F.lbl.txt || '')};
+      if (F.val && VOPS.includes(F.val.op)){ const m = mea(F.val.m) ? F.val.m : (P.vals[0] || {}).m || (measOf()[0] || [])[0]; if (m){ const v = {m, op:F.val.op};
+        if (v.op === 'top' || v.op === 'bottom') v.n = Math.max(1, Math.min(1000, Math.floor(+F.val.n || 10))); else { v.a = F.val.a == null || F.val.a === '' || isNaN(+F.val.a) ? null : +F.val.a; if (v.op === 'between') v.b = F.val.b == null || F.val.b === '' || isNaN(+F.val.b) ? null : +F.val.b; }
+        o.val = v; } }
+      if (Object.keys(o).length) flt[k] = o; });
+    P.flt = flt;
+    const P0 = P.per && typeof P.per === 'object' ? P.per : {}, per = {};
+    Object.keys(P0).forEach(k => { const x = P0[k] || {}, o = {}; if (!Z.has(k)) return; if (GRPS.includes(x.grp)) o.grp = x.grp; if (RELS.includes(x.rel)) o.rel = x.rel; else { if (/^\d{4}-\d{2}$/.test(x.from || '')) o.from = x.from; if (/^\d{4}-\d{2}$/.test(x.to || '')) o.to = x.to; } if (Object.keys(o).length) per[k] = o; });
+    P.per = per;
+    P.cmp = P.cmp && typeof P.cmp === 'object' && P.cols.includes(P.cmp.k) ? {k:P.cmp.k, a:String(P.cmp.a || ''), b:String(P.cmp.b || '')} : null;
     if (P.sort && (!['label', 'val'].includes(P.sort.by) || P.sort.by === 'val' && (!Number.isInteger(P.sort.i) || P.sort.i < 0 || P.sort.i >= P.vals.length) || !['asc', 'desc'].includes(P.sort.dir))) P.sort = null;
     else if (P.sort) P.sort = {by:P.sort.by, i:P.sort.by === 'val' ? P.sort.i : 0, dir:P.sort.dir};
     else P.sort = null;
@@ -409,78 +515,156 @@ function makeKit(A){
   K.pvNorm = pvNorm;
   const pvAimock = () => String(location.search || '').includes('aimock');
   function pvAiSchema(src){
-    const ss = A.sources(), s=ss.find(x=>x.id===src)||ss[0]||{id:'',label:''}, ds=A.sourceAware?A.dims(s.id):A.dims(), ms=A.sourceAware?A.meas(s.id):A.meas(), rr=rowsOf(s.id);
-    return {sources:ss.map(x=>({id:x.id,label:x.label})),dims:ds.map(d=>({id:d[0],label:d[1],values:[...new Set(rr.map(o=>String(d[2](o))))].sort(typeof d[3]==='function'?d[3]:natCmp).slice(0,40).map(v=>v.slice(0,60))})),meas:ms.map(m=>({id:m[0],label:m[1],fmt:typeof m[3]==='string'&&['pct','f4'].includes(m[3])?m[3]:m[3]&&m[3].fmt||'money'})),aggs:PV_AGG().map(a=>a[0]),charts:SHOW().map(a=>a[0]).filter(x=>x!=='table'),targets:A.targets?A.targets().map(t=>({id:t.id,name:t.name})):[],canCreateTab:!!A.newTarget};
+    const ss = A.sources(), s=ss.find(x=>x.id===src)||ss[0]||{id:'',label:''}, ds=dimsFor(s.id), ms=measFor(s.id), rr=rowsOf(s.id);
+    return {sources:ss.map(x=>({id:x.id,label:x.label})),dims:ds.map(d=>{const g=dgran(d[0],s.id),o={id:d[0],label:d[1],values:[...new Set(rr.map(o=>String(d[2](o))))].sort(g?pcmp:typeof d[3]==='function'?d[3]:natCmp).slice(0,40).map(v=>v.slice(0,60))};if(g)o.period=g;return o;}),meas:ms.map(m=>({id:m[0],label:m[1],fmt:typeof m[3]==='string'&&['pct','f4'].includes(m[3])?m[3]:m[3]&&m[3].fmt||'money'})),aggs:PV_AGG().map(a=>a[0]),shows:PV_SHOW().map(a=>a[0]),charts:SHOW().map(a=>a[0]).filter(x=>x!=='table'),targets:A.targets?A.targets().map(t=>({id:t.id,name:t.name})):[],canCreateTab:!!A.newTarget};
   }
   K.pvAiSchema = pvAiSchema;
   function pvAiParse(text){ const s=String(text||''), a=s.indexOf('{'); if(a<0) throw new Error(L('La respuesta no contiene JSON.','The response contains no JSON.')); let q=false,e=false,n=0,b=-1;
     for(let i=a;i<s.length;i++){const c=s[i];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;}else if(c==='"')q=true;else if(c==='{')n++;else if(c==='}'&&!--n){b=i+1;break;}} if(b<0)throw new Error(L('El JSON de la respuesta está incompleto.','The response JSON is incomplete.')); return JSON.parse(s.slice(a,b)); }
-  function pvAiPrompt(){return L('Eres un asistente que configura una tabla dinámica de una app financiera. Responde SOLO con un objeto JSON sin texto alrededor y con este formato exacto: {"src":"<id fuente>","rows":["<id dimensión>"],"cols":["<id dimensión>"],"vals":[{"m":"<id medida>","agg":"sum|avg|min|max|cnt"}],"fz":["<id dimensión filtrable>"],"fsel":{"<id dimensión>":["<valor exacto de la lista>"]},"show":"val|pct","sort":{"by":"label|val","i":0,"dir":"asc|desc"}|null,"top":0,"rest":false,"chart":"<tipo>"|null,"send":"panel"|"<id destino>"|"new:<nombre>"|null,"name":"<título corto>","note":"<explicación breve, 1-2 frases>"}. Usa solo ids del esquema. fsel debe usar valores exactos listados y su dimensión también debe estar en fz. Si no entiendes o no se puede, devuelve rows/cols/vals vacíos y explícalo en note. No inventes cifras ni calcules.','You configure a financial app pivot table. Reply ONLY with one JSON object, no surrounding text, with exactly this format: {"src":"<source id>","rows":["<dimension id>"],"cols":["<dimension id>"],"vals":[{"m":"<measure id>","agg":"sum|avg|min|max|cnt"}],"fz":["<filter dimension id>"],"fsel":{"<dimension id>":["<exact listed value>"]},"show":"val|pct","sort":{"by":"label|val","i":0,"dir":"asc|desc"}|null,"top":0,"rest":false,"chart":"<type>"|null,"send":"panel"|"<target id>"|"new:<name>"|null,"name":"<short title>","note":"<brief explanation, 1-2 sentences>"}. Use only schema ids. fsel values must exactly match the listed values and the dimension must also be in fz. If you do not understand or cannot do it, return empty rows/cols/vals and explain in note. Never invent or calculate figures.');}
+  function pvAiPrompt(){return L('Eres un asistente que configura una tabla dinámica de una app financiera. Responde SOLO con un objeto JSON sin texto alrededor y con este formato exacto: {"src":"<id fuente>","rows":["<id dimensión>"],"cols":["<id dimensión>"],"vals":[{"m":"<id medida>","agg":"sum|avg|min|max|cnt","show":"val|pct|pctRow|pctCol|diff|diffPct|yoy|yoyPct|run|rank"}],"fz":["<id dimensión filtrable>"],"fsel":{"<id dimensión>":["<valor exacto de la lista>"]},"per":{"<id dimensión de periodo>":{"grp":"m|q|y|ytd","rel":"l3|l6|l12|cy"}},"cmp":{"k":"<id dimensión de periodo que esté en cols>"}|null,"show":"val","sort":{"by":"label|val","i":0,"dir":"asc|desc"}|null,"top":0,"rest":false,"chart":"<tipo>"|null,"send":"panel"|"<id destino>"|"new:<nombre>"|null,"name":"<título corto>","note":"<explicación breve, 1-2 frases>"}. Usa solo ids del esquema. fsel debe usar valores exactos listados y su dimensión también debe estar en fz. show de cada valor: pct=% del total, pctRow/pctCol=% del total de fila/columna, diff/diffPct=diferencia o % de variación con el periodo anterior, yoy/yoyPct=frente al mismo periodo del año anterior, run=acumulado, rank=ranking; omítelo si no hace falta. per (opcional, solo dimensiones con "period" m o d) agrupa por mes/trimestre/año/acumulado del año y limita a los últimos 3/6/12 meses o al año en curso. cmp compara el último periodo con el anterior en columnas. Si no entiendes o no se puede, devuelve rows/cols/vals vacíos y explícalo en note. No inventes cifras ni calcules.','You configure a financial app pivot table. Reply ONLY with one JSON object, no surrounding text, with exactly this format: {"src":"<source id>","rows":["<dimension id>"],"cols":["<dimension id>"],"vals":[{"m":"<measure id>","agg":"sum|avg|min|max|cnt","show":"val|pct|pctRow|pctCol|diff|diffPct|yoy|yoyPct|run|rank"}],"fz":["<filter dimension id>"],"fsel":{"<dimension id>":["<exact listed value>"]},"per":{"<period dimension id>":{"grp":"m|q|y|ytd","rel":"l3|l6|l12|cy"}},"cmp":{"k":"<period dimension id that is in cols>"}|null,"show":"val","sort":{"by":"label|val","i":0,"dir":"asc|desc"}|null,"top":0,"rest":false,"chart":"<type>"|null,"send":"panel"|"<target id>"|"new:<name>"|null,"name":"<short title>","note":"<brief explanation, 1-2 sentences>"}. Use only schema ids. fsel values must exactly match the listed values and the dimension must also be in fz. Each value show: pct=% of total, pctRow/pctCol=% of row/column total, diff/diffPct=difference or % change from the previous period, yoy/yoyPct=versus the same period last year, run=running total, rank=rank; omit it if not needed. per (optional, only dimensions with "period" m or d) groups by month/quarter/year/year-to-date and limits to the last 3/6/12 months or the current year. cmp compares the latest period with the previous one in columns. If you do not understand or cannot do it, return empty rows/cols/vals and explain in note. Never invent or calculate figures.');}
   async function pvAiApply(o){
     const u=U(), src=A.sources().some(s=>s.id===o.src)?o.src:(A.sources()[0]||{}).id||'', schema=pvAiSchema(src), ds=schema.dims, ms=schema.meas, dk=new Set(ds.map(x=>x.id)), mk=new Set(ms.map(x=>x.id)), bad={n:0}, uniq=(a,set,max)=>{const z=[];(Array.isArray(a)?a:[]).forEach(k=>{if(typeof k!=='string'||!set.has(k)||z.includes(k)||z.length>=max){bad.n++;return;}z.push(k);});return z;};if(o.src!==src)bad.n++;
-    let rows=uniq(o.rows,dk,4), cols=uniq(o.cols,dk,2).filter(k=>{if(rows.includes(k)){bad.n++;return false;}return true;}), vals=[];(Array.isArray(o.vals)?o.vals:[]).forEach(v=>{if(!v||!mk.has(v.m)||vals.some(x=>x.m===v.m)||vals.length>=6){bad.n++;return;} vals.push({m:v.m,agg:schema.aggs.includes(v.agg)?v.agg:'sum'});if(!schema.aggs.includes(v.agg))bad.n++;});
+    let rows=uniq(o.rows,dk,4), cols=uniq(o.cols,dk,2).filter(k=>{if(rows.includes(k)){bad.n++;return false;}return true;}), vals=[];(Array.isArray(o.vals)?o.vals:[]).forEach(v=>{if(!v||!mk.has(v.m)||vals.some(x=>x.m===v.m)||vals.length>=6){bad.n++;return;} const x={m:v.m,agg:schema.aggs.includes(v.agg)?v.agg:'sum'};if(v.show&&v.show!=='val'){if(schema.shows.includes(v.show))x.show=v.show;else bad.n++;}vals.push(x);if(!schema.aggs.includes(v.agg))bad.n++;});
     const fsel={}, validF=[];if(o.fsel&&typeof o.fsel==='object')Object.keys(o.fsel).forEach(k=>{const d=ds.find(x=>x.id===k), a=d&&Array.isArray(o.fsel[k])?o.fsel[k].filter(v=>d.values.includes(String(v))):[];if(!d||!a.length){bad.n++;return;}fsel[k]=[...new Set(a.map(String))];validF.push(k);});let fz=uniq(o.fz,dk,99);validF.forEach(k=>{if(!fz.includes(k))fz.push(k);});
-    const pctOK0=vals.every(v=>v.agg==='sum'||v.agg==='cnt'), show=o.show==='pct'&&pctOK0?'pct':'val';if(o.show==='pct'&&!pctOK0)bad.n++;
+    const show=o.show==='pct'?'pct':'val';
+    const per={};if(o.per&&typeof o.per==='object')Object.keys(o.per).forEach(k=>{const d=ds.find(x=>x.id===k),x=o.per[k]||{};if(!d||!['m','d'].includes(d.period)||!(GRPS.includes(x.grp)||RELS.includes(x.rel))){bad.n++;return;}per[k]={grp:GRPS.includes(x.grp)?x.grp:undefined,rel:RELS.includes(x.rel)?x.rel:undefined};});
+    const cmpK=o.cmp&&typeof o.cmp==='object'&&cols.includes(o.cmp.k)&&(ds.find(x=>x.id===o.cmp.k)||{}).period?{k:o.cmp.k,a:'',b:''}:null;if(o.cmp&&!cmpK)bad.n++;
     let sort=o.sort&&['label','val'].includes(o.sort.by)&&Number.isInteger(o.sort.i)&&o.sort.i>=0&&o.sort.i<(Array.isArray(o.vals)?o.vals.length:0)&&['asc','desc'].includes(o.sort.dir)?{by:o.sort.by,i:o.sort.i,dir:o.sort.dir}:null;if(sort&&sort.by==='val'){const requested=(Array.isArray(o.vals)?o.vals:[])[sort.i], i=vals.findIndex(v=>v.m===requested?.m);if(i<0)sort=null;else sort.i=i;}if(o.sort&&!sort)bad.n++;
     let chart=SHOW().some(x=>x[0]===o.chart)?o.chart:null;if(o.chart&&!chart)bad.n++;let send=o.send=== 'panel'||schema.targets.some(t=>t.id===o.send)?o.send:null;
     if(typeof o.send==='string'&&o.send.startsWith('new:')&&A.newTarget){send='new:'+o.send.slice(4).trim().slice(0,60);}else if(o.send&& !send)bad.n++;
     if(!rows.length&&!cols.length&&!vals.length){A.alert(L(`La IA no propuso una configuración utilizable.${o.note?' '+o.note:''}`,`AI did not provide a usable configuration.${o.note?' '+o.note:''}`));return;}
     const note=[String(o.note||''),bad.n?L(`Se ignoraron ${bad.n} elementos no válidos`,`Ignored ${bad.n} invalid items`):'',chart&&!send?L('Tipo de gráfico sugerido: ','Suggested chart type: ')+(SHOW().find(x=>x[0]===chart)||[])[1]:''].filter(Boolean).join(' ');
     let target=send;if(send&&send.startsWith('new:')){const nm=send.slice(4).trim()||L('Análisis IA','AI analysis');if(!await A.confirm(L(`¿Crear la pestaña «${nm}» y enviarle este cuadro?`,`Create tab “${nm}” and send this table to it?`)))return;target='new:'+nm;}
-    const old=cfg();u.pvPrev={cfg:JSON.parse(JSON.stringify(old)),viewId:u.pvViewId||null};u.pv=pvNorm(Object.assign({},old,{src,rows,cols,vals,fz,fsel,show,sort,top:Math.round(Math.max(0,Math.min(1000,Number(o.top)||0))),rest:!!o.rest}));u.pvViewId=null;u.pvOpen=null;u.pvAi=u.pvAi||{};u.pvAi.note=note;delete u.pvAi.busy;u.pvChart=chart&&!send?chart:null;A.saveUi();A.render();
+    Object.keys(per).forEach(k=>{if(per[k]&&per[k].grp&&per[k].grp!=='m'&&fsel[k]){delete fsel[k];bad.n++;}});const old=cfg();u.pvPrev={cfg:JSON.parse(JSON.stringify(old)),viewId:u.pvViewId||null};u.pv=pvNorm(Object.assign({},old,{src,rows,cols,vals,fz,fsel,flt:{},per,cmp:cmpK,show,sort,top:Math.round(Math.max(0,Math.min(1000,Number(o.top)||0))),rest:!!o.rest}));u.pvViewId=null;u.pvOpen=null;u.pvAi=u.pvAi||{};u.pvAi.note=note;delete u.pvAi.busy;u.pvChart=chart&&!send?chart:null;A.saveUi();A.render();
     if(send){const V=S().views,base=String(o.name||L('Vista IA','AI view')).trim()||L('Vista IA','AI view');let name=base,n=2;while(V.some(v=>v.name===name))name=base+' ('+n+++')';const cur={id:uid(),name,cfg:JSON.parse(JSON.stringify(u.pv))};V.push(cur);u.pvViewId=cur.id;const card={id:uid(),k:'view',ref:cur.id,w:6,show:chart||'table'};
       if(target==='panel'){const I=items(true);if(!I.some(i=>i.k==='view'&&i.ref===cur.id))I.push(card);}else{if(target.startsWith('new:'))target=A.newTarget(target.slice(4));A.sendTo(target,card,cur);}A.commit();A.toast(L(`Vista «${name}» aplicada y enviada`,`View “${name}” applied and sent`));}
   }
-  async function pvAiRun(){const u=U(),st=u.pvAi||(u.pvAi={q:'',note:''}),q=String(st.q||'').trim();delete st.busy;if(!q||pvAiBusy)return;pvAiBusy=true;A.render();try{const P=cfg(),schema=pvAiSchema(P.src),user=JSON.stringify({request:q,schema,current:{src:P.src,rows:P.rows,cols:P.cols,vals:P.vals.map(v=>({m:v.m,agg:v.agg})),fz:P.fz,show:P.show,sort:P.sort,top:P.top,rest:P.rest}});let r;if(pvAimock()){const d=schema.dims,m=schema.meas;r={text:JSON.stringify({src:P.src,rows:d.slice(0,1).map(x=>x.id),cols:d.slice(1,2).map(x=>x.id),vals:m.slice(0,1).map(x=>({m:x.id,agg:'sum'})),fz:[],fsel:{},show:'val',sort:{by:'val',i:0,dir:'desc'},top:5,rest:true,chart:'bar',send:null,name:'Vista IA (ejemplo)',note:'Configuración de ejemplo (modo aimock).'})};}else{if(!A.aiAsk)return; r=await A.aiAsk(pvAiPrompt(),user);}if(r===null)return;await pvAiApply(pvAiParse(r.text));}catch(e){A.alert(e&&e.message||String(e));}finally{pvAiBusy=false;delete st.busy;A.saveUi();A.render();}}
+  async function pvAiRun(){const u=U(),st=u.pvAi||(u.pvAi={q:'',note:''}),q=String(st.q||'').trim();delete st.busy;if(!q||pvAiBusy)return;pvAiBusy=true;A.render();try{const P=cfg(),schema=pvAiSchema(P.src),user=JSON.stringify({request:q,schema,current:{src:P.src,rows:P.rows,cols:P.cols,vals:P.vals.map(v=>({m:v.m,agg:v.agg,show:v.show||'val'})),fz:P.fz,per:P.per,cmp:P.cmp,sort:P.sort,top:P.top,rest:P.rest}});let r;if(pvAimock()){const d=schema.dims,m=schema.meas;r={text:JSON.stringify({src:P.src,rows:d.slice(0,1).map(x=>x.id),cols:d.slice(1,2).map(x=>x.id),vals:m.slice(0,1).map(x=>({m:x.id,agg:'sum'})),fz:[],fsel:{},show:'val',sort:{by:'val',i:0,dir:'desc'},top:5,rest:true,chart:'bar',send:null,name:'Vista IA (ejemplo)',note:'Configuración de ejemplo (modo aimock).'})};}else{if(!A.aiAsk)return; r=await A.aiAsk(pvAiPrompt(),user);}if(r===null)return;await pvAiApply(pvAiParse(r.text));}catch(e){A.alert(e&&e.message||String(e));}finally{pvAiBusy=false;delete st.busy;A.saveUi();A.render();}}
   const cfg = () => { const u = U(); u.pv = pvNorm(u.pv); return u.pv; };
   const zone = (P, z) => z === 'rows' ? P.rows : z === 'cols' ? P.cols : z === 'fz' ? P.fz : P.vals;
-  const pass = (P, o, skip) => P.fz.every(k => { const al = P.fsel[k]; return k === skip || !Array.isArray(al) || al.includes(String(dim(k)[2](o))); });
-  const qok = (P, o) => { const q = norm(P.q); return !q || norm(dimsOf().slice(0, 6).map(d => d[2](o)).join(' ')).includes(q); };
+  const getSel = (P, k) => P.fz.includes(k) ? P.fsel[k] : (P.flt[k] || {}).sel;
+  const setSel = (P, k, s) => { if (P.fz.includes(k)){ if (s) P.fsel[k] = s; else delete P.fsel[k]; } else { const F = P.flt[k] || (P.flt[k] = {}); if (s) F.sel = s; else delete F.sel; } };
+  const valFltOn = x => !!x && (x.op === 'top' || x.op === 'bottom' || x.a != null && (x.op !== 'between' || x.b != null));
+  const hasFlt = (P, k) => Array.isArray(getSel(P, k)) || !!(P.flt[k] && (P.flt[k].lbl && P.flt[k].lbl.txt.trim() || valFltOn(P.flt[k].val))) || !!(P.per[k] && (P.per[k].from || P.per[k].to || P.per[k].rel));
   const rowsOf = src => A.rows(src) || [];
   const srcLabel = src => (A.sources().find(s => s.id === src) || A.sources()[0] || {label:''}).label;
   K.srcLabel = srcLabel;
+  // filas que pasan los filtros (búsqueda, zona Filtros, filtros de campo, rangos de meses y filtros de valor); skip = campo cuyo filtro no se aplica
+  function filterRows(P, all, kf, skip){
+    const tests = [], q = norm(P.q), F = P.flt || {}, RC = [...P.rows, ...P.cols];
+    if (q){ const ds = dimsOf().slice(0, 6).map(d => d[2]); tests.push(o => norm(ds.map(f => f(o)).join(' ')).includes(q)); }
+    P.fz.forEach(k => { if (k === skip) return; const al = P.fsel[k]; if (Array.isArray(al)){ const s = new Set(al.map(String)), f = kf(k); tests.push(o => s.has(f(o))); } });
+    Object.keys(F).forEach(k => { if (k === skip) return; const x = F[k], f = kf(k);
+      if (Array.isArray(x.sel) && !P.fz.includes(k)){ const s = new Set(x.sel); tests.push(o => s.has(f(o))); }
+      if (x.lbl && String(x.lbl.txt || '').trim()){ const t = norm(x.lbl.txt), op = x.lbl.op, memo = new Map();
+        tests.push(o => { const v = f(o); let r = memo.get(v); if (r === undefined){ const a = norm(lab(k, v)), b = norm(v); r = op === 'not' ? !a.includes(t) && !b.includes(t) : op === 'starts' ? a.startsWith(t) || b.startsWith(t) : op === 'eq' ? a === t || b === t : a.includes(t) || b.includes(t); memo.set(v, r); } return r; }); } });
+    Object.keys(P.per || {}).forEach(k => { if (P.per[k].grp === 'ytd' && RC.includes(k)) return; const rg = rangeOf(P, k, all); if (rg) tests.push(o => rg.ok(rg.mon(o))); });
+    let data = tests.length ? all.filter(o => { for (let i = 0; i < tests.length; i++) if (!tests[i](o)) return false; return true; }) : all;
+    Object.keys(F).forEach(k => { const x = F[k].val; if (k === skip || !valFltOn(x) || !mea(x.m)) return;
+      const f = kf(k), vv = P.vals.find(v => v.m === x.m), ag = vv ? vv.agg : 'sum', C = mctx([x.m]), by = new Map(), sc = mfmt(mea(x.m)) === 'pct' ? 100 : 1;
+      data.forEach(o => { const key = f(o); let a = by.get(key); if (!a){ a = C.make(); by.set(key, a); } C.add(a, C.row(o)); });
+      let tot = [...by].map(([key, a]) => [key, C.ev(x.m, ag, a)]), keep;
+      if (x.op === 'top' || x.op === 'bottom'){ tot = tot.filter(t => t[1] != null).sort((p, r) => x.op === 'top' ? r[1] - p[1] : p[1] - r[1]); keep = new Set(tot.slice(0, x.n || 10).map(t => t[0])); }
+      else { const a = x.a / sc, b = x.op === 'between' ? x.b / sc : a, lo = Math.min(a, b), hi = Math.max(a, b);
+        keep = new Set(tot.filter(([, v]) => v != null && (x.op === 'gt' ? v > lo : x.op === 'lt' ? v < lo : v >= lo && v <= hi)).map(t => t[0])); }
+      data = data.filter(o => keep.has(f(o))); });
+    return data;
+  }
+  // valores de un campo con los demás filtros aplicados (para su panel de filtro)
+  const fvals = (P, k) => { const all = rowsOf(P.src), kf = kfOf(P), f = kf(k); return [...new Set(filterRows(P, all, kf, k).map(f))].sort(cmp(k)); };
+  const REST = '\u0000REST', SEP = '\u0001';
   function compute(P){
-    activeSrc = P.src;
-      const data = rowsOf(P.src).filter(o => qok(P, o) && pass(P, o)), R = P.rows, C = P.cols, V = P.vals, SEP = '\u0001', cell = new Map(), orig = V.some(v => { const m = mea(v.m); return m && m[3] && typeof m[3] === 'object' && typeof m[3].calc === 'function'; }) ? new Map() : null, rowT = new Map(), colT = new Map();
-    data.forEach(o => { const rk = R.map(k => String(dim(k)[2](o) ?? '')), ck = C.map(k => String(dim(k)[2](o) ?? '')), vs = V.map(v => { const m = mea(v.m); return m ? m[2](o) : null; });
-      rowT.set(rk.join(SEP), rk); colT.set(ck.join(SEP), ck);
-      for (let i = 0; i <= rk.length; i++) for (let j = 0; j <= ck.length; j++){ const key = `${i}\u0002${j}\u0002${rk.slice(0, i).join(SEP)}\u0002${ck.slice(0, j).join(SEP)}`;
-        let a = cell.get(key); if (!a){ a = V.map(() => []); cell.set(key, a); } vs.forEach((v, n) => a[n].push(v)); if (orig){ let os = orig.get(key); if (!os){ os = []; orig.set(key, os); } os.push(o); } } });
-    const sortT = (m, keys) => { const cs = keys.map(cmp); return [...m.values()].sort((a, b) => { for (let i = 0; i < keys.length; i++){ const r = cs[i](a[i], b[i]); if (r) return r; } return 0; }); };
-    const val = (rp, cp, n) => { const a = cell.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`); if (!a) return null; const m = mea(V[n].m); if (!m) return null; const calc = m[3] && typeof m[3] === 'object' && m[3].calc;
-      return calc ? calc(k => { const z = V.findIndex(v => v.m === k); if (z >= 0) return agg(a[z], 'sum'); const os = orig && orig.get(`${rp.length}\u0002${cp.length}\u0002${rp.join(SEP)}\u0002${cp.join(SEP)}`), mk = mea(k); return os && mk ? agg(os.map(o => mk[2](o)), 'sum') : null; }) : agg(a[n], V[n].agg); };
-    const naturalRows = sortT(rowT, R), restKey = '\u0000REST', orderRows = rows => {
-      if (!R.length || !P.sort) return rows;
+    activeSrc = P.src; granC.clear();
+    const all = rowsOf(P.src), kf = kfOf(P), data = filterRows(P, all, kf), R = P.rows, V = P.vals;
+    const cmpOn = !!(P.cmp && P.cols.includes(P.cmp.k)), C = cmpOn ? [P.cmp.k] : P.cols;
+    const ctx = mctx(V.map(v => v.m)), cell = new Map(), rowT = new Map(), colT = new Map(), RF = R.map(kf), CF = C.map(kf), CMP = new Map([...R, ...C].map(k => [k, cmp(k)]));
+    // acumulado del año: cada fila cuenta en su mes y en los siguientes del mismo año
+    const xp = k => { const pr = P.per && P.per[k]; if (!pr || pr.grp !== 'ytd' || !monthly(k)) return null; const f = kf(k), ms = [...new Set(data.map(f))].filter(isMon).sort(), rg = rangeOf(P, k, all), nx = new Map();
+      ms.forEach((m, i) => { const out = []; for (let j = i; j < ms.length && ms[j].slice(0, 4) === m.slice(0, 4); j++) if (!rg || rg.ok(ms[j])) out.push(ms[j]); nx.set(m, out); });
+      return {next:v => nx.has(v) ? nx.get(v) : !rg || rg.ok(v) ? [v] : []}; };
+    let ab = null;
+    if (cmpOn){ const X0 = xp(C[0]), ks = [...new Set(X0 ? data.flatMap(o => X0.next(CF[0](o))) : data.map(CF[0]))].filter(v => v !== '').sort(CMP.get(C[0]));
+      const a = ks.includes(P.cmp.a) ? P.cmp.a : ks[ks.length - 1], i = ks.indexOf(a), b = ks.includes(P.cmp.b) ? P.cmp.b : i > 0 ? ks[i - 1] : undefined; ab = {a, b, keys:ks}; }
+    const RX = R.map(xp), CX = C.map((k, i) => { const x = xp(k); if (i || !ab) return x; const ok = v => v === ab.a || v === ab.b; return {next:v => (x ? x.next(v) : [v]).filter(ok)}; });
+    const anyX = RX.some(Boolean) || CX.some(Boolean);
+    const expand = (t, X) => { let out = [t]; X.forEach((x, i) => { if (x) out = out.flatMap(a => x.next(a[i]).map(v => { const b = a.slice(); b[i] = v; return b; })); }); return out; };
+    const pre = (vs, n) => { const out = []; for (let i = 0; i <= n; i++) out.push(vs.length === 1 ? [vs[0].slice(0, i).join(SEP)] : [...new Set(vs.map(t => t.slice(0, i).join(SEP)))]); return out; };
+    const put = (m, key, bv) => { let x = m.get(key); if (!x){ x = ctx.make(); m.set(key, x); } ctx.add(x, bv); };
+    const build = (rows0, cm, rT, cT) => { for (let r = 0; r < rows0.length; r++){ const o = rows0[r], rk = RF.map(f => f(o)), ck = CF.map(f => f(o)), rv = anyX ? expand(rk, RX) : [rk], cv = anyX ? expand(ck, CX) : [ck]; if (!rv.length || !cv.length) continue;
+      const bv = ctx.row(o); rv.forEach(t => rT.set(t.join(SEP), t)); cv.forEach(t => cT.set(t.join(SEP), t)); const rp = pre(rv, R.length), cp = pre(cv, C.length);
+      for (let i = 0; i <= R.length; i++) for (const a of rp[i]) for (let j = 0; j <= C.length; j++) for (const b of cp[j]) put(cm, i + '\u0002' + j + '\u0002' + a + '\u0002' + b, bv); } };
+    build(data, cell, rowT, colT);
+    let restCell = null;
+    const raw = (rp, cp, n) => { const a = rp.length && rp[0] === REST ? restCell && restCell.get(cp.length + '\u0002' + cp.join(SEP)) : cell.get(rp.length + '\u0002' + cp.length + '\u0002' + rp.join(SEP) + '\u0002' + cp.join(SEP)); return a ? ctx.ev(V[n].m, V[n].agg, a) : null; };
+    const sortT = (m, keys) => { const cs = keys.map(k => CMP.get(k)); return [...m.values()].sort((a, b) => { for (let i = 0; i < keys.length; i++){ const r = cs[i](a[i], b[i]); if (r) return r; } return 0; }); };
+    const sk = ab && ab.a != null ? [ab.a] : [], sv = (t, i) => raw([t], sk, i);
+    const naturalRows = sortT(rowT, R), orderRows = rows => {
+      if (!R.length || !P.sort) return rows; const c0 = CMP.get(R[0]);
       return rows.slice().sort((a, b) => { let d;
-        if (P.sort.by === 'label') d = cmp(R[0])(a[0], b[0]);
-        else { const x = val([a[0]], [], P.sort.i), y = val([b[0]], [], P.sort.i); d = x == null ? y == null ? 0 : 1 : y == null ? -1 : x < y ? -1 : x > y ? 1 : 0; }
-        if (d && P.sort.dir === 'desc' && (P.sort.by !== 'val' || val([a[0]], [], P.sort.i) != null && val([b[0]], [], P.sort.i) != null)) d = -d;
-        return d || cmp(R[0])(a[0], b[0]); });
+        if (P.sort.by === 'label') d = c0(a[0], b[0]);
+        else { const x = sv(a[0], P.sort.i), y = sv(b[0], P.sort.i); d = x == null ? y == null ? 0 : 1 : y == null ? -1 : x < y ? -1 : x > y ? 1 : 0; }
+        if (d && P.sort.dir === 'desc' && (P.sort.by !== 'val' || sv(a[0], P.sort.i) != null && sv(b[0], P.sort.i) != null)) d = -d;
+        return d || c0(a[0], b[0]); });
     };
     let rows = orderRows(naturalRows), excluded = [];
-    if (R.length && P.top){const groups=[...new Set(rows.map(r=>r[0]))];if(groups.length>P.top){excluded=groups.slice(P.top);const keep=new Set(groups.slice(0,P.top));rows=rows.filter(r=>keep.has(r[0]));if(P.rest)rows.push([restKey,...R.slice(1).map(()=> '')]);}}
-    const restVal = (cp, n) => { const os = data.filter(o => excluded.includes(String(dim(R[0])[2](o) ?? '')) && C.every((k, i) => i >= cp.length || String(dim(k)[2](o) ?? '') === cp[i])); if (!os.length) return null;
-      const m = mea(V[n].m), calc = m && m[3] && typeof m[3] === 'object' && m[3].calc;
-      return calc ? calc(k => { const z = V.findIndex(v => v.m === k), mk = mea(k); return z >= 0 ? agg(os.map(o => mea(V[z].m)[2](o)), 'sum') : mk ? agg(os.map(o => mk[2](o)), 'sum') : null; }) : agg(os.map(o => m[2](o)), V[n].agg); };
-    const outVal = (rp, cp, n) => rp[0] === restKey ? restVal(cp, n) : val(rp, cp, n);
-    return {data, rows, cols:sortT(colT, C), val:outVal, grand:V.map((v, n) => val([], [], n))};
+    if (R.length && P.top){ const groups = [...new Set(rows.map(r => r[0]))]; if (groups.length > P.top){ excluded = groups.slice(P.top); const keep = new Set(groups.slice(0, P.top)); rows = rows.filter(r => keep.has(r[0]));
+      if (P.rest){ rows.push([REST, ...R.slice(1).map(() => '')]); const ex = new Set(excluded), f0 = RF[0]; restCell = new Map();
+        data.forEach(o => { if (!ex.has(f0(o))) return; const ck = CF.map(f => f(o)), cv = anyX ? expand(ck, CX) : [ck]; if (!cv.length) return; const bv = ctx.row(o), cp = pre(cv, C.length); for (let j = 0; j <= C.length; j++) for (const b of cp[j]) put(restCell, j + '\u0002' + b, bv); }); } } }
+    // «Mostrar como»: el «anterior» es el elemento anterior del campo de periodo en columnas (o en filas); sin periodo, el campo más interno de columnas
+    const SH = cmpOn ? V.map(() => 'val') : V.map(v => v.show || 'val');
+    const ax = (() => { if (!SH.some(s => s !== 'val')) return null; let i = C.findIndex(k => dgran(k)); if (i >= 0) return {c:true, i}; i = R.findIndex(k => dgran(k)); if (i >= 0) return {c:false, i}; return C.length ? {c:true, i:C.length - 1} : R.length ? {c:false, i:R.length - 1} : null; })();
+    const ord = ax ? [...new Set([...(ax.c ? colT : rowT).values()].map(t => t[ax.i]))].sort(CMP.get((ax.c ? C : R)[ax.i])) : [], oi = new Map(ord.map((v, i) => [v, i]));
+    // si el campo del «anterior» tiene un rango de meses, el periodo anterior (o el del año anterior) se busca también fuera del rango
+    let cellP = null, ordP = ord, oiP = oi; const axK = ax && (ax.c ? C : R)[ax.i];
+    if (ax && SH.some(s => ['diff', 'diffPct', 'yoy', 'yoyPct'].includes(s)) && P.per[axK] && P.per[axK].grp !== 'ytd' && rangeOf(P, axK, all)){
+      const P2 = Object.assign({}, P, {per:Object.assign({}, P.per, {[axK]:P.per[axK].grp ? {grp:P.per[axK].grp} : {}})}), rT = new Map(), cT = new Map(); cellP = new Map(); build(filterRows(P2, all, kf), cellP, rT, cT);
+      ordP = [...new Set([...(ax.c ? cT : rT).values()].map(t => t[ax.i]))].sort(CMP.get(axK)); oiP = new Map(ordP.map((v, i) => [v, i])); }
+    const rawP = (rp, cp, n) => { if (!cellP) return raw(rp, cp, n); const a = cellP.get(rp.length + '\u0002' + cp.length + '\u0002' + rp.join(SEP) + '\u0002' + cp.join(SEP)); return a ? ctx.ev(V[n].m, V[n].agg, a) : null; };
+    const at = (rp, cp, t2, n) => ax.c ? rawP(rp, t2, n) : rawP(t2, cp, n);
+    const runM = new Map(), run = (rp, cp, n) => { const t = ax.c ? cp : rp; if (t.length <= ax.i || !oi.has(t[ax.i])) return raw(rp, cp, n); const key = n + '\u0002' + rp.length + '\u0002' + cp.length + '\u0002' + rp.join(SEP) + '\u0002' + cp.join(SEP); if (runM.has(key)) return runM.get(key);
+      const i = oi.get(t[ax.i]), x = raw(rp, cp, n); let s = x; if (i > 0){ const t2 = t.slice(); t2[ax.i] = ord[i - 1]; const p = ax.c ? run(rp, t2, n) : run(t2, cp, n); s = p == null ? x : x == null ? p : p + x; } runM.set(key, s); return s; };
+    let sib = null; const rkM = new Map(), rank = (rp, cp, n) => { if (!rp.length || rp[0] === REST) return null; const x = raw(rp, cp, n); if (x == null) return null;
+      if (!sib){ sib = new Map(); rowT.forEach(t => { for (let l = 0; l < t.length; l++){ const pk = l + '\u0002' + t.slice(0, l).join(SEP); let s = sib.get(pk); if (!s){ s = new Set(); sib.set(pk, s); } s.add(t[l]); } }); }
+      const par = rp.slice(0, -1), key = n + '\u0002' + par.length + '\u0002' + par.join(SEP) + '\u0002' + cp.length + '\u0002' + cp.join(SEP); let arr = rkM.get(key);
+      if (!arr){ const s = sib.get(par.length + '\u0002' + par.join(SEP)); arr = s ? [...s].map(v => raw([...par, v], cp, n)).filter(v => v != null).sort((a, b) => b - a) : []; rkM.set(key, arr); }
+      let lo = 0; while (lo < arr.length && arr[lo] > x) lo++; return lo + 1; };
+    let val = (rp, cp, n) => { const s = SH[n]; if (s === 'val') return raw(rp, cp, n); const x = raw(rp, cp, n);
+      if (s === 'pct'){ const g = raw([], [], n); return x == null || !g ? null : x / g; }
+      if (s === 'pctRow'){ const g = raw(rp, [], n); return x == null || !g ? null : x / g; }
+      if (s === 'pctCol'){ const g = raw([], cp, n); return x == null || !g ? null : x / g; }
+      if (s === 'rank') return rank(rp, cp, n);
+      if (!ax) return null; if (s === 'run') return run(rp, cp, n);
+      const t = ax.c ? cp : rp; if (t.length <= ax.i || !oi.has(t[ax.i])) return null;
+      let pk; if (s === 'yoy' || s === 'yoyPct'){ const y = pyoy(t[ax.i]); pk = y != null && oiP.has(y) ? y : null; } else { const i = oiP.get(t[ax.i]); pk = i > 0 ? ordP[i - 1] : null; }
+      if (pk == null) return null; const t2 = t.slice(); t2[ax.i] = pk; const p = at(rp, cp, t2, n);
+      if (s === 'diff' || s === 'yoy') return x == null && p == null ? null : (x || 0) - (p || 0);
+      return x == null || !p ? null : (x - p) / Math.abs(p); };
+    let cols = sortT(colT, C), withTot = C.length > 0, pf = (ct, n) => SHOW_PCT.includes(SH[n]) ? 'pct' : SH[n] === 'rank' ? 'int' : null;
+    if (cmpOn){ const k = C[0], mk = (id, t) => '\u0003' + id + '\u0004' + t;
+      cols = [[mk('a', `${L('Actual', 'Current')} · ${ab.a != null ? lab(k, ab.a) : '—'}`)], [mk('b', `${L('Anterior', 'Previous')} · ${ab.b != null ? lab(k, ab.b) : '—'}`)], [mk('d', L('Diferencia', 'Difference'))], [mk('p', L('% variación', '% change'))]]; withTot = false;
+      val = (rp, cp, n) => { if (!cp.length) return null; const id = cp[0][1], x = ab.a == null ? null : raw(rp, [ab.a], n), y = ab.b == null ? null : raw(rp, [ab.b], n);
+        return id === 'a' ? x : id === 'b' ? y : id === 'd' ? x == null && y == null ? null : (x || 0) - (y || 0) : x == null || !y ? null : (x - y) / Math.abs(y); };
+      pf = ct => ct.length && ct[0][1] === 'p' ? 'pct' : null; }
+    return {data, all, rows, cols, C, withTot, val, raw, pf, M:V.map(v => ctx.MM.get(v.m)), cmp:ab};
   }
+  K.compute = compute;
   function grid(P, X){
-    const R = P.rows, C = P.cols, V = P.vals, cols = (C.length ? X.cols : [[]]).slice(0, 300), withTot = C.length > 0, body = [];
-    const vrow = rp => [...cols.flatMap(ct => V.map((_, n) => ({v:X.val(rp, ct, n), n, heat:true}))), ...(withTot ? V.map((_, n) => ({v:X.val(rp, [], n), n, tot:true})) : [])];
+    const R = P.rows, C = X.C, V = P.vals, cols = (C.length ? X.cols : [[]]).slice(0, 300), withTot = X.withTot, body = [];
+    const vh = ct => !(ct.length && String(ct[0]).charCodeAt(0) === 3 && 'dp'.includes(ct[0][1])), vrow = rp => [...cols.flatMap(ct => V.map((_, n) => ({v:X.val(rp, ct, n), n, ct, heat:vh(ct)}))), ...(withTot ? V.map((_, n) => ({v:X.val(rp, [], n), n, ct:[], tot:true})) : [])];
     if (!R.length) body.push({lv:-1, labels:[L('Total', 'Total')], cells:vrow([])});
     else { let prev = [];
-      X.rows.forEach(t => { let ch = false, isRest = t[0] === '\u0000REST';
+      X.rows.forEach(t => { let ch = false, isRest = t[0] === REST;
         for (let l = 0; l < R.length - 1; l++) if (!isRest && (ch || prev[l] !== t[l])){ ch = true; const rp = t.slice(0, l + 1);
           body.push({lv:l, grp:true, labels:R.map((k, i) => i === l ? lab(k, t[i]) : ''), cells:P.sub ? vrow(rp).map(c => ({...c, heat:false})) : vrow(rp).map(c => ({...c, v:null}))}); }
         body.push({lv:R.length - 1, rest:isRest, labels:R.map((k, i) => isRest ? (i === 0 ? L('Resto', 'Rest') : '') : i === R.length - 1 ? lab(k, t[i]) : ''), full:R.map((k, i) => isRest ? (i === 0 ? L('Resto', 'Rest') : '') : lab(k, t[i])), cells:vrow(t)}); prev = t; }); }
-    return {cols, withTot, body, foot:R.length ? vrow([]).map(c => ({...c, heat:false})) : null, truncated:C.length && X.cols.length > 300 ? X.cols.length : 0};
+    return {cols, C, withTot, body, foot:R.length ? vrow([]).map(c => ({...c, heat:false})) : null, truncated:C.length && X.cols.length > 300 ? X.cols.length : 0};
   }
-  const pvFmt = (v, P, vd, X) => { if (v == null) return ''; if (P.show === 'pct' && X && X.grand[vd.n] ) v = v / X.grand[vd.n] * 100; if (P.show === 'pct') return A.fmtN(v, 1) + ' %';
-    const vv = P.vals[vd.n]; if (vv.m === 'n' || vv.agg === 'cnt') return A.fmtN(v, 0); const m = mea(vv.m), f = m && m[3]; if (f === 'f4') return A.fmtN(v, 4); if (f === 'pct' || f && f.fmt === 'pct') return fmtv(v, 'pct'); return A.fmt(v); };
-  const pctOK = P => P.vals.every(v => v.agg === 'sum' || v.agg === 'cnt');
+  const pvFmt = (v, P, c, X) => { if (v == null || typeof v === 'number' && !isFinite(v)) return ''; const f = X.pf(c.ct || [], c.n); if (f === 'pct') return fmtv(v, 'pct'); if (f === 'int') return A.fmtN(v, 0);
+    const vv = P.vals[c.n]; if (vv.m === 'n' || vv.agg === 'cnt') return A.fmtN(v, 0); const g = mfmt(X.M[c.n]); if (g === 'f4') return A.fmtN(v, 4); if (g === 'pct') return fmtv(v, 'pct'); if (g === 'num') return A.fmtN(v, 2); return A.fmt(v); };
+  // nombre de columna para la tabla / Excel
+  const colHead = (G, ct, v, V) => [...ct.map((x, i) => lab(G.C[i], x)), V.length > 1 || !G.C.length ? valName(v) : ''].filter(Boolean).join(' · ');
   function headHTML(P, G){
-    const R = P.rows, C = P.cols, V = P.vals, nH = Math.max(1, C.length + (V.length > 1 || !C.length ? 1 : 0)); let h = '';
+    const R = P.rows, C = G.C, V = P.vals, nH = Math.max(1, C.length + (V.length > 1 || !C.length ? 1 : 0)); let h = '';
     for (let i = 0; i < nH; i++){
       let tr = i === 0 ? (R.length ? R.map(k => `<th rowspan="${nH}">${esc(dim(k)[1])}</th>`).join('') : `<th rowspan="${nH}"></th>`) : '';
       if (i < C.length){ let a = 0; while (a < G.cols.length){ const pre = G.cols[a].slice(0, i + 1).join('\u0001'); let b = a; while (b < G.cols.length && G.cols[b].slice(0, i + 1).join('\u0001') === pre) b++;
@@ -490,29 +674,60 @@ function makeKit(A){
       h += `<tr>${tr}</tr>`; }
     return h;
   }
-  const chip = (src, label, used, extra = '') => `<span class="pvchip${used ? ' used' : ''}" draggable="true" data-drag="${src}" title="${esc(L('Arrástralo a Filas, Columnas, Valores o Filtros (o haz clic para añadirlo)', 'Drag it to Rows, Columns, Values or Filters (or click to add it)'))}">${extra}${esc(label)}</span>`;
+  const chip = (src, label, used, extra = '') => `<span class="pvchip${used ? ' used' : ''}" draggable="true" data-drag="${esc(src)}" title="${esc(L('Arrástralo a Filas, Columnas, Valores o Filtros (o haz clic para añadirlo)', 'Drag it to Rows, Columns, Values or Filters (or click to add it)'))}">${extra}${esc(label)}</span>`;
+  const GRP_SHORT = () => ({m:L('mes', 'month'), q:L('trim.', 'qtr'), y:L('año', 'year'), ytd:L('acum. año', 'YTD')});
+  // panel ▾ de un campo: valores con buscador, filtro de etiqueta, filtro de valor y, si es de periodo, agrupación y rango de meses
+  function filterPanel(P, k, all){
+    const u = U(), d = dim(k), inFz = P.fz.includes(k), F = P.flt[k] || {}, sel = getSel(P, k), g = dgran(k), pr = P.per[k] || {}, q = norm(u.pvFq || ''), ek = esc(k);
+    const vals = fvals(P, k), shown = vals.slice(0, 1000);
+    const opt = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" ${String(cur ?? '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    let per = '';
+    if (g === 'm' || g === 'd'){ const ms = [...new Set(all.map(o => { const v = String(d[2](o) ?? ''); return MRE.test(v) ? v.slice(0, 7) : ''; }).filter(Boolean))].sort(), mo = [['', '—'], ...ms.map(m => [m, monLab(m)])], rg = rangeOf(P, k, all);
+      per = `<div class="pvfsec"><b>${L('Periodo', 'Period')}</b><label>${L('Agrupar por', 'Group by')} <select class="cell" data-kitf="pgrp" data-k="${ek}">${opt([['', g === 'd' ? L('Fecha (sin agrupar)', 'Date (ungrouped)') : L('Mes', 'Month')], ...(g === 'd' ? [['m', L('Mes', 'Month')]] : []), ['q', L('Trimestre', 'Quarter')], ['y', L('Año', 'Year')], ['ytd', L('Acumulado del año (YTD)', 'Year to date (YTD)')]], pr.grp)}</select></label>
+        <label>${L('Desde', 'From')} <select class="cell" data-kitf="pfrom" data-k="${ek}">${opt(mo, pr.from)}</select></label><label>${L('Hasta', 'To')} <select class="cell" data-kitf="pto" data-k="${ek}">${opt(mo, pr.to)}</select></label>
+        <span class="seg">${[['l3', L('Últimos 3 meses', 'Last 3 months')], ['l6', L('Últimos 6', 'Last 6')], ['l12', L('Últimos 12', 'Last 12')], ['cy', L('Año en curso', 'Current year')], ['', L('Todo', 'All')]].map(([v, l]) => `<button data-kit="pvRel" data-k="${ek}" data-v="${v}" class="${v ? pr.rel === v ? 'on' : '' : !pr.rel && !pr.from && !pr.to ? 'on' : ''}">${l}</button>`).join('')}</span>
+        ${rg && ms.length ? `<span class="tag">${esc(monLab(rg.from || ms[0]))} – ${esc(monLab(rg.to || ms[ms.length - 1]))}${pr.rel ? ' · ' + L('respecto al último mes con datos', 'relative to the latest month with data') : ''}</span>` : ''}</div>`; }
+    const lf = F.lbl || {}, vf = F.val || {}, top = vf.op === 'top' || vf.op === 'bottom', ms2 = measOf(), mOrd = [...P.vals.map(v => v.m), ...ms2.map(m => m[0])].filter((x, i, a) => a.indexOf(x) === i);
+    const lbl = `<div class="pvfsec"><b>${L('Etiqueta', 'Label')}</b><select class="cell" data-kitf="flbl" data-k="${ek}">${opt([['', '—'], ['has', L('contiene', 'contains')], ['not', L('no contiene', 'does not contain')], ['starts', L('empieza por', 'begins with')], ['eq', L('es igual a', 'equals')]], lf.op)}</select>
+      <input class="cell" data-kitf="flblt" data-k="${ek}" value="${esc(lf.txt || '')}" placeholder="${esc(L('texto', 'text'))}" style="width:170px"></div>`;
+    const vfl = `<div class="pvfsec"><b>${L('Valor', 'Value')}</b><select class="cell" data-kitf="fvop" data-k="${ek}">${opt([['', '—'], ['gt', L('mayor que', 'greater than')], ['lt', L('menor que', 'less than')], ['between', L('entre', 'between')], ['top', L('N primeros', 'Top N')], ['bottom', L('N últimos', 'Bottom N')]], vf.op)}</select>
+      ${vf.op ? `<select class="cell" data-kitf="fvm" data-k="${ek}" style="max-width:240px">${opt(mOrd.map(m => [m, (ms2.find(x => x[0] === m) || [0, m])[1]]), vf.m)}</select>${top ? `<label>N <input class="cell" type="number" min="1" max="1000" style="width:70px" data-kitf="fvn" data-k="${ek}" value="${vf.n || 10}"></label>` : `<input class="cell" style="width:110px" data-kitf="fva" data-k="${ek}" value="${vf.a == null ? '' : vf.a}" placeholder="0">${vf.op === 'between' ? ` ${L('y', 'and')} <input class="cell" style="width:110px" data-kitf="fvb" data-k="${ek}" value="${vf.b == null ? '' : vf.b}" placeholder="0">` : ''}${mfmt(mea(vf.m)) === 'pct' ? ' %' : ''}`}` : ''}
+      <span class="tag">${L('sobre el total de cada elemento', 'on the total of each item')}</span></div>`;
+    const list = `<div class="pvfsec"><b>${L('Elementos', 'Items')}</b><input class="cell" data-kitfq="1" placeholder="${esc(L('Buscar…', 'Search…'))}" value="${esc(u.pvFq || '')}" style="width:190px">
+      <button data-kit="pvFall" data-k="${ek}">${L('Seleccionar todo', 'Select all')}</button><button data-kit="pvFnone" data-k="${ek}">${L('Ninguno', 'None')}</button><span class="tag">${Array.isArray(sel) ? `${sel.filter(v => vals.includes(v)).length} / ${vals.length}` : `${L('todos', 'all')} (${vals.length})`}</span></div>
+      <div class="pvfvals">${shown.map(v => { const t = lab(k, v), nt = norm(t + ' ' + v); return `<label class="row" data-t="${esc(nt)}"${q && !nt.includes(q) ? ' hidden' : ''}><input type="checkbox" data-kitf="fv" data-v="${esc(v)}" data-k="${ek}" ${!Array.isArray(sel) || sel.includes(v) ? 'checked' : ''}> ${esc(t)}</label>`; }).join('')}</div>
+      ${vals.length > shown.length ? `<p class="tag">${L(`Se muestran 1000 de ${vals.length}: usa el buscador o el filtro de etiqueta.`, `Showing 1000 of ${vals.length}: use the search or the label filter.`)}</p>` : ''}`;
+    return `<div class="pvfilter"><div class="ehead"><b>${L('Campo', 'Field')} · ${esc(d[1])}</b>${inFz ? `<span class="tag">${L('(zona Filtros)', '(Filters zone)')}</span>` : ''}<span class="sp"></span>
+      ${hasFlt(P, k) ? `<button data-kit="pvFclr" data-k="${ek}">${L('Quitar filtros', 'Clear filters')}</button>` : ''}<button class="primary" data-kit="pvFclose">${L('Cerrar', 'Close')}</button></div>${per}${lbl}${vfl}${list}</div>`;
+  }
   K.pivotView = () => {
-    const P = cfg(), all = rowsOf(P.src), u = U(), srcs = A.sources();
+    const P = cfg(), u = U(), srcs = A.sources();
     const aiOn=!!A.aiAsk||pvAimock(), ai=u.pvAi||{};delete ai.busy;const aiBar=aiOn?`<div class="pvAi"><div class="row"><b>${L('✨ Pedir a la IA','✨ Ask AI')}</b><input class="cell" data-ai-ask placeholder="${esc(L('gasto por cuenta y mes de 2025, las 10 mayores, en gráfico de barras, al panel','spend by account and month in 2025, top 10, as a bar chart, to dashboard'))}" value="${esc(ai.q||'')}"><button class="primary" data-kit="pvAi" ${pvAiBusy?'disabled':''}>${pvAiBusy?L('Pensando…','Thinking…'):L('Pedir','Ask')}</button></div>${ai.note||u.pvPrev?`<div class="tag">${esc(ai.note||'')}${u.pvPrev?` <button data-kit="pvAiUndo">${L('Deshacer','Undo')}</button>`:''}</div>`:''}</div>`:'';
-    if (P.show === 'pct' && !pctOK(P)) P.show = 'val';
-    const X = compute(P), G = grid(P, X), V = P.vals, used = new Set([...P.rows, ...P.cols, ...P.fz]);
+    const X = compute(P), all = X.all, G = grid(P, X), V = P.vals, used = new Set([...P.rows, ...P.cols, ...P.fz]), kf = kfOf(P);
     const views = S().views, cur = views.find(v => v.id === u.pvViewId), modified = cur && JSON.stringify(pvNorm(cur.cfg)) !== JSON.stringify(P), pinned = cur && (S().panel.items || []).some(i => i.k === 'view' && i.ref === cur.id);
+    activeSrc = P.src;   // pvNorm de la vista guardada cambia el origen activo
+    const SHL = PV_SHOW();
     const zn = (z, title, hint) => { const a = zone(P, z);
       return `<div class="pvzone" data-zone="${z}"><div class="pvzh">${title}</div><div class="pvzb">${a.map((it, i) => {
-        if (z === 'vals') return `<span class="pvchip val" draggable="true" data-drag="z:vals:${i}" data-i="${i}">${mea(it.m)[3] && typeof mea(it.m)[3] === 'object' && mea(it.m)[3].calc ? '' : `<select data-kitf="agg" data-i="${i}">${PV_AGG().map(([k, l]) => `<option value="${k}" ${it.agg === k ? 'selected' : ''}>${l}</option>`).join('')}</select> `}${esc(mea(it.m)[1])}<button class="x" data-kit="pvRm" data-zone="vals" data-i="${i}">×</button></span>`;
-        const sel = P.fsel[it], nAll = z === 'fz' ? new Set(all.map(o => String(dim(it)[2](o)))).size : 0;
-        return `<span class="pvchip${z === 'fz' && Array.isArray(sel) ? ' filtered' : ''}" draggable="true" data-drag="z:${z}:${i}" data-i="${i}">${z === 'fz' ? `<a href="#" data-kit="pvFopen" data-k="${it}">${esc(dim(it)[1])} <b>${Array.isArray(sel) ? `${sel.length}/${nAll}` : L('todos', 'all')}</b> ▾</a>` : esc(dim(it)[1])}<button class="x" data-kit="pvRm" data-zone="${z}" data-i="${i}">×</button></span>`; }).join('') || `<span class="tag">${hint}</span>`}</div></div>`; };
-    let fp = '';
-    if (u.pvOpen && P.fz.includes(u.pvOpen)){ const k = u.pvOpen, d = dim(k), sel = P.fsel[k], vals = [...new Set(all.filter(o => qok(P, o) && pass(P, o, k)).map(o => String(d[2](o))))].sort(cmp(k));
-      fp = `<div class="pvfilter"><div class="ehead"><b>${L('Filtro', 'Filter')} · ${esc(d[1])}</b><span class="sp"></span><button data-kit="pvFall" data-k="${k}">${L('Todos', 'All')}</button><button data-kit="pvFnone" data-k="${k}">${L('Ninguno', 'None')}</button><button class="primary" data-kit="pvFclose">${L('Cerrar', 'Close')}</button></div>
-        <div class="pvfvals">${vals.map(v => `<label class="row"><input type="checkbox" data-kitf="fv" data-v="${esc(v)}" data-k="${k}" ${!Array.isArray(sel) || sel.includes(v) ? 'checked' : ''}> ${esc(lab(k, v))}</label>`).join('')}</div></div>`; }
+        if (z === 'vals'){ const m = mea(it.m); return `<span class="pvchip val" draggable="true" data-drag="z:vals:${i}" data-i="${i}">${calcOf(m) ? '<i class="pvcf">ƒ</i>' : `<select data-kitf="agg" data-i="${i}">${PV_AGG().map(([k, l]) => `<option value="${k}" ${it.agg === k ? 'selected' : ''}>${l}</option>`).join('')}</select> `}${esc(m[1])}
+          <select class="pvshow${it.show ? ' on' : ''}" data-kitf="vshow" data-i="${i}" title="${esc(L('Mostrar como', 'Show as'))}">${SHL.map(([k, l]) => `<option value="${k}" ${(it.show || 'val') === k ? 'selected' : ''}>${esc(k === 'val' ? L('como valor', 'as value') : l)}</option>`).join('')}</select><button class="x" data-kit="pvRm" data-zone="vals" data-i="${i}">×</button></span>`; }
+        const f = hasFlt(P, it), pr = P.per[it] || {}, gs = pr.grp && monthly(it) ? GRP_SHORT()[pr.grp] : '', sel = getSel(P, it), nAll = z === 'fz' ? new Set(all.map(kf(it))).size : 0;
+        const badge = z === 'fz' ? ` <b>${Array.isArray(sel) ? `${sel.length}/${nAll}` : L('todos', 'all')}</b>` : f ? ' <b>⧩</b>' : '';
+        return `<span class="pvchip${f ? ' filtered' : ''}${u.pvOpen === it ? ' open' : ''}" draggable="true" data-drag="z:${z}:${i}" data-i="${i}"><a href="#" data-kit="pvFopen" data-k="${esc(it)}" title="${esc(L('Filtrar, agrupar o elegir los meses de este campo', 'Filter, group or choose the months of this field'))}">${esc(dim(it)[1])}${gs ? ` <span class="pvg">${esc(gs)}</span>` : ''}${badge} ▾</a><button class="x" data-kit="pvRm" data-zone="${z}" data-i="${i}">×</button></span>`; }).join('') || `<span class="tag">${hint}</span>`}</div></div>`; };
+    const fp = u.pvOpen && used.has(u.pvOpen) ? filterPanel(P, u.pvOpen, all) : '';
     const R = P.rows, lead = Math.max(1, R.length);
     const mx = V.map((_, n) => Math.max(0, ...G.body.filter(r=>!r.rest).flatMap(r => r.cells.filter(c => c.n === n && c.heat && c.v != null).map(c => Math.abs(c.v)))));
-    const td = c => { const a = !c.rest && c.heat && P.heat && c.v != null && mx[c.n] ? Math.round(Math.abs(c.v) / mx[c.n] * 38) : 0;
-      return `<td class="num${c.tot ? ' bl' : ''}"${a ? ` style="background:color-mix(in srgb, var(--accent) ${a}%, transparent)"` : ''}>${c.tot ? '<b>' : ''}${pvFmt(c.v, P, c, X)}${c.tot ? '</b>' : ''}</td>`; };
+    const td = c => { const a = !c.rest && c.heat && P.heat && c.v != null && mx[c.n] ? Math.round(Math.abs(c.v) / mx[c.n] * 38) : 0, neg = c.v != null && c.v < 0 && X.pf(c.ct || [], c.n) === 'pct';
+      return `<td class="num${c.tot ? ' bl' : ''}${neg ? ' pvneg' : ''}"${a ? ` style="background:color-mix(in srgb, var(--accent) ${a}%, transparent)"` : ''}>${c.tot ? '<b>' : ''}${pvFmt(c.v, P, c, X)}${c.tot ? '</b>' : ''}</td>`; };
     const body = G.body.map(r => `<tr class="${r.grp ? 'grp' : ''}">${R.length ? r.labels.map(l => `<td>${esc(l)}</td>`).join('') : `<td><b>${esc(r.labels[0])}</b></td>`}${r.cells.map(c=>td({...c,rest:r.rest})).join('')}</tr>`).join('');
     const foot = G.foot ? `<tfoot><tr><td colspan="${lead}">Total</td>${G.foot.map(c => `<td class="num${c.tot ? ' bl' : ''}">${pvFmt(c.v, P, c, X)}</td>`).join('')}</tr></tfoot>` : '';
-    const sum = [[L('Filtros', 'Filters'), P.fz.map(k => dim(k)[1] + (Array.isArray(P.fsel[k]) ? ` (${P.fsel[k].length})` : '')).join(', ')], [L('Filas', 'Rows'), P.rows.map(k => dim(k)[1]).join(' › ')], [L('Columnas', 'Columns'), P.cols.map(k => dim(k)[1]).join(' › ')], [L('Valores', 'Values'), V.map(valName).join(', ')], [L('Orden / Top', 'Sort / Top'), `${P.sort ? `${P.sort.by === 'label' ? L('Etiqueta', 'Label') : valName(V[P.sort.i])} ${P.sort.dir === 'asc' ? '↑' : '↓'}` : L('natural', 'natural')}${P.top ? ` · ${P.top}${P.rest ? ' + ' + L('Resto', 'Rest') : ''}` : ''}`]];
+    const fl = [...P.rows, ...P.cols].filter(k => hasFlt(P, k)).map(k => dim(k)[1]);
+    const sum = [[L('Filtros', 'Filters'), [...P.fz.map(k => dim(k)[1] + (Array.isArray(P.fsel[k]) ? ` (${P.fsel[k].length})` : '')), ...fl.map(n => n + ' ⧩')].join(', ')], [L('Filas', 'Rows'), P.rows.map(k => dim(k)[1]).join(' › ')], [L('Columnas', 'Columns'), P.cols.map(k => dim(k)[1]).join(' › ') + (P.cmp ? ` (${L('comparando periodos', 'comparing periods')})` : '')], [L('Valores', 'Values'), V.map(valName).join(', ')], [L('Orden / Top', 'Sort / Top'), `${P.sort ? `${P.sort.by === 'label' ? L('Etiqueta', 'Label') : valName(V[P.sort.i])} ${P.sort.dir === 'asc' ? '↑' : '↓'}` : L('natural', 'natural')}${P.top ? ` · ${P.top}${P.rest ? ' + ' + L('Resto', 'Rest') : ''}` : ''}`]];
+    const allShow = V.length && V.every(v => (v.show || 'val') === (V[0].show || 'val')) ? V[0].show || 'val' : '';
+    const pcols = P.cols.filter(k => dgran(k)), ck = X.cmp ? X.cmp.keys : [];
+    const cmpCtl = pcols.length ? `<label class="row"><input type="checkbox" data-kitf="cmpOn" ${P.cmp ? 'checked' : ''}> ${L('Comparar periodos', 'Compare periods')}</label>${P.cmp ? `${pcols.length > 1 ? `<select class="cell" style="width:auto" data-kitf="cmpK">${pcols.map(k => `<option value="${esc(k)}" ${P.cmp.k === k ? 'selected' : ''}>${esc(dim(k)[1])}</option>`).join('')}</select>` : ''}
+        <select class="cell" style="width:auto" data-kitf="cmpA" title="${esc(L('Periodo actual', 'Current period'))}"><option value="">${L('el último', 'the latest')}${X.cmp && X.cmp.a != null ? ` (${esc(lab(P.cmp.k, X.cmp.a))})` : ''}</option>${ck.map(v => `<option value="${esc(v)}" ${P.cmp.a === v ? 'selected' : ''}>${esc(lab(P.cmp.k, v))}</option>`).join('')}</select>
+        <span class="tag">${L('frente a', 'vs')}</span><select class="cell" style="width:auto" data-kitf="cmpB" title="${esc(L('Periodo con el que se compara', 'Period to compare with'))}"><option value="">${L('el anterior', 'the previous one')}${X.cmp && X.cmp.b != null && !P.cmp.b ? ` (${esc(lab(P.cmp.k, X.cmp.b))})` : ''}</option>${ck.map(v => `<option value="${esc(v)}" ${P.cmp.b === v ? 'selected' : ''}>${esc(lab(P.cmp.k, v))}</option>`).join('')}</select>${P.cols.length > 1 ? `<span class="tag">${L('(las demás columnas no se usan al comparar)', '(the other columns are not used when comparing)')}</span>` : ''}` : ''}` : '';
     return `<div class="kit-scope"><div class="card"><div class="ehead"><h2>${L('Análisis', 'Analysis')}</h2>
         ${srcs.length > 1 ? `<label class="row tag">${L('Datos', 'Data')} <select class="cell" style="width:auto;max-width:260px" data-kitf="src">${srcs.map(s => `<option value="${esc(s.id)}" ${s.id === P.src ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></label>` : ''}
         <span class="muted">${X.data.length} ${L('de', 'of')} ${all.length}</span><span class="sp"></span>
@@ -525,16 +740,19 @@ function makeKit(A){
         <button data-kit="pvReset">${L('Restablecer', 'Reset')}</button></div>
       ${aiBar}<div class="pvcfg"><div class="pvbar" data-kit="pvToggle"><span class="pvcaret">${u.pvColl ? '▸' : '▾'}</span><b>${L('Campos, filtros y valores', 'Fields, filters and values')}</b>
         ${u.pvColl ? `<span class="pvsum">${sum.filter(([, v]) => v).map(([l, v]) => `<span><span class="muted">${l}:</span> ${esc(v)}</span>`).join('')}</span>` : `<span class="tag">${L('pulsa para plegar', 'click to collapse')}</span>`}</div>
-      ${u.pvColl ? '' : `<div class="pvwrap"><div class="pvfields" data-zone="list"><div class="pvzh">${L('Campos', 'Fields')} <span class="tag">${L('(arrástralos; suéltalos aquí para quitarlos)', '(drag them; drop here to remove)')}</span></div>
-          <div class="pvlist">${dimsOf().map(d => chip('d:' + d[0], d[1], used.has(d[0]))).join('')}</div>
+      ${u.pvColl ? '' : `<p class="tag pvhelp">${L('Arrastra campos a Filas, Columnas o Filtros y medidas a Valores. Con ▾ en cada campo filtras sus elementos (lista, texto o importe), agrupas fechas por mes, trimestre, año o acumulado del año y eliges el rango de meses; en cada valor, «Mostrar como» da % del total, variación con el periodo anterior o con el año anterior, acumulado o ranking. «Comparar periodos» pone Actual | Anterior | Diferencia | % y «+ Campo calculado» crea medidas con fórmula (p. ej. res / rev).', 'Drag fields to Rows, Columns or Filters and measures to Values. Use ▾ on each field to filter its items (list, text or amount), group dates by month, quarter, year or year-to-date and choose the month range; on each value, “Show as” gives % of total, change from the previous period or last year, running total or rank. “Compare periods” adds Current | Previous | Difference | % and “+ Calculated field” creates measures with a formula (e.g. res / rev).')}</p>
+        <div class="pvwrap"><div class="pvfields" data-zone="list"><div class="pvzh">${L('Campos', 'Fields')} <span class="tag">${L('(arrástralos; suéltalos aquí para quitarlos)', '(drag them; drop here to remove)')}</span></div>
+          <div class="pvlist">${dimsOf().map(d => chip('d:' + d[0], d[1], used.has(d[0]), dgran(d[0]) ? '◷ ' : '')).join('')}</div>
           <div class="pvzh" style="margin-top:8px">${L('Medidas', 'Measures')}</div>
-          <div class="pvlist">${measOf().map(m => chip('m:' + m[0], m[1], V.some(v => v.m === m[0]), '∑ ')).join('')}</div></div>
+          <div class="pvlist">${measOf().map(m => chip('m:' + m[0], m[1], V.some(v => v.m === m[0]), m[3] && m[3].kc ? 'ƒ ' : '∑ ')).join('')}</div>
+          <button class="ghost pvcfbtn" data-kit="pvCalc">＋ ${L('Campo calculado', 'Calculated field')}${cfList().length ? ` (${cfList().length})` : ''}</button></div>
         <div class="pvzones">${zn('fz', L('Filtros', 'Filters'), L('Arrastra aquí para filtrar', 'Drag here to filter'))}${zn('cols', L('Columnas', 'Columns'), L('Arrastra aquí campos para las columnas', 'Drag fields here for the columns'))}${zn('rows', L('Filas', 'Rows'), L('Arrastra aquí campos para las filas', 'Drag fields here for the rows'))}${zn('vals', L('Valores', 'Values'), L('Arrastra aquí medidas', 'Drag measures here'))}</div></div>${fp}`}</div>
       <div class="pvctl"><input class="cell" style="width:220px" placeholder="${esc(L('Buscar', 'Search'))}" data-kitq="1" value="${esc(P.q)}">
         ${R.length ? `<label>${L('Ordenar', 'Sort')} <select class="cell" style="width:auto" data-kitf="sort"><option value="" ${!P.sort ? 'selected' : ''}>${L('— natural —', '— natural —')}</option><option value="label" ${P.sort && P.sort.by === 'label' ? 'selected' : ''}>${L('Etiqueta', 'Label')}</option>${V.map((v, i) => `<option value="val:${i}" ${P.sort && P.sort.by === 'val' && P.sort.i === i ? 'selected' : ''}>${esc(valName(v))}</option>`).join('')}</select></label>
         <select class="cell" style="width:auto" data-kitf="sortdir" aria-label="${esc(L('Dirección', 'Direction'))}" ${P.sort ? '' : 'disabled'}><option value="asc" ${!P.sort || P.sort.dir === 'asc' ? 'selected' : ''}>↑ ${L('asc', 'asc')}</option><option value="desc" ${P.sort && P.sort.dir === 'desc' ? 'selected' : ''}>↓ ${L('desc', 'desc')}</option></select>
         <label>${L('Top', 'Top')} <input class="cell" type="number" min="0" max="1000" step="1" style="width:72px" data-kitf="top" value="${P.top}"></label>${P.top ? `<label class="row"><input type="checkbox" data-kitf="rest" ${P.rest ? 'checked' : ''}> ${L('Resto', 'Rest')}</label>` : ''}` : ''}
-        <label>${L('Mostrar', 'Show')} <select class="cell" style="width:auto" data-kitf="show"><option value="val" ${P.show === 'val' ? 'selected' : ''}>${L('Valores', 'Values')}</option>${pctOK(P) ? `<option value="pct" ${P.show === 'pct' ? 'selected' : ''}>${L('% del total', '% of total')}</option>` : ''}</select></label>
+        ${V.length ? `<label>${L('Mostrar', 'Show')} <select class="cell" style="width:auto" data-kitf="show">${allShow ? '' : `<option value="" selected>${L('— varios —', '— mixed —')}</option>`}${SHL.map(([k, l]) => `<option value="${k}" ${allShow === k ? 'selected' : ''}>${esc(k === 'val' ? L('Valores', 'Values') : l)}</option>`).join('')}</select></label>` : ''}
+        ${cmpCtl}
         <label class="row"><input type="checkbox" data-kitf="sub" ${P.sub ? 'checked' : ''}> ${L('subtotales', 'subtotals')}</label><label class="row"><input type="checkbox" data-kitf="heat" ${P.heat ? 'checked' : ''}> ${L('mapa de calor', 'heat map')}</label>
         <span class="sp" style="flex:1"></span><button data-kit="pvSwap">${L('⇄ Filas / columnas', '⇄ Rows / columns')}</button><button data-kit="pvXls">${L('Exportar vista a Excel', 'Export view to Excel')}</button></div></div>
       ${G.truncated ? `<div class="alert">${L(`Hay ${G.truncated} columnas; se muestran las 300 primeras.`, `There are ${G.truncated} columns; the first 300 are shown.`)}</div>` : ''}
@@ -542,34 +760,83 @@ function makeKit(A){
   };
   function pvMove(src, zn, idx){
     const P = cfg();
-    if (src.startsWith('m:')){ if (zn !== 'vals') return; const m = mea(src.slice(2)); P.vals.splice(idx ?? P.vals.length, 0, {m:src.slice(2), agg:m && m[3] === 'f4' ? 'avg' : 'sum'}); return done(); }
+    if (src.startsWith('m:')){ if (zn !== 'vals') return; const m = mea(src.slice(2)); if (!m) return; P.vals.splice(idx ?? P.vals.length, 0, {m:src.slice(2), agg:m[3] === 'f4' ? 'avg' : 'sum'}); return done(); }
     let item;
     if (src.startsWith('d:')) item = src.slice(2);
     else { const [, z, i] = src.split(':'), a = zone(P, z); item = a[+i];
       if (z === 'vals'){ const sorted=P.sort&&P.sort.by==='val'?P.vals[P.sort.i]?.m:null;a.splice(+i, 1); if (zn === 'vals'){ if (idx != null && idx > +i) idx--; P.vals.splice(idx ?? P.vals.length, 0, item); }if(sorted){const si=P.vals.findIndex(v=>v.m===sorted);if(si<0)P.sort=null;else P.sort.i=si;} return done(); }
       if (zn === z && idx != null && idx > +i) idx--; }
-    if (zn === 'vals') return;
+    if (zn === 'vals' || item == null) return;
+    const prevSel = getSel(P, item);
     ['rows', 'cols', 'fz'].forEach(z => { const a = zone(P, z), k = a.indexOf(item); if (k >= 0) a.splice(k, 1); });
     if (zn !== 'list'){ const a = zone(P, zn); a.splice(Math.min(idx ?? a.length, a.length), 0, item); }
-    if (!P.fz.includes(item)){ delete P.fsel[item]; if (U().pvOpen === item) U().pvOpen = null; }
+    // la selección de elementos va con el campo aunque cambie de zona (Filtros ↔ filas/columnas)
+    delete P.fsel[item]; if (P.flt[item]) delete P.flt[item].sel;
+    if ([...P.rows, ...P.cols, ...P.fz].includes(item)){ if (Array.isArray(prevSel)) setSel(P, item, prevSel); }
+    else { delete P.flt[item]; delete P.per[item]; if (U().pvOpen === item) U().pvOpen = null; }
     done();
   }
   function done(){ A.saveUi(); A.render(); }
   // datos de una configuración en forma de tabla (para el panel, la imagen y la presentación)
   function viewTable(P){
-    const X = compute(P), G = grid(P, X), V = P.vals, R = P.rows, C = P.cols;
-    const head = [...(R.length ? R.map(k => dim(k)[1]) : ['']), ...G.cols.flatMap(ct => V.map(v => [...ct.map((x, i) => lab(C[i], x)), V.length > 1 || !C.length ? valName(v) : ''].filter(Boolean).join(' · '))), ...(G.withTot ? V.map(v => 'Total' + (V.length > 1 ? ' · ' + valName(v) : '')) : [])];
+    const X = compute(P), G = grid(P, X), V = P.vals, R = P.rows;
+    const head = [...(R.length ? R.map(k => dim(k)[1]) : ['']), ...G.cols.flatMap(ct => V.map(v => colHead(G, ct, v, V))), ...(G.withTot ? V.map(v => 'Total' + (V.length > 1 ? ' · ' + valName(v) : '')) : [])];
     const rows = G.body.map(r => ({c:[...(R.length ? r.labels : [r.labels[0]]), ...r.cells.map(c => pvFmt(c.v, P, c, X))], cls:r.grp ? 'grp' : ''}));
     if (G.foot) rows.push({c:['Total', ...R.slice(1).map(() => ''), ...G.foot.map(c => pvFmt(c.v, P, c, X))], cls:'tot'});
     return {head, rows, lead:Math.max(1, R.length)};
   }
   function viewSeries(P){
     if (!P.vals.length || !P.rows.length) return null;
-    const P1 = Object.assign({}, P, {rows:[P.rows[0]], cols:P.cols.slice(0, 1)}), X = compute(P1), allCats=X.rows.map(r=>r[0]), hasRest=allCats.includes('\u0000REST'), cats=allCats.filter(k=>k!=='\u0000REST').slice(0,Math.max(0,40-(hasRest?1:0)));if(hasRest)cats.push('\u0000REST');
-    const series = P1.cols.length ? X.cols.slice(0, 8).map(c => ({n:lab(P1.cols[0], c[0]), fmt:(mea(P1.vals[0].m)||[])[3]?.fmt, v:cats.map(k => X.val([k], c, 0))})) : P1.vals.slice(0, 8).map((v, n) => ({n:valName(v), fmt:(mea(v.m)||[])[3]?.fmt, v:cats.map(k => X.val([k], [], n))}));
-    return {cats:cats.map(k => k === '\u0000REST' ? L('Resto', 'Rest') : lab(P1.rows[0], k)), series};
+    const cmpOn = !!(P.cmp && P.cols.includes(P.cmp.k)), P1 = Object.assign({}, P, {rows:[P.rows[0]], cols:cmpOn ? [P.cmp.k] : P.cols.slice(0, 1)}), X = compute(P1), allCats=X.rows.map(r=>r[0]), hasRest=allCats.includes(REST), cats=allCats.filter(k=>k!==REST).slice(0,Math.max(0,40-(hasRest?1:0)));if(hasRest)cats.push(REST);
+    const sf = (ct, n) => { const f = X.pf(ct, n); if (f === 'pct') return 'pct'; if (f === 'int') return 'num'; const g = mfmt(X.M[n]); return g === 'pct' ? 'pct' : g === 'num' || g === 'f4' ? 'num' : undefined; };
+    const series = X.C.length ? X.cols.filter(c => !(cmpOn && c[0][1] === 'p')).slice(0, 8).map(c => ({n:lab(X.C[0], c[0]), fmt:sf(c, 0), v:cats.map(k => X.val([k], c, 0))})) : P1.vals.slice(0, 8).map((v, n) => ({n:valName(v), fmt:sf([], n), v:cats.map(k => X.val([k], [], n))}));
+    return {cats:cats.map(k => k === REST ? L('Resto', 'Rest') : lab(P1.rows[0], k)), series};
   }
   K.viewTable = viewTable; K.viewSeries = viewSeries;
+  // ventana de campos calculados
+  const cfPretty = (f, ms) => String(f || '').replace(/\[([^\]]+)\]|[A-Za-z_]\w*/g, (t, b) => { const id = b != null ? b.trim() : t, m = ms.find(x => x[0] === id); return m ? `[${m[1]}]` : t; });
+  function cfNormalize(text, self){
+    const ms = measOf().filter(m => m[0] !== self), byLab = new Map(ms.map(m => [norm(m[1]), m[0]])), list = cfList(), reach = (id, seen = new Set()) => { if (id === self) return true; if (seen.has(id)) return false; seen.add(id); const c = list.find(x => x.id === id); return !!c && cfParse(c.f).refs.some(r => reach(r, seen)); };
+    let T; try { T = cfTok(text); } catch(e){ return {err:e.message}; }
+    const out = [];
+    for (const t of T){ if (t.t !== 'r'){ out.push(t.t === 'n' ? String(t.v) : t.v); continue; }
+      const id = ms.some(m => m[0] === t.k) ? t.k : byLab.get(norm(t.k)); if (!id) return {err:L(`No reconozco la medida «${t.k}». Pulsa una de la lista para insertarla.`, `Unknown measure “${t.k}”. Click one in the list to insert it.`)};
+      if (reach(id)) return {err:L(`«${t.k}» depende de este mismo campo.`, `“${t.k}” depends on this same field.`)};
+      out.push(/^[A-Za-z_]\w*$/.test(id) ? id : `[${id}]`); }
+    const f = out.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')'), p = cfParse(f); return p.ok ? {f} : {err:p.err}; }
+  function kitModal(html){ let m = document.getElementById('kitModal'); if (!m){ m = document.createElement('div'); m.id = 'kitModal'; m.className = 'kit-back'; document.body.appendChild(m); m.addEventListener('click', onClick, true); m.addEventListener('mousedown', ev => { if (ev.target === m) m.remove(); }); }
+    m.innerHTML = `<div class="kit-modal kit-scope">${html}</div>`; return m; }
+  function cfModal(){
+    const u = U(), list = cfList(), ms = measOf(), c = list.find(x => x.id === u.cfEdit) || null, base = ms.filter(m => !c || m[0] !== c.id), fmtO = [['', L('Importe', 'Amount')], ['num', L('Número', 'Number')], ['pct', '%']];
+    kitModal(`<div class="mhead"><h2>${L('Campos calculados', 'Calculated fields')}</h2><span class="sp"></span><button data-kit="cfClose">${L('Cerrar', 'Close')}</button></div>
+      <p class="sub">${L('Una medida nueva con una fórmula sobre otras medidas (+ − × ÷, paréntesis y números), calculada sobre los totales de cada celda, no fila a fila. Ejemplos: [Resultado] / [Venta] con formato %, [Cobros] − [Pagos]. Se guardan en el modelo y sirven en todas las vistas.', 'A new measure with a formula on other measures (+ − × ÷, parentheses and numbers), calculated on each cell totals, not row by row. Examples: [Profit] / [Revenue] as %, [Collections] − [Payments]. They are saved in the model and work in every view.')}</p>
+      <div class="kcf-form"><label>${L('Nombre', 'Name')} <input class="cell" data-cf="name" value="${esc(c ? c.name : '')}" placeholder="${esc(L('Margen', 'Margin'))}"></label>
+        <label class="kcf-f">${L('Fórmula', 'Formula')} <input class="cell" data-cf="f" value="${esc(c ? cfPretty(c.f, ms) : '')}" placeholder="[${esc((base[0] || [0, 'A'])[1])}] / [${esc((base[1] || base[0] || [0, 'B'])[1])}]"></label>
+        <label>${L('Formato', 'Format')} <select class="cell" data-cf="fmt">${fmtO.map(([v, l]) => `<option value="${v}" ${(c ? c.fmt || '' : '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <button class="primary" data-kit="cfSave">${c ? L('Guardar cambios', 'Save changes') : L('Crear', 'Create')}</button>${c ? `<button data-kit="cfNew">${L('Nuevo', 'New')}</button>` : ''}</div>
+      <div class="alert kcf-err" hidden></div>
+      <div class="pvzh" style="margin-top:10px">${L('Medidas (pulsa para insertarla en la fórmula)', 'Measures (click to insert into the formula)')}</div>
+      <div class="pvlist">${base.map(m => `<button class="pvchip" data-kit="cfIns" data-v="${esc(m[1])}">${m[3] && m[3].kc ? 'ƒ ' : '∑ '}${esc(m[1])}</button>`).join('')}<button class="pvchip" data-kit="cfIns" data-v="(">(</button><button class="pvchip" data-kit="cfIns" data-v=")">)</button><button class="pvchip" data-kit="cfIns" data-v=" + ">+</button><button class="pvchip" data-kit="cfIns" data-v=" − ">−</button><button class="pvchip" data-kit="cfIns" data-v=" × ">×</button><button class="pvchip" data-kit="cfIns" data-v=" ÷ ">÷</button></div>
+      ${list.length ? `<div class="pvzh" style="margin-top:14px">${L('Guardados', 'Saved')}</div><table class="kcf-t"><tbody>${list.map(x => { const ok = ms.some(m => m[0] === x.id);
+        return `<tr class="${x.id === u.cfEdit ? 'on' : ''}"><td><b>${esc(x.name)}</b>${ok ? '' : ` <span class="tag">${L('(no disponible con estos datos)', '(not available with this data)')}</span>`}</td><td class="tag">${esc(cfPretty(x.f, ms))}</td><td class="tag">${esc((fmtO.find(o => o[0] === (x.fmt || '')) || fmtO[0])[1])}</td>
+          <td style="text-align:right;white-space:nowrap">${ok ? `<button data-kit="cfUse" data-id="${esc(x.id)}">${L('Añadir a Valores', 'Add to Values')}</button>` : ''}<button data-kit="cfEdit" data-id="${esc(x.id)}">${L('Editar', 'Edit')}</button><button class="danger" data-kit="cfDel" data-id="${esc(x.id)}">${L('Eliminar', 'Delete')}</button></td></tr>`; }).join('')}</tbody></table>` : ''}`);
+  }
+  async function cfAction(a, d){
+    const u = U(), m = document.getElementById('kitModal');
+    if (a === 'cfClose'){ if (m) m.remove(); delete u.cfEdit; return; }
+    if (a === 'cfNew' || a === 'cfEdit'){ u.cfEdit = a === 'cfEdit' ? d.id : null; return cfModal(); }
+    if (a === 'cfIns'){ const inp = m && m.querySelector('[data-cf="f"]'); if (!inp) return; const t = /^[()+−×÷ ]+$/.test(d.v) ? d.v : `[${d.v}]`, s = inp.selectionStart ?? inp.value.length, e = inp.selectionEnd ?? s; inp.value = inp.value.slice(0, s) + t + inp.value.slice(e); inp.focus(); inp.setSelectionRange(s + t.length, s + t.length); return; }
+    if (a === 'cfUse'){ if (m) m.remove(); delete u.cfEdit; return pvMove('m:' + d.id, 'vals'); }
+    if (a === 'cfDel'){ const s = A.store(), c = (s.calc || []).find(x => x.id === d.id); if (!c || !await A.confirm(L(`¿Eliminar el campo calculado «${c.name}»? Las vistas que lo usen dejarán de mostrarlo.`, `Delete calculated field “${c.name}”? Views using it will stop showing it.`))) return;
+      s.calc = s.calc.filter(x => x !== c); if (u.cfEdit === c.id) delete u.cfEdit; A.commit(); return cfModal(); }
+    if (a === 'cfSave'){ if (!m) return; const name = m.querySelector('[data-cf="name"]').value.trim(), f0 = m.querySelector('[data-cf="f"]').value.replace(/−/g, '-').trim(), fmt = m.querySelector('[data-cf="fmt"]').value, err = t => { const e = m.querySelector('.kcf-err'); e.textContent = t; e.hidden = false; };
+      if (!name) return err(L('Pon un nombre al campo.', 'Give the field a name.'));
+      const r = cfNormalize(f0, u.cfEdit); if (r.err) return err(r.err);
+      const s = A.store(); if (!Array.isArray(s.calc)) s.calc = []; let c = s.calc.find(x => x.id === u.cfEdit), isNew = !c;
+      if (!c){ c = {id:'cf_' + uid()}; s.calc.push(c); }
+      Object.assign(c, {name, f:r.f}); if (fmt) c.fmt = fmt; else delete c.fmt;
+      u.cfEdit = c.id; A.commit(); cfModal(); A.toast(isNew ? L(`Campo «${name}» creado: arrástralo a Valores o pulsa «Añadir a Valores»`, `Field “${name}” created: drag it to Values or click “Add to Values”`) : L(`Campo «${name}» guardado`, `Field “${name}” saved`)); }
+  }
 
   /* ======================= panel ======================= */
   const SHOW = () => [['table', L('Tabla', 'Table')], ['col', L('Columnas', 'Columns')], ['stack', L('Columnas apiladas', 'Stacked columns')], ['bar', L('Barras', 'Bars')], ['line', L('Líneas', 'Lines')], ['area', L('Área', 'Area')], ['pie', L('Circular', 'Pie')]];
@@ -654,8 +921,7 @@ function makeKit(A){
       <p class="sub">${L('Marca lo que quieres ver en el panel. Las vistas del análisis se crean en la pestaña Análisis («Guardar vista»).', 'Tick what you want on the dashboard. Analysis views are created in the Analysis tab (“Save view”).')}</p>
       ${sec(L('Indicadores', 'Indicators'), K2.map(k => opt('kpi', k.id, k.label, fmtv(k.value, k.fmt))))}${sec(L('Gráficos', 'Charts'), C.map(c => opt('chart', c.id, c.title, c.sub)))}
       ${sec(L('Cuadros', 'Tables'), T.map(t => opt('tbl', t.id, t.title, t.sub)))}${sec(L('Vistas del análisis', 'Analysis views'), V.map(v => opt('view', v.id, v.name, srcLabel(pvNorm(v.cfg).src))))}`;
-    let m = document.getElementById('kitModal'); if (!m){ m = document.createElement('div'); m.id = 'kitModal'; m.className = 'kit-back'; document.body.appendChild(m); m.addEventListener('click', onClick, true); m.addEventListener('mousedown', ev => { if (ev.target === m) m.remove(); }); }
-    m.innerHTML = `<div class="kit-modal kit-scope">${html}</div>`;
+    kitModal(html);
   }
   function addApply(){
     const m = document.getElementById('kitModal'); if (!m) return; const I = items(true);
@@ -911,9 +1177,9 @@ function makeKit(A){
       ['xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${data}</sheetData></worksheet>`]])], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   }
   function pvXls(){
-    const P = cfg(), X = compute(P), G = grid(P, X), V = P.vals, R = P.rows, C = P.cols;
-    const num = c => { if(c.v==null)return'';const m=mea(V[c.n].m),f=m&&m[3]; if(f==='pct')return fmtv(c.v,'pct'); if(f&&f.fmt==='pct')return {v:c.v,pct:true}; return P.show==='pct'&&X.grand[c.n]?r2(c.v/X.grand[c.n]*100):c.v; };
-    const hdr = [...(R.length ? R.map(k => dim(k)[1]) : ['']), ...G.cols.flatMap(ct => V.map(v => [...ct.map((x, i) => lab(C[i], x)), V.length > 1 || !C.length ? valName(v) : ''].filter(Boolean).join(' · '))), ...(G.withTot ? V.map(v => 'Total' + (V.length > 1 ? ' · ' + valName(v) : '')) : [])];
+    const P = cfg(), X = compute(P), G = grid(P, X), V = P.vals, R = P.rows;
+    const num = c => { if (c.v == null || typeof c.v === 'number' && !isFinite(c.v)) return ''; const f = X.pf(c.ct || [], c.n); return f === 'pct' || !f && mfmt(X.M[c.n]) === 'pct' ? {v:c.v, pct:true} : c.v; };
+    const hdr = [...(R.length ? R.map(k => dim(k)[1]) : ['']), ...G.cols.flatMap(ct => V.map(v => colHead(G, ct, v, V))), ...(G.withTot ? V.map(v => 'Total' + (V.length > 1 ? ' · ' + valName(v) : '')) : [])];
     const rows = [[`${L('Análisis', 'Analysis')} · ${A.name() || A.appName()} · ${srcLabel(P.src)}`], hdr, ...G.body.map(r => [...(R.length ? (r.full || r.labels) : r.labels), ...r.cells.map(num)])];
     if (G.foot) rows.push(['Total', ...R.slice(1).map(() => ''), ...G.foot.map(num)]);
     A.download(`${slug()}_analisis_${new Date().toISOString().slice(0, 10)}.xlsx`, xlsx(L('Análisis', 'Analysis'), rows));
@@ -1099,14 +1365,20 @@ function makeKit(A){
     switch (a){
       case 'pvAi': return pvAiRun();
       case 'pvAiUndo': if(u.pvPrev){u.pv=pvNorm(JSON.parse(JSON.stringify(u.pvPrev.cfg)));u.pvViewId=u.pvPrev.viewId;delete u.pvPrev;u.pvAi.note='';A.saveUi();return A.render();} return;
-      case 'pvRm': { const P = cfg(), z = zone(P, d.zone), i=+d.i, it = z.splice(i, 1)[0]; if(d.zone==='vals'&&P.sort&&P.sort.by==='val'){if(P.sort.i===i)P.sort=null;else if(P.sort.i>i)P.sort.i--;}if (d.zone === 'fz'){ delete P.fsel[it]; if (u.pvOpen === it) u.pvOpen = null; } return done(); }
+      case 'pvRm': { const P = cfg(), z = zone(P, d.zone), i=+d.i, it = z.splice(i, 1)[0]; if(d.zone==='vals'&&P.sort&&P.sort.by==='val'){if(P.sort.i===i)P.sort=null;else if(P.sort.i>i)P.sort.i--;}if (d.zone !== 'vals'){ delete P.fsel[it]; delete P.flt[it]; delete P.per[it]; if (u.pvOpen === it) u.pvOpen = null; } return done(); }
       case 'pvToggle': u.pvColl = !u.pvColl; return done();
-      case 'pvFopen': u.pvOpen = u.pvOpen === d.k ? null : d.k; return done();
-      case 'pvFclose': u.pvOpen = null; return done();
-      case 'pvFall': delete cfg().fsel[d.k]; return done();
-      case 'pvFnone': cfg().fsel[d.k] = []; return done();
+      case 'pvFopen': u.pvOpen = u.pvOpen === d.k ? null : d.k; u.pvFq = ''; if (u.pvOpen) u.pvColl = false; return done();
+      case 'pvFclose': u.pvOpen = null; u.pvFq = ''; return done();
+      case 'pvFall': case 'pvFnone': { const P = cfg(), k = d.k, q = norm(u.pvFq || '');
+        if (!q){ setSel(P, k, a === 'pvFall' ? null : []); return done(); }
+        const vals = fvals(P, k), cur = getSel(P, k), s = new Set(Array.isArray(cur) ? cur : vals); vals.filter(v => norm(lab(k, v) + ' ' + v).includes(q)).forEach(v => a === 'pvFall' ? s.add(v) : s.delete(v));
+        setSel(P, k, vals.every(v => s.has(v)) ? null : [...s]); return done(); }
+      case 'pvFclr': { const P = cfg(), k = d.k; setSel(P, k, null); if (P.flt[k]){ delete P.flt[k].lbl; delete P.flt[k].val; } if (P.per[k]){ delete P.per[k].from; delete P.per[k].to; delete P.per[k].rel; } return done(); }
+      case 'pvRel': { const P = cfg(), pr = P.per[d.k] || (P.per[d.k] = {}); delete pr.from; delete pr.to; if (d.v) pr.rel = d.v; else delete pr.rel; return done(); }
+      case 'pvCalc': delete u.cfEdit; return cfModal();
+      case 'cfClose': case 'cfNew': case 'cfEdit': case 'cfIns': case 'cfUse': case 'cfDel': case 'cfSave': return cfAction(a, d);
       case 'pvSwap': { const P = cfg(), r = P.rows; P.rows = P.cols; P.cols = r; if(P.sort&&P.sort.by==='val'){const v=P.vals[P.sort.i];P.sort.i=P.vals.findIndex(x=>x.m===v.m);} return done(); }
-      case 'pvReset': u.pv = pvNorm(null); u.pvViewId = null; u.pvOpen = null; return done();
+      case 'pvReset': u.pv = pvNorm(null); u.pvViewId = null; u.pvOpen = null; u.pvFq = ''; return done();
       case 'pvXls': return pvXls();
       case 'pvSave': case 'pvSaveAs': case 'pvPin': { const P = cfg(), V = S().views; let cur = V.find(v => v.id === u.pvViewId);
         if (a === 'pvSaveAs' || !cur){ const name = ((await A.prompt(L('Nombre de la vista:', 'View name:'), `${L('Vista', 'View')} ${V.length + 1}`)) || '').trim(); if (!name) return; cur = {id:uid(), name, cfg:null}; V.push(cur); u.pvViewId = cur.id; A.saveUi(); }
@@ -1163,11 +1435,25 @@ function makeKit(A){
     A.commit();
   }
   function onChange(ev){
-    const t = ev.target, d = t.dataset; if (A.aiBarEvent && t.closest && t.closest('[data-ai-bar]')){ A.aiBarEvent(t); return; } if (!d || !d.kitf) return; ev.stopImmediatePropagation();
+    const t = ev.target, d = t.dataset; if (d && d.kitfq){ ev.stopImmediatePropagation(); return; } if (A.aiBarEvent && t.closest && t.closest('[data-ai-bar]')){ A.aiBarEvent(t); return; } if (!d || !d.kitf) return; ev.stopImmediatePropagation();
     const u = U(), v = t.value;
     if (d.kitf === 'show' && d.kid){ const it = itemById(d.kid); if (it){ it.show = v; A.commit(); } return; }
-    if (d.kitf === 'src'){ const P = cfg(); P.src = v; P.fsel = {}; return done(); }
-    if (d.kitf === 'show' || d.kitf === 'sub' || d.kitf === 'heat'){ cfg()[d.kitf] = t.type === 'checkbox' ? t.checked : v; return done(); }
+    if (d.kitf === 'src'){ const P = cfg(); P.src = v; P.fsel = {}; P.flt = {}; P.cmp = null; U().pvOpen = null; return done(); }
+    if (d.kitf === 'show'){ if (!v) return; const P = cfg(); P.vals.forEach(x => { if (v === 'val') delete x.show; else x.show = v; }); P.show = 'val'; return done(); }
+    if (d.kitf === 'vshow'){ const x = cfg().vals[+d.i]; if (x){ if (v === 'val') delete x.show; else x.show = v; } return done(); }
+    if (d.kitf === 'sub' || d.kitf === 'heat'){ cfg()[d.kitf] = t.checked; return done(); }
+    if (d.kitf === 'cmpOn'){ const P = cfg(), k = P.cols.find(k => dgran(k)); P.cmp = t.checked && k ? {k, a:'', b:''} : null; return done(); }
+    if (d.kitf === 'cmpK' || d.kitf === 'cmpA' || d.kitf === 'cmpB'){ const P = cfg(); if (!P.cmp) return; if (d.kitf === 'cmpK') P.cmp = {k:v, a:'', b:''}; else P.cmp[d.kitf === 'cmpA' ? 'a' : 'b'] = v; return done(); }
+    if (['flbl', 'flblt', 'fvop', 'fvm', 'fva', 'fvb', 'fvn'].includes(d.kitf)){ const P = cfg(), F = P.flt[d.k] || (P.flt[d.k] = {});
+      if (d.kitf === 'flbl'){ if (v) F.lbl = {op:v, txt:(F.lbl || {}).txt || ''}; else delete F.lbl; }
+      else if (d.kitf === 'flblt') F.lbl = {op:(F.lbl || {}).op || 'has', txt:v};
+      else if (d.kitf === 'fvop'){ if (v) F.val = Object.assign({m:(P.vals[0] || {}).m || (measOf()[0] || [])[0]}, F.val, {op:v}); else delete F.val; }
+      else if (F.val){ const key = d.kitf.slice(2); F.val[key] = key === 'm' ? v : key === 'n' ? Math.max(1, Math.floor(+v || 10)) : numIn(v); }
+      return done(); }
+    if (d.kitf === 'pgrp' || d.kitf === 'pfrom' || d.kitf === 'pto'){ const P = cfg(), k = d.k, pr = P.per[k] || (P.per[k] = {});
+      if (d.kitf === 'pgrp'){ if (v) pr.grp = v; else delete pr.grp; setSel(P, k, null); if (P.cmp && P.cmp.k === k){ P.cmp.a = ''; P.cmp.b = ''; } }
+      else { delete pr.rel; pr[d.kitf === 'pfrom' ? 'from' : 'to'] = v; }
+      return done(); }
     if (d.kitf === 'sort'){ const P = cfg(); P.sort = v === 'label' ? {by:'label', i:0, dir:'asc'} : v.startsWith('val:') ? {by:'val', i:+v.slice(4), dir:'asc'} : null; return done(); }
     if (d.kitf === 'sortdir'){ const P = cfg(); if (P.sort) P.sort.dir = v; return done(); }
     if (d.kitf === 'top'){ cfg().top = Math.min(1000, Math.max(0, Math.floor(Number(v) || 0))); return done(); }
@@ -1175,9 +1461,9 @@ function makeKit(A){
     if (d.kitf === 'agg'){ const x = cfg().vals[+d.i]; if (x) x.agg = v; return done(); }
     if (d.kitf === 'pvSend'){ t.value = ''; if (v && A.sendTo) sendView(v); return; }
     if (d.kitf === 'view'){ const x = S().views.find(x => x.id === v); u.pvViewId = x ? x.id : null; if (x) u.pv = pvNorm(JSON.parse(JSON.stringify(x.cfg))); u.pvOpen = null; return done(); }
-    if (d.kitf === 'fv'){ const P = cfg(), k = d.k, d2 = dim(k), vals = [...new Set(rowsOf(P.src).filter(o => qok(P, o) && pass(P, o, k)).map(o => String(d2[2](o))))];
-      let sel = Array.isArray(P.fsel[k]) ? [...P.fsel[k]] : vals.slice(); if (t.checked){ if (!sel.includes(d.v)) sel.push(d.v); } else sel = sel.filter(x => x !== d.v);
-      if (vals.every(x => sel.includes(x))) delete P.fsel[k]; else P.fsel[k] = sel; return done(); }
+    if (d.kitf === 'fv'){ const P = cfg(), k = d.k, vals = fvals(P, k), cur = getSel(P, k);
+      let sel = Array.isArray(cur) ? [...cur] : vals.slice(); if (t.checked){ if (!sel.includes(d.v)) sel.push(d.v); } else sel = sel.filter(x => x !== d.v);
+      setSel(P, k, vals.every(x => sel.includes(x)) ? null : sel); return done(); }
   }
   function onEdit(ev){ const t=ev.target,d=t.dataset||{}; if(!d.kedit)return; ev.stopImmediatePropagation(); const it=itemById(d.kid); if(!it)return;
     if(d.kedit==='text'){ it.text=t.value; it.edited=true; it.h=defH(it); settle(items(),it); } else { it.title=t.value; it.edited=true; }
@@ -1196,6 +1482,7 @@ function makeKit(A){
     R.addEventListener('change', onEdit, true);
     R.addEventListener('input', ev => { const t=ev.target;if(t.matches&&t.matches('[data-ai-ask]')){const u=U();u.pvAi=u.pvAi||{};u.pvAi.q=t.value;} }, true);
     R.addEventListener('keydown', ev => { if(ev.target.matches&&ev.target.matches('[data-ai-ask]')&&ev.key==='Enter'){ev.preventDefault();ev.stopImmediatePropagation();pvAiRun();} }, true);
+    R.addEventListener('input', ev => { const t = ev.target; if (!t.dataset || !t.dataset.kitfq) return; ev.stopImmediatePropagation(); const q = norm(t.value); U().pvFq = t.value; const box = t.closest('.pvfilter'); if (box) box.querySelectorAll('.pvfvals label').forEach(l => { l.hidden = !!q && !String(l.dataset.t || '').includes(q); }); }, true);
     R.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.kitq){ ev.stopImmediatePropagation(); clearTimeout(t._t); t._t = setTimeout(() => { cfg().q = t.value; done(); setTimeout(() => { const el = R.querySelector('[data-kitq]'); if (el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); }, 280); } }, true);
     // arrastrar campos del análisis y tarjetas del panel
     R.addEventListener('dragstart', ev => {
@@ -1279,7 +1566,13 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 .pvchip:hover{border-color:var(--accent)}.pvchip.used{opacity:.45}.pvchip.val{background:var(--pos-soft);border-color:var(--pos)}.pvchip.filtered{background:var(--warn-soft);border-color:var(--warn)}
 .pvchip a{color:inherit;text-decoration:none}.pvchip select{font:inherit;font-size:11.5px;border:0;background:transparent;color:var(--ink);padding:0}
 .pvchip .x{border:0;background:transparent;padding:0 2px;color:var(--muted);font-size:14px;line-height:1}.pvchip .x:hover{color:var(--neg)}
-.pvfilter{border:1px solid var(--warn);border-radius:4px;padding:10px;margin-top:10px;background:var(--panel)}.pvfvals{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;max-height:220px;overflow:auto}`;
+.pvfilter{border:1px solid var(--warn);border-radius:4px;padding:10px;margin-top:10px;background:var(--panel)}.pvfvals{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;max-height:220px;overflow:auto}.pvfvals label[hidden]{display:none}
+.pvfsec{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}.pvfsec>b{min-width:74px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pvfsec label{display:flex;align-items:center;gap:5px;color:var(--muted)}.pvfsec select.cell,.pvfsec input.cell{width:auto;flex:none;min-width:0}.pvfsec input.cell{min-width:90px}
+.pvfsec .seg{display:inline-flex;border:1px solid var(--line2);border-radius:4px;overflow:hidden}.pvfsec .seg button{border:0;border-right:1px solid var(--line2);border-radius:0;background:var(--panel);padding:3px 8px;font-size:12px}.pvfsec .seg button:last-child{border-right:0}.pvfsec .seg button.on{background:var(--accent);color:#fff}
+.pvchip.open{outline:2px solid var(--accent)}.pvchip .pvg{font-size:10.5px;color:var(--muted);border:1px solid var(--line2);border-radius:3px;padding:0 3px}.pvchip select.pvshow{max-width:118px;color:var(--muted)}.pvchip select.pvshow.on{color:var(--accent);font-weight:600}.pvcf{font-style:italic;font-weight:700;color:var(--accent)}
+.pvcfbtn{margin-top:8px;font-size:12px}.pvhelp{margin:8px 2px 0;line-height:1.45}table.pvt td.pvneg{color:var(--neg)}
+.kcf-form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.kcf-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.kcf-form .kcf-f{flex:1;min-width:260px}.kcf-form .kcf-f input{width:100%;box-sizing:border-box}
+.kit-modal .pvlist button.pvchip{cursor:pointer}.kcf-t{width:100%;margin-top:4px}.kcf-t td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.kcf-t tr.on td{background:var(--accent-soft)}.kit-modal .alert{margin-top:8px}`;
   // estilos del kit una sola vez
   if (!document.getElementById('kit-css')){ const st = document.createElement('style'); st.id = 'kit-css'; st.textContent = K.css; document.head.appendChild(st); }
   return K;
@@ -1288,7 +1581,7 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 // todo el código va en su propio ámbito: sin variables globales que choquen con las que añade Google Apps Script a la página
 (() => {
 'use strict';
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.3.0';
 // Dentro de Google Apps Script, los modelos y las exportaciones se guardan en Google Drive.
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
@@ -2010,7 +2303,7 @@ function historicCompaniesView(con,ms,cs,cos){const comps=cos.filter(c=>c.kind!=
 function historicView(){const ms=Object.keys(state.months).sort(),cs=state.concepts,cos=state.companies;if(!ms.length)return `<div class="card">${LG('Carga meses desde Datos para ver el histórico.','Load months from Data to see history.')}</div>`;const con=cs.find(c=>c.key===histConcept)||cs.find(c=>c.kind==='fcf')||cs[0];histConcept=con.key;const allCompanies=histCompany==='*',co=cos.find(c=>c.key===histCompany)||cos.find(c=>c.kind==='total')||cos[0];if(allCompanies)return historicCompaniesView(con,ms,cs,cos);histCompany=co.key;const ser=ms.map((m,i)=>{const v=val(m,co.key,con.key),p=i?val(ms[i-1],co.key,con.key):null,arr=ms.slice(Math.max(0,i-12),i).map(q=>val(q,co.key,con.key)).filter(Number.isFinite),avg=arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null,sd=arr.length?Math.sqrt(arr.reduce((a,b)=>a+(b-avg)**2,0)/arr.length):null;return {m,v,p,delta:v!=null&&p!=null?v-p:null,pct:v!=null&&p?((v-p)/Math.abs(p))*100:null,ytd:ms.filter(q=>q.slice(0,4)===m.slice(0,4)&&q<=m).reduce((a,q)=>a+(val(q,co.key,con.key)||0),0),ma:ms.slice(Math.max(0,i-2),i+1).map(q=>val(q,co.key,con.key)).filter(Number.isFinite).reduce((a,b)=>a+b,0)/Math.min(3,i+1),avg,sd};});const nums=ser.map(x=>x.v).filter(Number.isFinite),lo=Math.min(0,...nums),hi=Math.max(0,...nums),W=760,H=260,px=i=>48+i*(W-68)/Math.max(1,ser.length-1),py=v=>H-42-(v-lo)/(hi-lo||1)*(H-72),pts=ser.map((x,i)=>`${px(i)},${py(Number.isFinite(x.v)?x.v:0)}`).join(' '),bars=!!window.__fcHistBars,step=Math.max(1,Math.ceil(ser.length/12)),yLabels=Array.from({length:4},(_,i)=>{const v=hi-(hi-lo)*i/3;return `<text x="42" y="${py(v)+3}" text-anchor="end" font-size="10">${esc(fmt(v))}</text><line x1="48" x2="${W-20}" y1="${py(v)}" y2="${py(v)}" stroke="#e2e8ef"/>`;}).join(''),xLabels=ser.map((x,i)=>{if(i%step&&x.m.slice(0,4)===ser[i-1]?.m.slice(0,4))return '';const a=mLabel(x.m).split(' ');return `<text x="${px(i)}" y="${H-8}" text-anchor="middle" font-size="10">${esc(a[0]+(i===0||x.m.slice(0,4)!==ser[i-1]?.m.slice(0,4)?' '+a[1].slice(2):''))}</text>`;}).join(''),svg=`<svg viewBox="0 0 ${W} ${H}" class="fc-chart">${yLabels}<line x1="48" x2="${W-20}" y1="${py(0)}" y2="${py(0)}" stroke="#9aa7b4"/>${bars?ser.map((x,i)=>`<rect x="${px(i)-Math.min(18,300/ser.length)/2}" y="${Math.min(py(Number.isFinite(x.v)?x.v:0),py(0))}" width="${Math.min(18,300/ser.length)}" height="${Math.abs(py(Number.isFinite(x.v)?x.v:0)-py(0))}" fill="#0f6cbd"><title>${x.m}: ${fmt(x.v)}</title></rect>`).join(''):`<polyline points="${pts}" fill="none" stroke="#0f6cbd" stroke-width="3"/>`}${bars?'':ser.map((x,i)=>`<circle cx="${px(i)}" cy="${py(Number.isFinite(x.v)?x.v:0)}" r="4" fill="${x.v!=null&&x.sd!=null&&Math.abs(x.v-(x.avg||0))>=2*(x.sd||0)?'#c62828':i&&x.v!=null&&ser[i-1].v!=null&&Math.sign(x.v)!==Math.sign(ser[i-1].v)?'#d99000':'#0f6cbd'}"><title>${x.m}: ${fmt(x.v)}</title></circle>`).join('')}${xLabels}</svg>`;const total=cos.find(c=>c.kind==='total');return `<div class="card"><div class="row"><label>${LG('Concepto','Concept')} <select id="hConcept">${cs.map(c=>`<option value="${esc(c.key)}" ${c.key===con.key?'selected':''}>${esc(c.label)}</option>`).join('')}</select></label><label>${LG('Compañía','Company')} <select id="hCompany">${cos.map(c=>`<option value="${esc(c.key)}" ${c.key===co.key?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="*" ${histCompany==='*'?'selected':''}>${LG('Todas las compañías','All companies')}</option></select></label><label><input id="histBars" type="checkbox" ${window.__fcHistBars?'checked':''}> ${LG('Barras','Bars')}</label></div>${svg}<div class="tw"><table><thead><tr>${[['Mes','Month'],['Valor','Value'],['Var.','Chg.'],['Var. %','Chg. %'],['YTD','YTD'],['Media 3m','3m avg'],['Media 12m','12m avg'],['Desv.','Std dev.']].map(x=>`<th>${LG(x[0],x[1])}</th>`).join('')}</tr></thead><tbody>${ser.map(x=>`<tr><td>${esc(x.m)}</td><td>${fmt(x.v)}</td><td>${fmt(x.delta)}</td><td>${x.pct==null?'—':fmtN(x.pct,1)+' %'}</td><td>${fmt(x.ytd)}</td><td>${fmt(x.ma)}</td><td>${fmt(x.avg)}</td><td>${fmt(x.sd)}</td></tr>`).join('')}</tbody></table></div></div><div class="card"><b>${LG('Matriz resumen · total del grupo','Summary matrix · group total')}</b><div class="tw"><table><thead><tr><th>${LG('Concepto','Concept')}</th>${ms.map(m=>`<th>${esc(m.slice(2))}</th>`).join('')}</tr></thead><tbody>${cs.map(c=>`<tr><td>${esc(c.label)}</td>${ms.map((m,i)=>{const v=total&&val(m,total.key,c.key),p=i&&total&&val(ms[i-1],total.key,c.key),d=v!=null&&p!=null?v-p:null,rowMax=Math.max(1,...ms.map(q=>Math.abs(total&&val(q,total.key,c.key)||0)));return `<td style="background:${d>0?'rgba(26,127,82,'+Math.min(.38,Math.abs(d)/rowMax*.38)+')':d<0?'rgba(190,55,55,'+Math.min(.3,Math.abs(d)/rowMax*.3)+')':'transparent'}">${fmt(v)}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div></div>`;}
 function alertsView(){const f=window.__fcAlertFilter||{},all=alertsAll(!!f.dismiss),types=[...new Set(all.map(a=>a.type))],shown=all.filter(a=>(f.m||'')===a.m||!f.m).filter(a=>!f.type||a.type===f.type).filter(a=>!f.k||a.k===f.k).filter(a=>!f.con||a.k===f.con).filter(a=>!f.co||a.c===f.co).filter(a=>f.dismiss||!state.alerts.dismissed[a.id]),th=state.alerts.thr;return `<div class="card"><div class="row">${LG('Umbrales','Thresholds')} <label>% <input id="thrPct" type="number" value="${th.pct}" style="width:70px"></label><label>z <input id="thrZ" type="number" step=".1" value="${th.z}" style="width:70px"></label><label>${LG('Importe mínimo','Minimum amount')} <input id="thrMin" type="number" value="${th.min}" style="width:90px"></label><label><input id="showDismissed" type="checkbox" ${f.dismiss?'checked':''}> ${LG('Mostrar descartadas','Show dismissed')}</label></div><div class="row"><select id="aMonth"><option value="">${LG('Todos los meses','All months')}</option>${Object.keys(state.months).sort().reverse().map(m=>`<option ${f.m===m?'selected':''}>${m}</option>`).join('')}</select><select id="aType"><option value="">${LG('Todos los tipos','All types')}</option>${types.map(t=>`<option value="${t}" ${f.type===t?'selected':''}>${({out:LG('Fuera de rango','Outlier'),mom:LG('Variación mensual','Month over month'),sign:LG('Cambio de signo','Sign change'),chk:LG('Descuadres','Mismatches'),trend:LG('Cambio de tendencia','Trend change'),conv:LG('Conversión de caja','Cash conversion')})[t]||t}</option>`).join('')}</select><select id="aConcept"><option value="">${LG('Todos los conceptos','All concepts')}</option>${state.concepts.map(c=>`<option value="${esc(c.key)}" ${f.con===c.key?'selected':''}>${esc(c.label)}</option>`).join('')}</select><select id="aCompany"><option value="">${LG('Todas las compañías','All companies')}</option>${state.companies.map(c=>`<option value="${esc(c.key)}" ${f.co===c.key?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>${shown.map(a=>`<div class="alertrow"><span class="badge">${LG(({high:'Alta',med:'Media',low:'Baja'})[a.sev]||a.sev,({high:'High',med:'Medium',low:'Low'})[a.sev]||a.sev)}</span><b>${a.m} · ${esc((state.concepts.find(x=>x.key===a.k)||{}).label||a.k)}</b><span>${esc((state.companies.find(x=>x.key===a.c)||{}).name||a.c)} · ${esc(a.text)} · ${esc(a.type==='mom'?`${a.ref.delta>0?'+':''}${fmt(a.ref.delta)} (${a.ref.delta>0?'+':'-'}${Math.round(a.ref.pct)} %) vs ${LG('mes anterior','previous month')}`:a.type==='chk'?`${LG('descuadre de','mismatch of')} ${fmt(Math.abs(a.val-a.ref.calc))}: ${LG('total','total')} ${fmt(a.val)} vs Σ ${fmt(a.ref.calc)}`:a.type==='out'?`${LG('valor','value')} ${fmt(a.val)}, ${LG('media','average')} ${fmt(a.ref.avg)}, z ${fmt(a.ref.z)}`:a.type==='sign'?`${LG('de','from')} ${fmt(a.ref.prev)} ${LG('a','to')} ${fmt(a.val)}`:fmt(a.val))}</span>${state.alerts.dismissed[a.id]?`<span>${LG('Descartada','Dismissed')}</span>`:`<button data-alert-dismiss="${esc(a.id)}">${LG('Descartar','Dismiss')}</button>`}<button data-alert-open="${esc(a.id)}">${LG('Ver','View')}</button></div>`).join('')||`<p>${LG('No hay alertas con estos filtros.','No alerts match these filters.')}</p>`}</div>`;}
 function kitRows(){const out=[];Object.keys(state.months).sort().forEach(m=>state.concepts.forEach(c=>state.companies.forEach(co=>{const x=state.months[m],v=val(m,co.key,c.key);if(v==null)return;const orig=x.vals[c.key]&&x.vals[c.key][co.key],adj=x.adj[c.key]&&x.adj[c.key][co.key];out.push({m,y:+m.slice(0,4),q:Math.ceil(+m.slice(5,7)/3),c:c.label,ck:typeLabel(c.kind),k:co.name,kk:typeLabel(co.kind),v,o:orig,a:v-(orig||0),adj:adj?'Sí':'No'});})));return out;}
-function kitDims(){const cmp=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});return [['m',LG('Mes','Month'),o=>o.m,cmp],['y',LG('Año','Year'),o=>o.y,cmp],['q',LG('Trimestre','Quarter'),o=>`T${o.q} ${o.y}`,cmp],['c',LG('Concepto','Concept'),o=>o.c],['ck',LG('Tipo de concepto','Concept type'),o=>o.ck],['k',LG('Compañía','Company'),o=>o.k],['kk',LG('Tipo de columna','Column type'),o=>o.kk],['adj',LG('Ajustado','Adjusted'),o=>o.adj]];}
+function kitDims(){const cmp=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});const per={type:'period'};return [['m',LG('Mes','Month'),o=>o.m,cmp,per],['y',LG('Año','Year'),o=>o.y,cmp,per],['q',LG('Trimestre','Quarter'),o=>`T${o.q} ${o.y}`,cmp,per],['c',LG('Concepto','Concept'),o=>o.c],['ck',LG('Tipo de concepto','Concept type'),o=>o.ck],['k',LG('Compañía','Company'),o=>o.k],['kk',LG('Tipo de columna','Column type'),o=>o.kk],['adj',LG('Ajustado','Adjusted'),o=>o.adj]];}
 function kitMeas(){return [['v',LG('Importe','Amount'),o=>o.v],['o',LG('Importe original','Original amount'),o=>o.o],['a',LG('Ajuste manual','Manual adjustment'),o=>o.a]];}
 function panelKpis(){const ms=Object.keys(state.months).sort(),m=ms[ms.length-1],tot=state.companies.find(c=>c.kind==='total'),get=k=>{const c=state.concepts.find(x=>x.kind===k);return m&&tot&&c?val(m,tot.key,c.key)||0:0;},fcf=get('fcf'),eb=get('ebitda'),ytd=ms.filter(x=>x.slice(0,4)===m?.slice(0,4)).reduce((a,x)=>a+(tot&&state.concepts.find(c=>c.kind==='fcf')?val(x,tot.key,state.concepts.find(c=>c.kind==='fcf').key)||0:0),0);return [{id:'fcf',label:LG('FCF último mes','Latest month FCF'),value:fcf,fmt:'money'},{id:'ebitda',label:'EBITDA',value:eb,fmt:'money'},{id:'conv',label:LG('Conversión FCF/EBITDA','FCF/EBITDA conversion'),value:eb?fcf/eb:0,fmt:'pct'},{id:'ytd',label:LG('FCF acumulado YTD','FCF year to date'),value:ytd,fmt:'money'},{id:'capex',label:'Capex',value:get('capex'),fmt:'money'},{id:'alerts',label:LG('Alertas activas','Active alerts'),value:alertsAll().filter(a=>a.m===m).length,fmt:'num'},{id:'adj',label:LG('Ajustes manuales','Manual adjustments'),value:m?Object.values(state.months[m].adj||{}).reduce((a,x)=>a+Object.keys(x).length,0):0,fmt:'num'}];}
 function panelCharts(){const ms=Object.keys(state.months).sort(),tot=state.companies.find(c=>c.kind==='total'),find=k=>state.concepts.find(c=>c.kind===k),fc=find('fcf'),eb=find('ebitda');return [{id:'fcf',title:LG('FCF del grupo por mes','Group FCF by month'),kind:'line',cats:ms,series:[{n:'FCF',v:ms.map(m=>tot&&fc?val(m,tot.key,fc.key):0)}]},{id:'ebfcf',title:LG('EBITDA vs FCF por mes','EBITDA vs FCF by month'),kind:'col',cats:ms,series:[{n:'EBITDA',v:ms.map(m=>tot&&eb?val(m,tot.key,eb.key):0)},{n:'FCF',v:ms.map(m=>tot&&fc?val(m,tot.key,fc.key):0)}]}];}

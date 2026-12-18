@@ -12,6 +12,7 @@ La aplicación también se publica dentro de la Suite Financiera, que gestiona e
 
 ## Novedades
 
+- 1.6.0: Análisis más completo: filtros en los campos de filas y columnas (elementos, etiqueta, valor), periodos (agrupar por mes, trimestre, año o acumulado del año; rangos de meses), «Mostrar como» por valor (% de fila/columna, diferencia y % con el anterior, frente al año anterior, acumulado, ranking), «Comparar periodos» y campos calculados.
 - 1.5.2: al cancelar la elección de proveedor de IA en «Generar comentarios» ya no sale una alerta de error.
 - 1.5.1: el módulo común de IA admite archivos adjuntos (solo Gemini los recibe).
 - 1.5.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.

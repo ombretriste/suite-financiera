@@ -73,6 +73,7 @@ Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí.
 
 ## Novedades
 
+- 1.31.0: Análisis más completo: filtros en los campos de filas y columnas (elementos, etiqueta, valor), periodos (agrupar por mes, trimestre, año o acumulado del año; rangos de meses), «Mostrar como» por valor (% de fila/columna, diferencia y % con el anterior, frente al año anterior, acumulado, ranking), «Comparar periodos» y campos calculados.
 - 1.30.0: comentarios con IA en el Panel: «✨ Generar comentarios» (según el periodo) y «Pautas…» para guiarlos; al repetir solo se sustituye lo que puso la IA (si lo editaste, pregunta antes); al cancelar la elección de proveedor no sale alerta.
 - 1.29.1: el módulo común de IA admite archivos adjuntos (solo Gemini los recibe).
 - 1.29.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.

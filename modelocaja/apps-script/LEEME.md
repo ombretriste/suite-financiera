@@ -33,5 +33,6 @@ La app también va empaquetada en la suite (`suite/apps-script/build.py`); ahí 
 
 ## Novedades
 
+- 1.9.0: comentarios con IA en el Panel: «✨ Generar comentarios» (según el periodo) y «Pautas…» para guiarlos; al repetir solo se sustituye lo que puso la IA (si lo editaste, pregunta antes); al cancelar la elección de proveedor no sale alerta.
 - 1.8.1: el módulo común de IA admite archivos adjuntos (solo Gemini los recibe).
 - 1.8.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.

@@ -3,7 +3,7 @@
 import pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-APPS = ['consolidacion', 'flujoscaja', 'reportecierre', 'escalacion', 'modelocaja', 'interpretacion']
+APPS = ['consolidacion', 'flujoscaja', 'reportecierre', 'escalacion', 'modelocaja', 'interpretacion', 'graficos']
 bad = [a for a in sys.argv[1:] if a not in APPS]
 if bad: sys.exit('apps desconocidas: ' + ', '.join(bad))
 

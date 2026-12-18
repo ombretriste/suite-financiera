@@ -772,7 +772,7 @@ function makeKit(A){
           if(it&&it.edited&&!await A.confirm(L('Este comentario se ha editado. ¿Sustituirlo por el nuevo?','This comment has been edited. Replace it with the new one?'))) return;
           if(!it){ it={id:uid(),k:'note',w:12,x:0,y:0}; I.push(it); }
           Object.assign(it,{title:r.title||L('Comentario','Comment'),text:String(r.text||''),ai:true,period,edited:false}); it.h=defH(it); settle(I,it); return A.commit();
-        }catch(e){ A.alert(e&&e.message||String(e)); }finally{ b.disabled=false; b.textContent='✨ '+L('Generar comentarios','Generate comments'); } }
+        }catch(e){ if(!(e&&e.cancelled)) A.alert(e&&e.message||String(e)); }finally{ b.disabled=false; b.textContent='✨ '+L('Generar comentarios','Generate comments'); } }
       case 'pTr': S().panel.transp = d.v === '1'; return A.commit();
       case 'pPres': return present();
       case 'pPptx': return exportDeck(false);

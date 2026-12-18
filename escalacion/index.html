@@ -376,6 +376,7 @@ async function aiSettings(env){env=env||{};const t=env.t||aiT,call=env.call||((f
 
 
 
+
 /* @@kit-start */
 /* ---------- Análisis (tabla dinámica) y Panel (dashboard) comunes · suite/panel/kit.js ----------
    Se copia igual en Modelo contable, Escalación de Pagos y Modelo de caja con suite/panel/apply_kit.py (entre las marcas
@@ -1150,7 +1151,7 @@ function makeKit(A){
           if(it&&it.edited&&!await A.confirm(L('Este comentario se ha editado. ¿Sustituirlo por el nuevo?','This comment has been edited. Replace it with the new one?'))) return;
           if(!it){ it={id:uid(),k:'note',w:12,x:0,y:0}; I.push(it); }
           Object.assign(it,{title:r.title||L('Comentario','Comment'),text:String(r.text||''),ai:true,period,edited:false}); it.h=defH(it); settle(I,it); return A.commit();
-        }catch(e){ A.alert(e&&e.message||String(e)); }finally{ b.disabled=false; b.textContent='✨ '+L('Generar comentarios','Generate comments'); } }
+        }catch(e){ if(!(e&&e.cancelled)) A.alert(e&&e.message||String(e)); }finally{ b.disabled=false; b.textContent='✨ '+L('Generar comentarios','Generate comments'); } }
       case 'pTr': S().panel.transp = d.v === '1'; return A.commit();
       case 'pPres': return present();
       case 'pPptx': return exportDeck(false);
@@ -1308,7 +1309,7 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 // todo el código va en su propio ámbito: sin variables globales que choquen con las que añade Google Apps Script a la página
 (() => {
 'use strict';
-const APP_VERSION = '1.29.1';
+const APP_VERSION = '1.30.0';
 // dentro de Google Apps Script (aplicación web): los modelos y los Excel se guardan en Google Drive y el correo se prepara como borrador de Gmail
 const GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 const gas = (fn, ...args) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
@@ -1663,7 +1664,7 @@ const defTpl = () => ({id:uid(), name:'Solicitud de facturación', to:'', cc:'',
 // plantilla para los pagos a proveedores (orden de compra en vez de contrato y PEP)
 const defTplProv = () => ({id:uid(), name:'Facturación proveedor', to:'', cc:'', subject:'Facturación · {proveedor} · OC {orden_compra} · {concepto}',
   body:'Hola,\n\nTe envío la información para facturar el hito «{concepto}» de la orden de compra {orden_compra}.\n\nFecha: {fecha}\nImporte base: {importe_base} €\nEscalación: factor {factor} ({lectura})\nImporte a facturar: {importe} €\n\nInformación del hito:\n{informacion}\n\nGracias,\n{firma}'});
-const blank = () => ({app:'escalacion-pagos', v:3, name:'', kit:{views:[], panel:{}}, cfg:{cli:true, prov:true}, contracts:[], split:{cat:'País', lines:[]}, tpls:[defTpl()], bill:{last:{}}, escs:[newEsc('cli', 'cli', 'Cliente'), newEsc('prov', 'prov', 'Proveedor')], sups:[{id:'s1', name:'Proveedor', eid:'prov'}], pays:[]});
+const blank = () => ({app:'escalacion-pagos', v:3, name:'', aiGuide:'', kit:{views:[], panel:{}}, cfg:{cli:true, prov:true}, contracts:[], split:{cat:'País', lines:[]}, tpls:[defTpl()], bill:{last:{}}, escs:[newEsc('cli', 'cli', 'Cliente'), newEsc('prov', 'prov', 'Proveedor')], sups:[{id:'s1', name:'Proveedor', eid:'prov'}], pays:[]});
 function normalize(s){
   // v1: s.esc = {cli, prov}; desde la 1.6 una lista de escalaciones con varios proveedores
   if (!Array.isArray(s.escs) && s.esc && typeof s.esc === 'object') s.escs = [Object.assign(newEsc('cli', 'cli', 'Cliente'), s.esc.cli || {}), Object.assign(newEsc('prov', 'prov', 'Proveedor'), s.esc.prov || {})];
@@ -1704,6 +1705,7 @@ function normalize(s){
   // 1.13: plantilla propia para los pagos a proveedores, elegida para ellos la primera vez
   if (s.bill.tplp === undefined){ const t = defTplProv(); s.tpls.push(t); s.bill.tplp = t.id; }
   if (!s.kit || typeof s.kit !== 'object') s.kit = {views:[], panel:{}}; if (!Array.isArray(s.kit.views)) s.kit.views = []; if (!s.kit.panel || typeof s.kit.panel !== 'object') s.kit.panel = {};
+  s.aiGuide = String(s.aiGuide || '');
   s.v = 3; return s;
 }
 function load(){ try{ const t = localStorage.getItem(STORE_KEY); if (t) return normalize(JSON.parse(t)); }catch(e){} return null; }
@@ -3167,9 +3169,65 @@ function kitDefault(){
   return [...ids.map(id => ({k:'kpi', ref:id, w:ids.length >= 5 ? 2 : 3})), ...kitKpis().filter(k => /^f_/.test(k.id)).slice(0, 2).map(k => ({k:'kpi', ref:k.id, w:ids.length >= 5 ? 1 : 3})).slice(0, ids.length >= 5 ? 0 : 2),
     {k:'chart', ref:'flowq', w:12, show:'col'}, {k:'chart', ref:'factors', w:6, show:'line'}, {k:'tbl', ref:'byct', w:6}];
 }
-VIEWS.panel = () => KIT.panelView();
+VIEWS.panel = () => KIT.panelView() + AI_PANEL_TIP();
 VIEWS.analisis = () => KIT.pivotView() + '<p class="tag">Cada dato es un cobro de cliente o un pago a proveedor con su escalación. Las vistas guardadas se pueden llevar al Panel.</p>';
-const KIT = makeKit({L:LG, esc, fmt:v => fmt(v), fmtN, loc:() => (EN() ? 'en-GB' : 'es-ES'), uid, toast, alert:uiAlert, prompt:uiPrompt, confirm:uiConfirm, aiAsk:(s,u,o)=>aiAsk(s,u,o),
+/* ---------- comentarios por IA en el Panel (✨ Generar comentarios y Pautas…) ----------
+   aiPanelPack: resumen JSON compacto (≤ max caracteres) de lo que muestra el Panel: KPIs, tablas y series de los gráficos. */
+let aiOnceGuide = '';
+function aiPanelPack(head, kpis, tables, charts, max){
+  max = max || 14000;
+  const cut = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  const num = v => v == null || typeof v !== 'number' || !isFinite(v) ? null : Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 1e4) / 1e4;
+  const K = (kpis || []).map(k => { const o = {label:cut(k.label, 80), value:typeof k.value === 'number' && k.fmt === 'money' ? fmt(k.value) : typeof k.value === 'number' && k.fmt === 'num' ? String(k.value) : cut(k.value, 40)};
+    if (k.sub) o.detail = cut(k.sub, 140); if (k.tone) o.tone = k.tone === 'neg' ? 'alert' : 'ok'; return o; });
+  const T = n => (tables || []).map(t => { const R = t.rows || [], o = {title:cut(t.title, 80), head:(t.head || []).map(h => cut(h, 40)), rows:R.slice(0, n).map(r => (r.c || []).map(x => cut(x, 60)))};
+    if (t.sub) o.sub = cut(t.sub, 100); if (R.length > n) o.moreRows = R.length - n; return o; });
+  const C = n => (charts || []).map(c => { const cats = c.cats || [], len = cats.length, step = Math.max(1, Math.ceil(len / n)), idx = [];
+    for (let i = 0; i < len; i += step) idx.push(i); if (len && idx[idx.length - 1] !== len - 1) idx.push(len - 1);
+    const o = {title:cut(c.title, 80), kind:c.kind, categories:idx.map(i => cut(cats[i], 30)), series:(c.series || []).slice(0, 8).map(s => ({name:cut(s.n, 50), values:idx.map(i => num((s.v || [])[i]))}))};
+    if (c.sub) o.sub = cut(c.sub, 100); if (step > 1) o.sampledEvery = step; return o; });
+  let pack, json = '';
+  for (const [nr, nc] of [[40, 40], [25, 24], [15, 16], [10, 12], [6, 8], [3, 6], [0, 4]]){
+    pack = Object.assign({}, head, {kpis:K, tables:T(nr), charts:C(nc)}); json = JSON.stringify(pack); if (json.length <= max) return json; }
+  delete pack.charts; json = JSON.stringify(pack); if (json.length <= max) return json;
+  delete pack.tables; json = JSON.stringify(pack); if (json.length <= max) return json;
+  pack.kpis = pack.kpis.slice(0, 12); json = JSON.stringify(pack);
+  return json.length <= max ? json : json.slice(0, max);
+}
+const aiLangName = () => ({es:'español', en:'English', fr:'français', de:'Deutsch'})[curLang()] || 'español';
+// texto de ejemplo con cifras reales de los KPIs (modo ?aimock en local, sin IA)
+function aiMockText(kpis, what){
+  const K = (kpis || []).filter(k => typeof k.value === 'number').slice(0, 4), v = k => k.fmt === 'money' ? fmt(k.value) : String(k.value);
+  return EN() ? `${what}: ${K.map(k => `${k.label} ${v(k)}`).join('; ')}.\n` + K.map(k => `- ${k.label}: ${v(k)}${k.sub ? ' (' + k.sub + ')' : ''}.`).join('\n') + '\n- Example text (aimock mode): no AI was called.'
+    : `${what}: ${K.map(k => `${k.label} ${v(k)}`).join('; ')}.\n` + K.map(k => `- ${k.label}: ${v(k)}${k.sub ? ' (' + k.sub + ')' : ''}.`).join('\n') + '\n- Texto de ejemplo (modo aimock): no se ha llamado a la IA.';
+}
+// pide los comentarios a la IA con el prompt de la app y las pautas del modelo (+ las de solo esta vez)
+async function aiPanelRun(system, user, mock){
+  const once = aiOnceGuide; aiOnceGuide = ''; let result;
+  if (!GAS && new URLSearchParams(location.search).has('aimock')) result = {text:mock(), name:''};
+  else result = await aiAsk(aiGuide(system, state.aiGuide, once), user);
+  if (!result) throw Object.assign(new Error(LG('Operación cancelada.', 'Operation cancelled.')), {cancelled:true});
+  if (!String(result.text || '').trim()) throw new Error(LG('La respuesta está vacía.', 'The response is empty.'));
+  return result;
+}
+async function aiGuideOpen(){ const value = await aiGuideDialog(state.aiGuide || ''); if (!value) return; state.aiGuide = String(value.model || '').trim(); commit();
+  if (value.generate){ aiOnceGuide = String(value.once || '').trim(); setTimeout(() => { const b = main.querySelector('[data-kit="pAi"]'); if (b) b.click(); }, 30); } }
+function aiGuideBar(){ return `<button type="button" data-ai-bar="guide">${LG('Pautas', 'Guidelines')}${state.aiGuide ? ' ✓' : '…'}</button>`; }
+main.addEventListener('click', ev => { const b = ev.target.closest('[data-ai-bar="guide"]'); if (b){ ev.stopPropagation(); aiGuideOpen(); } }, true);
+const AI_PANEL_TIP = () => `<p class="tag">${esc(LG('✨ Generar comentarios redacta con IA un comentario del Panel a partir de sus indicadores, tablas y gráficos (al repetirlo se sustituye); «Pautas…» guarda indicaciones para la IA con el modelo.', '✨ Generate comments writes an AI comment on the Dashboard from its indicators, tables and charts (generating again replaces it); “Guidelines…” saves instructions for the AI with the model.'))}</p>`;
+async function aiComments(){
+  if (!CALC.some(c => sideOn(c.p.side))) throw new Error(LG('No hay cobros ni pagos que comentar.', 'There are no collections or payments to comment on.'));
+  const K = kitKpis(), head = {app:'Escalación de Pagos', model:state.name || '', language:curLang(), numberFormat:fmt(1234567.89), today:today(),
+    parts:{collections:sideOn('cli'), payments:sideOn('prov')}, suppliers:state.sups.length, contracts:state.contracts.length,
+    escalations:escsOn().map(e => { const r = manReading(e.id, curMonth()); return {name:e.name, side:e.side === 'cli' ? 'client' : 'supplier', baseQuarter:e.baseQ || null, factorThisMonth:r.f != null ? Math.round(r.f * 1e4) / 1e4 : null, factorSource:SRC[r.src] || '', projectedUntil:(e.proj && e.proj.until) || null}; })};
+  const json = aiPanelPack(head, K, kitTables(), kitCharts());
+  const system = curLang() === 'es'
+    ? 'Eres analista de control financiero especializado en escalación de precios por índices. Analiza el Panel de un modelo de escalación de cobros a cliente y pagos a proveedores: importes sin escalar y escalados, escalación por contrato, por cliente/proveedor y por escalación, y factores con su trimestre base y su proyección. Redacta comentarios concisos y profesionales para la dirección: un párrafo de resumen seguido de 4–8 viñetas que empiecen por «- ». Destaca, con cifras formateadas como en numberFormat y porcentajes, el impacto de la escalación en cobros, pagos y neto; los proveedores, contratos o escalaciones con más peso; la evolución de los factores frente a su trimestre base; lo pendiente de solicitar factura; y riesgos y acciones recomendadas. No inventes datos: usa solo el JSON. Texto plano, sin markdown salvo las viñetas solicitadas. Responde en español.'
+    : `You are a financial controller analyst specialised in index-based price escalation. Analyse the Dashboard of an escalation model for client collections and supplier payments: unescalated and escalated amounts, escalation by contract, by client/supplier and by escalation, and factors with their base quarter and projection. Write concise, professional comments for management: one summary paragraph followed by 4–8 bullets beginning "- ". Highlight, with figures formatted as in numberFormat and percentages, the escalation impact on collections, payments and net; the suppliers, contracts or escalations that weigh most; how the factors moved versus their base quarter; invoices still to be requested; and risks and recommended actions. Never invent facts: use only the JSON. Plain text only, no markdown except the requested hyphen bullets. Respond in ${aiLangName()}.`;
+  const r = await aiPanelRun(system, LG('Resumen JSON del Panel:', 'Dashboard JSON summary:') + '\n' + json, () => aiMockText(K, LG('Situación de la escalación', 'Escalation status')));
+  return {title:`${LG('Comentarios', 'Comments')} · ${dLabel(today())}${r.name ? ' · ' + r.name : ''}`, text:r.text, period:''};
+}
+const KIT = makeKit({L:LG, esc, fmt:v => fmt(v), fmtN, loc:() => (EN() ? 'en-GB' : 'es-ES'), uid, toast, alert:uiAlert, prompt:uiPrompt, confirm:uiConfirm, aiAsk:(s,u,o)=>aiAsk(s,u,o), aiComments:()=>aiComments().finally(()=>{aiOnceGuide='';}), aiBar:aiGuideBar,
   store:() => state.kit, commit:() => commit(), ui:() => ui, saveUi, render:() => render(),
   dims:PV_DIMS, meas:PV_MEAS, sources:() => [{id:'', label:LG('Cobros y pagos', 'Collections and payments')}], rows:() => pvRows(),
   defView:() => ({rows:['ct'], cols:['y'], vals:[{m:'escd', agg:'sum'}], fz:['side']}),

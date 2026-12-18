@@ -60,3 +60,8 @@ Al principio de `Code.gs`, `STORE_URL` lleva la dirección del almacén de la Su
 - la **✕** junto al nombre cierra el archivo y **Compartir** da acceso de lectura o edición, con aviso por correo.
 
 Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí. La versión HTML local no cambia.
+
+## Novedades
+
+- 1.18.0: comentarios con IA (resumen abajo).
+- Comentarios con IA (módulo común `suite/ai`, el mismo que en las demás apps de la Suite): **✨ IA** en cada cuadro (de 2 a 6 comentarios con letra sobre las casillas más relevantes y un resumen en el texto de abajo) y en cada gráfico (un texto con los mensajes clave, a la derecha o abajo según su ancho); **✨ Comentar la pestaña con IA** recorre todos los cuadros y gráficos de la pestaña, con progreso y resumen de errores al final; **Pautas…** guarda con el informe las indicaciones para la IA (y admite unas «solo esta vez»). Al repetir solo se sustituye lo que puso la IA (marcado con ✨); si lo has editado, pregunta antes. Un solo paso de deshacer. La IA se configura en ⋯ › Configurar IA… (en la Suite, en su menú); en Apps Script usa la propiedad del script `GEMINI_API_KEY` o la clave propia de cada usuario. En local, `?aimock` da respuestas de ejemplo con los datos reales.

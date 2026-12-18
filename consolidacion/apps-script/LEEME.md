@@ -92,6 +92,7 @@ Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí.
 
 ## Novedades
 
+- 4.42.1: al cancelar la elección de proveedor de IA en «Generar comentarios» ya no sale una alerta de error.
 - 4.42.0: «Solicitar contabilización…» puede usar como adjunto una «plantilla interpretada» (app Modelo interpretación): elige formato, correspondencias automáticas y el Excel/CSV sale con el formato de la plantilla. El módulo común de IA admite archivos adjuntos (solo Gemini los recibe).
 - 4.41.0: Datos reales › Facturas: columna «Archivo» por factura (adjuntar/arrastrar, abrir, desvincular) y «Carpeta de facturas en Drive»; Ajustes de consolidación: «Solicitar contabilización…» por email (plantilla con variables, 4 idiomas, Excel adjunto, borrador en Gmail). Necesita el Code.gs de esta versión (saveAttachment con subcarpetas).
 - 4.40.0: orden (etiqueta/valor), top N con fila «Resto» y barra «✨ Pedir a la IA» en la pestaña Análisis.

@@ -16,6 +16,7 @@ Accounting model (consolidación) · Escalación de Pagos · Intereses de Demora
 - **Los datos no cambian de sitio**: cada app sigue usando su carpeta de Drive de siempre. Los modelos guardados con las versiones independientes se abren igual desde aquí, y al revés. (Lo guardado solo en el navegador —preferencias de cada app, logo— no pasa: es de otra dirección web).
 
 - **Almacén en la nube** (`../store`, ver su LEEME): con su dirección en `SUITE_STORE_URL` (al principio de `../server.gs`), todas las apps salvo Gestión de Auditoría guardan solas en la nube, preguntan qué archivo abrir, comparten con lectores o editores con aviso por correo y guardan versiones de 10 días. Gestión de Auditoría sigue con Drive (su formulario de responsables escribe en el archivo de Drive). Sin dirección, todo sigue con Drive.
+- **Comentarios con IA (Suite 2.35.0)**: el Panel de Escalación de Pagos (1.30.0) y de Modelo de caja (1.9.0) tienen «✨ Generar comentarios» y «Pautas…», y Cuadros y Gráficos (1.18.0) tiene «✨ IA» en cada cuadro, gráfico y pestaña, «Pautas…» y «Configurar IA…». Modelo contable, Reporte cierre y Flujos de caja ya no muestran alerta de error al cancelar la elección de proveedor de IA.
 
 ## Archivos
 

@@ -210,8 +210,8 @@ details summary:hover{color:var(--ink)}
 .appbar .closedoc{margin-left:-2px;width:24px;height:24px;min-width:24px;padding:0;border-radius:50%;background:rgba(255,255,255,.14)}
 .appbar .closedoc:hover{background:rgba(255,255,255,.28)}
 </style><style>
-#main{padding-bottom:50px}.tabsline{display:flex;gap:8px;margin-bottom:14px}.tabsline button.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}.sheetwrap{overflow:auto;max-height:65vh}.sheetgrid{border-collapse:separate;border-spacing:0}.sheetgrid td,.sheetgrid th{min-width:76px;height:30px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 7px;white-space:nowrap;cursor:pointer}.sheetgrid th{position:sticky;top:0;background:var(--head);z-index:2}.sheetgrid .rowhead{position:sticky;left:0;background:var(--head);z-index:1;min-width:46px}.sheetgrid td.sel{outline:2px solid var(--accent);outline-offset:-2px}.sheetgrid td.mapped{background:#e5f4ed}.sheetgrid td.mapped:after{content:attr(data-tag);display:inline-block;margin-left:5px;font-size:10px;color:#087443}.fieldrow,.tablerow{border:1px solid var(--line);padding:10px;margin:9px 0;border-radius:4px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}.fields label{display:flex;flex-direction:column;gap:3px;color:var(--muted)}.fields input,.fields select,.fields textarea{font:inherit;padding:5px;background:var(--input);color:var(--ink);border:1px solid var(--line2);border-radius:4px}.filetext{white-space:pre-wrap;max-height:60vh;overflow:auto}.cellsel{font-family:monospace}.subtabs{margin:8px 0}.drop{margin:10px 0}.si-missing{border-left:3px solid var(--warn)}
-</style></head><body><header><div class="appbar"><span id="logo" class="logo" hidden><img alt="Logo"></span><div class="brand">Modelo interpretación</div><span class="asep"></span><input id="planname" class="progname" placeholder="Nombre del modelo" title="Nombre del modelo"><span id="savestate" class="savestate"></span><span class="grow"></span><button id="bSave">Guardar</button><button data-m="saveAs">Guardar como…</button><button data-m="open">Abrir</button><button id="bShare" hidden>Compartir</button><span class="asep"></span><button id="bLang" class="lang"><span id="langLbl"></span></button><div class="menuwrap"><button data-menu="menu" class="iconbtn" title="Más acciones">⋯</button><div id="menu" class="menu" hidden><button data-m="aiSettings">Configurar IA…</button><button data-m="aiGuide">Pautas para la IA…</button><button data-m="new">Nuevo modelo</button></div></div></div></header><main id="main"></main><div class="bottombar"><div class="statusbar"><span class="ready" id="stReady">Listo</span><span id="stInfo"></span><span class="grow"></span><span id="foot"></span></div></div><div id="toast" class="toast" hidden></div><input id="fileIn" type="file" accept=".xlsx,.xlsm,.csv,.pdf,.docx" hidden><script>window.addEventListener('error',e=>{const m=document.getElementById('main');if(m&&!m.children.length)m.innerHTML='<div class="card alert">La app no ha podido arrancar. '+String(e.message||'').replace(/[<&]/g,'')+'</div>';});</script><script>
+#main{padding-bottom:50px}.tabsline{display:flex;gap:8px;margin-bottom:14px}.tabsline button.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}.sheetwrap{overflow:auto;max-height:65vh}.sheetgrid{border-collapse:separate;border-spacing:0}.sheetgrid td,.sheetgrid th{min-width:76px;height:30px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 7px;white-space:nowrap;cursor:pointer}.sheetgrid th{position:sticky;top:0;background:var(--head);z-index:2}.sheetgrid .rowhead{position:sticky;left:0;background:var(--head);z-index:1;min-width:46px}.sheetgrid td.sel{outline:2px solid var(--accent);outline-offset:-2px}.sheetgrid td.mapped{background:#e5f4ed}.sheetgrid td.mapped:after{content:attr(data-tag);display:inline-block;margin-left:5px;font-size:10px;color:#087443}.fieldrow,.tablerow{border:1px solid var(--line);padding:10px;margin:9px 0;border-radius:4px}.tabsline .cnt{font-size:11px;color:var(--muted);font-weight:400}.filehead{margin:-4px 0 10px}.filehead .hint{font-size:12px}.filegrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}@media (max-width:1000px){.filegrid{grid-template-columns:1fr}}.viewer{min-width:0}.side{border:1px solid var(--line);border-radius:4px;padding:10px 12px;max-height:calc(100vh - 210px);overflow:auto;background:var(--panel)}.side h3{font-size:13px;margin:12px 0 6px}.side h3:first-child{margin-top:0}.sitem{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:4px;cursor:pointer;border:1px solid transparent}.sitem:hover{background:var(--hover)}.sitem.on{border-color:var(--accent);background:var(--accent-soft)}.sitem .sname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sitem .scell{font:11.5px ui-monospace,Consolas,Menlo,monospace;color:var(--muted)}.sitem .req{color:var(--neg);font-weight:700}.conf{display:inline-block;font-size:10.5px;line-height:16px;padding:0 6px;border-radius:8px;font-weight:600;color:#fff;cursor:help;white-space:nowrap}.conf-high{background:#107c10}.conf-medium{background:#c87d0a}.conf-low{background:#c50f1f}.legend{display:flex;gap:5px;align-items:center;flex-wrap:wrap;font-size:11.5px;margin-bottom:6px}.sumbox{font-size:12.5px;margin-bottom:10px;padding:8px;border-radius:4px;background:var(--accent-soft)}.qbox{border:1px solid var(--warn);background:var(--warn-soft);border-radius:4px;padding:10px;margin:0 0 10px}.qbox h3{margin:0 0 8px!important;color:var(--warn)}.qcard{margin:0 0 10px}.qtext{font-weight:600;margin-bottom:4px}.qopts{display:flex;flex-direction:column;gap:2px;margin:2px 0 5px}.qopts label{display:flex;gap:6px;align-items:center}.vbox{margin-top:10px}.vbox h3{margin:0 0 6px}.vbox ul{margin:0;padding-left:18px}.vbox li{margin:2px 0}.frhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.frhead .why{font-size:12px}.lowconf{border-left:3px solid #c50f1f}.small{font-size:12px;margin:4px 0}.cellmenu{position:fixed;z-index:4000;min-width:260px;max-width:340px;max-height:70vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:4px;display:flex;flex-direction:column}.cellmenu button{border:0;background:transparent;text-align:left;padding:6px 10px;border-radius:4px;white-space:normal}.cellmenu button:hover{background:var(--hover)}.cellmenu button.danger{color:var(--neg)}.cmhead{padding:6px 10px;border-bottom:1px solid var(--line);margin-bottom:2px}.cmsec{font-size:11.5px;font-weight:600;color:var(--muted);padding:6px 10px 2px}.cmcur{padding:4px 10px;font-size:12.5px}.cellmenu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}.bklist{max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:4px}.bkrow{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid var(--sec)}.bkrow>span{flex:1}#stReady.warn{color:var(--warn)}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}.fields label{display:flex;flex-direction:column;gap:3px;color:var(--muted)}.fields input,.fields select,.fields textarea{font:inherit;padding:5px;background:var(--input);color:var(--ink);border:1px solid var(--line2);border-radius:4px}.filetext{white-space:pre-wrap;max-height:60vh;overflow:auto}.cellsel{font-family:monospace}.subtabs{margin:8px 0}.drop{margin:10px 0}.si-missing{border-left:3px solid var(--warn)}
+</style></head><body><header><div class="appbar"><span id="logo" class="logo" hidden><img alt="Logo"></span><div class="brand">Modelo interpretación</div><span class="asep"></span><input id="planname" class="progname" placeholder="Nombre del modelo" title="Nombre del modelo"><span id="savestate" class="savestate"></span><span class="grow"></span><button id="bSave">Guardar</button><button data-m="saveAs">Guardar como…</button><button data-m="open">Abrir</button><button id="bShare" hidden>Compartir</button><span class="asep"></span><button id="bLang" class="lang"><span id="langLbl"></span></button><div class="menuwrap"><button data-menu="menu" class="iconbtn" title="Más acciones">⋯</button><div id="menu" class="menu" hidden><button data-m="aiSettings">Configurar IA…</button><button data-m="aiGuide">Pautas para la IA…</button><button data-m="bank" data-es="Banco de correcciones…" data-en="Corrections bank…">Banco de correcciones…</button><button data-m="new">Nuevo modelo</button></div></div></div></header><main id="main"></main><div class="bottombar"><div class="statusbar"><span class="ready" id="stReady">Listo</span><span id="stInfo"></span><span class="grow"></span><span id="foot"></span></div></div><div id="toast" class="toast" hidden></div><input id="fileIn" type="file" accept=".xlsx,.xlsm,.csv,.pdf,.docx" hidden><script>window.addEventListener('error',e=>{const m=document.getElementById('main');if(m&&!m.children.length)m.innerHTML='<div class="card alert">La app no ha podido arrancar. '+String(e.message||'').replace(/[<&]/g,'')+'</div>';});</script><script>
 /* @@dialogs-start */
 /* ---------- ventanas de aviso propias (suite/store/dialogs.js, copiado en cada app por apply_dialogs.py) ----------
    En lugar de alert/confirm/prompt del navegador, que dentro de Google salen como «Una página insertada en
@@ -411,7 +411,7 @@ if(window.__suiteHook){document.querySelectorAll('[data-m="aiSettings"]').forEac
   function normalizePart(base,target) { if(target.startsWith('/'))return target.slice(1); const parts=base.split('/'); for(const p of target.split('/')){if(!p||p==='.')continue;if(p==='..')parts.pop();else parts.push(p);}return parts.join('/'); }
   function workbookSheets(files) {
     const wb=utf8.decode(files['xl/workbook.xml']||new Uint8Array()), rel=parseRelationships(utf8.decode(files['xl/_rels/workbook.xml.rels']||new Uint8Array()));
-    const result=[]; for(const m of wb.matchAll(/<(?:\w+:)?sheet\b([^>]*)\/?\s*>/g)){const a=m[1],name=xmlAttr(a,'name'),rid=xmlAttr(a,'r:id');if(name&&rel[rid])result.push({name,path:normalizePart('xl',rel[rid])});} return result;
+    const result=[]; for(const m of wb.matchAll(/<(?:\w+:)?sheet\b([^>]*)\/?\s*>/g)){const a=m[1],name=xmlAttr(a,'name'),rid=xmlAttr(a,'r:id');if(name&&rel[rid])result.push({name,path:normalizePart('xl',rel[rid]),state:xmlAttr(a,'state')||''});} return result;
   }
   // Texto de <si>/<is>: <t> normales o autocerrados; se ignoran las lecturas fonéticas (<rPh>, <phoneticPr>).
   function runsText(s) { return [...String(s||'').replace(/<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>|<(?:\w+:)?phoneticPr\b[^>]*>/g,'').matchAll(/<(?:\w+:)?t\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?t>)/g)].map(m=>dec(m[1]||'')).join(''); }
@@ -432,20 +432,28 @@ if(window.__suiteHook){document.querySelectorAll('[data-m="aiSettings"]').forEac
     return rows;
   }
   const sheetDataBody = xml => (String(xml).match(/<(?:\w+:)?sheetData\b[^>]*>([\s\S]*?)<\/(?:\w+:)?sheetData>/)||[])[1]||'';
+  // Hoja de cálculo: valores (+ serial n de fechas), estilo s, fórmulas (las compartidas se traducen a la celda hija),
+  // merges, anchos de columna, alturas de fila, filas/columnas ocultas y vista (líneas de cuadrícula).
   function parseXlsxSheet(xml, shared, styleInfo, name, path) {
-    const rows=[];let maxR=0,maxC=0;
+    const rows=[];let maxR=0,maxC=0;const masters={},children=[],rowInfo={};
     for(const rw of parseRowsXml(sheetDataBody(xml))){
       const rn=rw.r;if(!rn||rn>2000)continue;const row=[];
+      if(rw.attrs.ht||rw.attrs.hidden==='1'||rw.attrs.hidden==='true')rowInfo[rn]={ht:+rw.attrs.ht||0,hidden:rw.attrs.hidden==='1'||rw.attrs.hidden==='true'};
       for(const cell of rw.cells){
         const a=cell.attrs,body=cell.inner,ci=cell.c;if(ci>60)continue;
-        const typ=a.t||'n',vtag=(body.match(/<(?:\w+:)?v\b[^>]*>([\s\S]*?)<\/(?:\w+:)?v>/)||[])[1]||'',f=(body.match(/<(?:\w+:)?f\b[^>]*?(?<!\/)>([\s\S]*?)<\/(?:\w+:)?f>/)||[])[1]||'';let value=vtag?dec(vtag):'' ,type=typ;
-        if(typ==='s'){value=shared[+vtag]??'';type='s';}else if(typ==='inlineStr'){value=runsText(body);type='s';}else if(typ==='b'){value=vtag==='1';type='b';}else if(typ==='n'||!typ){value=vtag===''?'':Number(vtag);type='n';const style=+(a.s||0),fmt=styleInfo.xfs[style]||0;if(vtag!==''&&dateFormat(styleInfo.formats[fmt],fmt)){value=parseDateSerial(vtag);type='d';}}else if(typ==='str')value=dec(vtag);
-        row[ci-1]={v:value,t:type,f:f?dec(f):''};maxC=Math.max(maxC,ci);
+        const typ=a.t||'n',vtag=(body.match(/<(?:\w+:)?v\b[^>]*>([\s\S]*?)<\/(?:\w+:)?v>/)||[])[1]||'',fm=body.match(/<(?:\w+:)?f\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?f>)/);
+        let f=fm&&fm[2]?dec(fm[2]):'',value=vtag?dec(vtag):'',type=typ,serial=null;const style=+(a.s||0);
+        if(typ==='s'){value=shared[+vtag]??'';type='s';}else if(typ==='inlineStr'){value=runsText(body);type='s';}else if(typ==='b'){value=vtag==='1';type='b';}else if(typ==='n'||!typ){value=vtag===''?'':Number(vtag);type='n';const fmt=styleInfo.xfs[style]||0;if(vtag!==''&&dateFormat(styleInfo.formats[fmt],fmt)){serial=Number(vtag);value=parseDateSerial(vtag);type='d';}}else if(typ==='str')value=dec(vtag);
+        if(fm){const fa=parseAttrs(fm[1]);if(fa.t==='shared'&&fa.si!=null){if(f&&fa.ref)masters[fa.si]={text:f,r:rn,c:ci};else if(!f)children.push({row,ci,rn,si:fa.si});}}
+        const out={v:value,t:type,f};if(style)out.s=style;if(serial!=null)out.n=serial;row[ci-1]=out;maxC=Math.max(maxC,ci);
       }
       rows[rn-1]=row;maxR=Math.max(maxR,rn);
     }
+    for(const ch of children){const m=masters[ch.si],cell=ch.row[ch.ci-1];if(m&&cell)cell.f=translateFormula(m.text,ch.rn-m.r,ch.ci-m.c);}
     const merges=[...xml.matchAll(/<(?:\w+:)?mergeCell\b[^>]*\bref="([^"]+)"/g)].map(m=>m[1]);
-    return {name,rows,maxR,maxC,merges,path};
+    const cols=[...((xml.match(/<(?:\w+:)?cols\b[^>]*>([\s\S]*?)<\/(?:\w+:)?cols>/)||[])[1]||'').matchAll(/<(?:\w+:)?col\b([^>]*?)\/?>/g)].map(m=>{const a=parseAttrs(m[1]);return {min:+a.min||1,max:+a.max||+a.min||1,width:+a.width||0,hidden:a.hidden==='1'||a.hidden==='true',s:+a.style||0};});
+    const fp=parseAttrs((xml.match(/<(?:\w+:)?sheetFormatPr\b([^>]*?)\/?>/)||[])[1]||''),sv=parseAttrs((xml.match(/<(?:\w+:)?sheetView\b([^>]*?)\/?>/)||[])[1]||'');
+    return {name,rows,maxR,maxC,merges,path,cols,rowInfo,defColW:+fp.defaultColWidth||0,baseColW:fp.baseColWidth!=null?+fp.baseColWidth:8,defRowH:+fp.defaultRowHeight||15,grid:sv.showGridLines!=='0'&&sv.showGridLines!=='false'};
   }
   // PDF: el archivo se trata como latin1 (byte a byte); los streams FlateDecode se inflan sobre sus bytes reales
   // y el texto se saca de los bloques BT…ET (Tj, TJ, ', ") de los streams de contenido.
@@ -496,25 +504,19 @@ if(window.__suiteHook){document.querySelectorAll('[data-m="aiSettings"]').forEac
     if(ext==='csv'){const parsed=csvParse(utf8.decode(buf).replace(/^\uFEFF/,''));return {kind:'csv',sheets:[{name:'csv',rows:parsed.rows.map(r=>r.map(v=>({v,t:'s',f:''}))),maxR:parsed.rows.length,maxC:Math.max(0,...parsed.rows.map(r=>r.length)),merges:[]}],text:'',paras:[],delim:parsed.delim};}
     if(ext==='xlsx'||ext==='xlsm'){
       const files=await unzip(buf), strings=[];if(files['xl/sharedStrings.xml'])for(const si of utf8.decode(files['xl/sharedStrings.xml']).matchAll(/<(?:\w+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g))strings.push(runsText(si[1]));
-      const styleInfo=styleInfoOf(files), sheets=workbookSheets(files).map(s=>parseXlsxSheet(utf8.decode(files[s.path]||new Uint8Array()),strings,styleInfo,s.name,s.path));
-      return {kind:'xlsx',sheets,text:'',paras:[],files};
+      const styleInfo=styleInfoOf(files), sheets=workbookSheets(files).map(s=>{const x=parseXlsxSheet(utf8.decode(files[s.path]||new Uint8Array()),strings,styleInfo,s.name,s.path);if(s.state&&s.state!=='visible')x.hidden=true;return x;});
+      let styles=null;try{styles=sheetStyles(files);}catch(_){styles=null;}
+      return {kind:'xlsx',sheets,text:'',paras:[],files,styles};
     }
     if(ext==='docx'){
       const files=await unzip(buf),xml=utf8.decode(files['word/document.xml']||new Uint8Array()), paragraphs=[];
       for(const p of xml.matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/g))paragraphs.push([...p[1].matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)].map(m=>dec(m[1])).join(''));
       const tables=[...xml.matchAll(/<w:tbl\b[^>]*>([\s\S]*?)<\/w:tbl>/g)].map(tb=>[...tb[1].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g)].map(tr=>[...tr[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g)].map(tc=>[...tc[1].matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g)].map(m=>dec(m[1])).join(''))));
-      const text=paragraphs.filter(Boolean).join('\n')+(tables.length?'\n'+tables.map(tb=>tb.map(r=>r.join(' | ')).join('\n')).join('\n'):'');return {kind:'docx',sheets:[],text,paras:paragraphs.filter(Boolean),tables};
+      const text=paragraphs.filter(Boolean).join('\n')+(tables.length?'\n'+tables.map(tb=>tb.map(r=>r.join(' | ')).join('\n')).join('\n'):'');let blocks=[];try{blocks=docxBlocks(xml);}catch(_){blocks=[];}return {kind:'docx',sheets:[],text,paras:paragraphs.filter(Boolean),tables,blocks};
     }
-    if(ext==='pdf'){const text=await parsePdf(buf);return {kind:'pdf',sheets:[],text,paras:text?text.split('\n'):[]};}
+    if(ext==='pdf'){const text=await parsePdf(buf);return {kind:'pdf',sheets:[],text,paras:text?text.split('\n'):[],raw:buf};}
     throw new Error('Tipo de archivo no compatible: '+ext);
   }
-  function describe(parsed,opts) {
-    if(!parsed)return '';opts=opts||{};const lines=[];if(parsed.text)lines.push(parsed.text);
-    for(const sh of parsed.sheets||[]){lines.push('['+sh.name+']');for(let r=0;r<sh.rows.length;r++){const cells=[];for(let c=0;c<(sh.rows[r]||[]).length;c++){const x=sh.rows[r][c];if(x&&x.v!==undefined&&x.v!=='')cells.push(cellRef(c+1,r+1)+'='+x.v);}if(cells.length)lines.push(cells.join(' | '));}if(sh.merges?.length)lines.push('merges: '+sh.merges.join(', '));}
-    return lines.join('\n').slice(0,opts.maxChars??60000);
-  }
-  function aiPrompt() { return {system:'Interpreta el archivo y devuelve únicamente JSON con summary, docType, fields y tables. Usa los conceptos comunes cuando encajen.',schema:JSON.stringify({concepts:CONCEPTS,fields:[{id:'',name:'',concept:'',desc:'',type:'text|number|date|percent',sheet:'',cell:null,value:'',required:false}],tables:[{id:'',name:'',concept:'',desc:'',sheet:'',headerRow:1,firstRow:2,cols:[{id:'',name:'',concept:'',col:'A',type:'text'}]}]})}; }
-  function parseAi(text) { text=String(text||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');return JSON.parse(text); }
   function norm(s) { return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
   function autoMap(interp,sources) {
     sources=sources||{};const map={fields:{},tables:{}};
@@ -702,14 +704,14 @@ if(window.__suiteHook){document.querySelectorAll('[data-m="aiSettings"]').forEac
   // Zona libre de una tabla (coordenadas originales): la fila modelo (firstRow) y las siguientes vacías o de ejemplo.
   // Filas de ejemplo = contiguas desde firstRow, con datos SOLO en columnas de la tabla y sin fórmulas.
   // at = primera fila posterior con otro contenido (null si no hay nada debajo: espacio ilimitado).
-  function freeZone(first,cols,rowCells) {
+  function freeZone(first,cols,rowCells,calc) {
     const rows=[...rowCells.keys()].filter(r=>r>=first).sort((a,b)=>a-b), examples=[];let contiguous=true,prev=first-1;
     for(const r of rows){
       const cells=rowCells.get(r).filter(c=>c.content);
       if(r>prev+1&&r>first)contiguous=false;prev=r;
       if(!cells.length){if(r>first)contiguous=false;continue;}
       if(r===first){examples.push(r);continue;}
-      if(contiguous&&cells.every(c=>cols.has(c.c)&&!c.formula)){examples.push(r);continue;}
+      if(contiguous&&cells.every(c=>cols.has(c.c)&&(!c.formula||(calc&&calc.has(c.c))))){examples.push(r);continue;}
       return {at:r,examples};
     }
     return {at:null,examples};
@@ -740,7 +742,9 @@ if(window.__suiteHook){document.querySelectorAll('[data-m="aiSettings"]').forEac
       const sh=ctx.sheets.find(s=>s.name===tb.sheet);if(!sh)continue;const [has,rows]=pickVal(tables,tb);if(!has||!Array.isArray(rows))continue;
       const model=ctx.model(sh.path), first=Math.max(1,+tb.firstRow||1), cols=new Set((tb.cols||[]).map(c=>colNum(String(c.col||'').toUpperCase())).filter(c=>c>0));
       const rc=new Map(model.rows.map(r=>[r.r,r.cells.map(c=>({c:c.c,content:hasContent(c),formula:hasFormula(c)}))]));
-      const z=freeZone(first,cols,rc);targets.push({tb,sh,rows,first,cols,examples:z.examples,at:z.at,insert:z.at==null?0:Math.max(0,rows.length-(z.at-first))});
+      // columnas calculadas: con fórmula en la fila modelo; si no llega valor, las filas escritas copian la fórmula
+      const fr=model.rows.find(r=>r.r===first),calc=new Set();for(const c of cols){const cell=fr&&fr.cells.find(x=>x.c===c);if(cell&&hasFormula(cell))calc.add(c);}
+      const z=freeZone(first,cols,rc,calc);targets.push({tb,sh,rows,first,cols,calc,examples:z.examples,at:z.at,insert:z.at==null?0:Math.max(0,rows.length-(z.at-first))});
     }
     // Inserta de abajo arriba para que los 'at' originales sigan valiendo.
     for(const x of [...targets].filter(x=>x.insert).sort((a,b)=>b.at-a.at))insertRows(ctx,x.sh,x.at,x.insert,x.first);
@@ -748,7 +752,10 @@ if(window.__suiteHook){document.querySelectorAll('[data-m="aiSettings"]').forEac
     // Filas de tabla: columnas sin dato quedan vacías en todas las filas escritas; ejemplos sobrantes se vacían (con estilo).
     for(const x of targets){
       const model=ctx.model(x.sh.path), base=shift(x.sh.name,x.first);
-      x.rows.forEach((row,i)=>{for(const col of x.tb.cols||[]){const c=colNum(String(col.col||'').toUpperCase());if(c<1)continue;const [has,v]=pickVal(row||{},col);writeCell(ctx,model,c,base+i,has?v:'',has?col.type:null);}});
+      const calcF={};const br=modelRow(model,base);for(const c of x.calc){const cell=br&&br.cells.find(y=>y.c===c),f=cell&&cell.inner.match(F_RE);if(f&&f[2]!=null)calcF[c]=dec(f[2]);}
+      x.rows.forEach((row,i)=>{for(const col of x.tb.cols||[]){const c=colNum(String(col.col||'').toUpperCase());if(c<1)continue;const [has,v]=pickVal(row||{},col);
+        if(calcF[c]!=null&&(!has||v===''||v==null)){if(i===0)continue;const r=modelRow(model,base+i,true);let cell=r.cells.find(y=>y.c===c);if(!cell){cell={c,attrs:{},inner:''};r.cells.push(cell);}const s=cell.attrs.s;cell.attrs=s!=null&&s!==''?{s}:{};cell.inner=`<${model.pfx}f>${escapeXml(translateFormula(calcF[c],i,0))}</${model.pfx}f>`;continue;}
+        writeCell(ctx,model,c,base+i,has?v:'',has?col.type:null);}});
       for(const r of x.examples)if(r>=x.first+x.rows.length){const row=modelRow(model,shift(x.sh.name,r));if(row)for(const cell of row.cells)if(x.cols.has(cell.c))writeCell(ctx,model,cell.c,row.r,'',null);}
     }
     for(const f of interp.fields||[]){
@@ -767,6 +774,597 @@ if(window.__suiteHook){document.querySelectorAll('[data-m="aiSettings"]').forEac
       files['xl/workbook.xml']=u8(wb);
     }
     const blob=await zip(files,XLSX_TYPE);return {name:interp.file.name,blob};
+  }
+  // ===== ESTILOS DE EXCEL (vista con formato) =====
+  // Colores de tema en el orden que usan los estilos (0=lt1, 1=dk1, 2=lt2, 3=dk2, 4-9=accent1-6, 10=hlink, 11=folHlink).
+  const THEME_DEFAULT=['FFFFFF','000000','E7E6E6','44546A','4472C4','ED7D31','A5A5A5','FFC000','5B9BD5','70AD47','0563C1','954F72'];
+  const INDEXED='000000,FFFFFF,FF0000,00FF00,0000FF,FFFF00,FF00FF,00FFFF,000000,FFFFFF,FF0000,00FF00,0000FF,FFFF00,FF00FF,00FFFF,800000,008000,000080,808000,800080,008080,C0C0C0,808080,9999FF,993366,FFFFCC,CCFFFF,660066,FF8080,0066CC,CCCCFF,000080,FF00FF,FFFF00,00FFFF,800080,800000,008080,0000FF,00CCFF,CCFFFF,CCFFCC,FFFF99,99CCFF,FF99CC,CC99FF,FFCC99,3366FF,33CCCC,99CC00,FFCC00,FF9900,FF6600,666699,969696,003366,339966,003300,333300,993300,993366,333399,333333'.split(',');
+  function tintHex(hex,tint) {
+    if(!tint)return hex;
+    const [r,g,b]=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;
+    if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=(mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4)/6;}
+    l=tint<0?l*(1+tint):l*(1-tint)+tint;
+    const f=(p,q,x)=>{if(x<0)x+=1;if(x>1)x-=1;return x<1/6?p+(q-p)*6*x:x<1/2?q:x<2/3?p+(q-p)*(2/3-x)*6:p;};
+    let out;if(!s)out=[l,l,l];else{const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;out=[f(p,q,h+1/3),f(p,q,h),f(p,q,h-1/3)];}
+    return out.map(x=>Math.round(Math.min(1,Math.max(0,x))*255).toString(16).padStart(2,'0')).join('').toUpperCase();
+  }
+  function themeColors(files) {
+    const x=utf8.decode(files['xl/theme/theme1.xml']||new Uint8Array()),cs=(x.match(/<(?:\w+:)?clrScheme\b[^>]*>([\s\S]*?)<\/(?:\w+:)?clrScheme>/)||[])[1];
+    if(!cs)return THEME_DEFAULT.slice();
+    const get=(tag,i)=>{const m=cs.match(new RegExp(`<(?:\\w+:)?${tag}\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?${tag}>`));const first=m&&(m[1].match(/<(?:\w+:)?(?:srgbClr|sysClr)\b[^>]*>/)||[])[0];if(!first)return THEME_DEFAULT[i];const v=xmlAttr(first,'lastClr')||xmlAttr(first,'val');return /^[0-9a-f]{6}$/i.test(v)?v.toUpperCase():THEME_DEFAULT[i];};
+    return ['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6','hlink','folHlink'].map(get);
+  }
+  // <color rgb|theme|indexed tint/> → '#RRGGBB' o null (automático).
+  function colorOf(tag,theme) {
+    if(!tag)return null;const a=parseAttrs(tag);if(a.auto==='1'||a.auto==='true')return null;let hex=null;
+    if(a.rgb)hex=a.rgb.slice(-6);else if(a.theme!=null&&a.theme!=='')hex=theme[+a.theme]||null;else if(a.indexed!=null&&a.indexed!=='')hex=INDEXED[+a.indexed]||null;
+    if(!hex||!/^[0-9a-f]{6}$/i.test(hex))return null;return '#'+tintHex(hex.toUpperCase(),+a.tint||0);
+  }
+  // styles.xml completo: fuentes, rellenos, bordes, formatos y cellXfs (con alineación).
+  function sheetStyles(files) {
+    const sx=utf8.decode(files['xl/styles.xml']||new Uint8Array()),theme=themeColors(files);
+    const section=tag=>(sx.match(new RegExp(`<(?:\\w+:)?${tag}\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?${tag}>`))||[])[1]||'';
+    const items=(body,tag)=>[...body.matchAll(new RegExp(`<(?:\\w+:)?${tag}\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/(?:\\w+:)?${tag}>)`,'g'))].map(m=>({a:parseAttrs(m[1]),in:m[2]||''}));
+    const child=(s,tag)=>{const m=String(s).match(new RegExp(`<(?:\\w+:)?${tag}\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/(?:\\w+:)?${tag}>)`));return m?{a:parseAttrs(m[1]),in:m[2]||'',raw:m[0]}:null;};
+    const on=(s,tag)=>{const c=child(s,tag);return !!c&&!/^(0|false|none)$/i.test(c.a.val||'');};
+    const colorIn=s=>{const m=String(s||'').match(/<(?:\w+:)?(?:color|fgColor)\b[^>]*\/?>/);return m?colorOf(m[0],theme):null;};
+    const formats={};for(const m of sx.matchAll(/<(?:\w+:)?numFmt\b([^>]*)\/?\s*>/g))formats[+xmlAttr(m[1],'numFmtId')]=xmlAttr(m[1],'formatCode');
+    const fonts=items(section('fonts'),'font').map(f=>{const sz=child(f.in,'sz'),nm=child(f.in,'name'),u=child(f.in,'u'),col=child(f.in,'color');return {b:on(f.in,'b'),i:on(f.in,'i'),u:!!u&&!/^none$/i.test(u.a.val||''),strike:on(f.in,'strike'),sz:sz?+sz.a.val||11:11,name:nm?nm.a.val:'',color:col?colorOf(col.raw,theme):null};});
+    const fills=items(section('fills'),'fill').map(f=>{const p=child(f.in,'patternFill');if(p){const type=p.a.patternType||(p.in?'solid':'none');if(type==='none'||type==='gray125')return {bg:null};const fg=child(p.in,'fgColor'),bg=child(p.in,'bgColor');return {bg:(fg&&colorOf(fg.raw,theme))||(bg&&colorOf(bg.raw,theme))||null};}const g=child(f.in,'gradientFill');return {bg:g?colorIn(g.in):null};});
+    const side=(s,tag)=>{const c=child(s,tag);if(!c||!c.a.style||c.a.style==='none')return null;return {style:c.a.style,color:colorIn(c.in)||'#000000'};};
+    const borders=items(section('borders'),'border').map(b=>({l:side(b.in,'left')||side(b.in,'start'),r:side(b.in,'right')||side(b.in,'end'),t:side(b.in,'top'),b:side(b.in,'bottom')}));
+    const xfs=items(section('cellXfs'),'xf').map(x=>{const al=child(x.in,'alignment'),a=al?al.a:{};return {numFmtId:+x.a.numFmtId||0,fontId:+x.a.fontId||0,fillId:+x.a.fillId||0,borderId:+x.a.borderId||0,h:a.horizontal||'',v:a.vertical||'',wrap:a.wrapText==='1'||a.wrapText==='true',indent:+a.indent||0};});
+    return {formats,fonts,fills,borders,xfs,theme};
+  }
+
+  // ===== FORMATO DE NÚMEROS Y FECHAS (como Excel, es-ES / en) =====
+  const BUILTIN_FMT={0:'General',1:'0',2:'0.00',3:'#,##0',4:'#,##0.00',9:'0%',10:'0.00%',11:'0.00E+00',12:'# ?/?',13:'# ??/??',14:'dd/mm/yyyy',15:'d-mmm-yy',16:'d-mmm',17:'mmm-yy',18:'h:mm AM/PM',19:'h:mm:ss AM/PM',20:'h:mm',21:'h:mm:ss',22:'dd/mm/yyyy h:mm',37:'#,##0 ;(#,##0)',38:'#,##0 ;[Red](#,##0)',39:'#,##0.00;(#,##0.00)',40:'#,##0.00;[Red](#,##0.00)',41:'_-* #,##0_-;-* #,##0_-;_-* "-"_-;_-@_-',42:'_-* #,##0 "€"_-;-* #,##0 "€"_-;_-* "-" "€"_-;_-@_-',43:'_-* #,##0.00_-;-* #,##0.00_-;_-* "-"??_-;_-@_-',44:'_-* #,##0.00 "€"_-;-* #,##0.00 "€"_-;_-* "-"?? "€"_-;_-@_-',45:'mm:ss',46:'[h]:mm:ss',47:'mm:ss.0',48:'##0.0E+0',49:'@'};
+  const FMT_COLORS={black:'#000000',blue:'#0000FF',cyan:'#00FFFF',green:'#00FF00',magenta:'#FF00FF',red:'#FF0000',white:'#FFFFFF',yellow:'#FFFF00'};
+  const MONTHS={es:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],en:['January','February','March','April','May','June','July','August','September','October','November','December']};
+  const WDAYS={es:['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']};
+  function fmtCode(styles,s) { const xf=styles&&styles.xfs&&styles.xfs[+s||0];if(!xf)return 'General';const id=xf.numFmtId;return (styles.formats&&styles.formats[id])||BUILTIN_FMT[id]||'General'; }
+  function splitSections(code) {
+    const out=[];let cur='',q=false,br=false;
+    for(let i=0;i<code.length;i++){const ch=code[i];
+      if(!q&&!br&&ch==='\\'){cur+=ch+(code[i+1]||'');i++;continue;}
+      if(ch==='"'&&!br)q=!q;else if(!q&&ch==='[')br=true;else if(br&&ch===']')br=false;
+      if(ch===';'&&!q&&!br){out.push(cur);cur='';continue;}cur+=ch;}
+    out.push(cur);return out;
+  }
+  // Sección → {color, toks:[{l:literal}|{p:placeholder}|{at}|{d:token de fecha}], date}
+  function parseSection(sec) {
+    let color=null;
+    sec=sec.replace(/\[([^\]]*)\]/g,(all,x)=>{const k=x.toLowerCase();if(FMT_COLORS[k]){color=FMT_COLORS[k];return '';}if(/^color\s*\d+$/.test(k)){const n=+k.replace(/\D/g,'');color='#'+(INDEXED[n+7]||'000000');return '';}if(x[0]==='$'){const sym=x.slice(1).split('-')[0];return sym?'"'+sym.replace(/"/g,'')+'"':'';}if(/^(h+|m+|s+)$/i.test(x))return x;return '';});
+    const toks=[];const lit=v=>{const last=toks[toks.length-1];if(last&&last.l!=null)last.l+=v;else toks.push({l:v});};
+    const bare=sec.replace(/"[^"]*"|\\.|_.|\*./g,'');const date=/[dmyhs]/i.test(bare)&&!/^general$/i.test(bare.trim());
+    for(let i=0;i<sec.length;i++){const ch=sec[i];
+      if(ch==='"'){const e=sec.indexOf('"',i+1);lit(sec.slice(i+1,e<0?sec.length:e));i=e<0?sec.length:e;continue;}
+      if(ch==='\\'){lit(sec[i+1]||'');i++;continue;}
+      if(ch==='_'){lit(' ');i++;continue;}
+      if(ch==='*'){i++;continue;}
+      if(ch==='@'){toks.push({at:true});continue;}
+      if(date){const m=sec.slice(i).match(/^(?:yyyy|yy|mmmmm|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|am\/pm|a\/p|\.0+)/i);if(m){toks.push({d:m[0]});i+=m[0].length-1;continue;}lit(ch);continue;}
+      if(/[0#?.,]/.test(ch)){toks.push({p:ch});continue;}
+      if((ch==='E'||ch==='e')&&/[+-]/.test(sec[i+1]||'')){toks.push({p:'E'+sec[i+1]});i++;continue;}
+      if(ch==='%'){toks.push({l:'%',pct:true});continue;}
+      lit(ch);
+    }
+    return {color,toks,date,general:/^\s*general\s*$/i.test(bare)};
+  }
+  function generalNum(v,dsep) {
+    if(Number.isInteger(v)&&Math.abs(v)<1e11)return String(v);
+    const a=Math.abs(v);let s=a>=1e11||(a<1e-4&&a>0)?v.toExponential(5).replace(/\.?0+e/,'e').replace('e','E'):String(+v.toPrecision(10));
+    return s.replace('.',dsep);
+  }
+  function fmtPattern(val,pat,dsep,gsep) {
+    let scale=0;pat=pat.replace(/,+(?=\.|$)/,m=>{scale=m.length;return '';});val/=Math.pow(1000,scale);
+    const ei=pat.search(/E[+-]/);
+    if(ei>=0){const mp=pat.slice(0,ei),ed=pat.slice(ei+2).replace(/[^0#?]/g,'').length||1;let e=val?Math.floor(Math.log10(Math.abs(val))):0;const m=val/Math.pow(10,e);return fmtPattern(m,mp,dsep,gsep)+'E'+(e<0?'-':'+')+String(Math.abs(e)).padStart(ed,'0');}
+    if(pat.includes('/'))return generalNum(val,dsep);
+    const dot=pat.indexOf('.'),ip=dot<0?pat:pat.slice(0,dot),fp=dot<0?'':pat.slice(dot+1);
+    const group=ip.includes(','),minInt=(ip.match(/0/g)||[]).length,maxDec=(fp.match(/[0#?]/g)||[]).length,minDec=(fp.match(/0/g)||[]).length;
+    const f=Math.pow(10,maxDec),r=Math.round(Math.abs(val)*f*(1+Number.EPSILON))/f;
+    let i,d;
+    if(Math.abs(val)>=1e15){const [m,e]=Math.abs(val).toExponential(14).split('e'),dg=m.replace('.','').replace(/0+$/,'')||'0';i=dg.padEnd(+e+1,'0');d='';}// 15 cifras, como Excel
+    else{[i,d]=r.toFixed(maxDec).split('.');d=d||'';}
+    while(d.length>minDec&&d.endsWith('0'))d=d.slice(0,-1);d=d.padEnd(minDec,'0');
+    if(i==='0'&&!minInt)i='';i=i.padStart(minInt,'0');
+    if(group)i=i.replace(/\B(?=(\d{3})+(?!\d))/g,gsep);
+    return i+(d?dsep+d:'');
+  }
+  function fmtSerial(n,toks,lang) {
+    const d=new Date(Date.UTC(1899,11,30)+Math.round(n*86400000)),Y=d.getUTCFullYear(),M=d.getUTCMonth(),D=d.getUTCDate(),WD=d.getUTCDay();let h=d.getUTCHours();const mi=d.getUTCMinutes(),sc=d.getUTCSeconds(),msec=d.getUTCMilliseconds();
+    const ampm=toks.some(x=>x.d&&/^a/i.test(x.d)),pad=x=>String(x).padStart(2,'0'),ds=toks.filter(x=>x.d);
+    if(ampm){var pm=h>=12;h=h%12||12;}
+    let out='';
+    toks.forEach(x=>{if(x.l!=null){out+=x.l;return;}if(x.p){out+=x.p;return;}if(!x.d)return;const k=x.d.toLowerCase(),idx=ds.indexOf(x);
+      const minute=k[0]==='m'&&k.length<=2&&((ds[idx-1]&&/^h/i.test(ds[idx-1].d))||(ds[idx+1]&&/^s/i.test(ds[idx+1].d)));
+      if(k==='yyyy')out+=Y;else if(k==='yy')out+=pad(Y%100);
+      else if(minute)out+=k==='mm'?pad(mi):mi;
+      else if(k==='mmmmm')out+=MONTHS[lang][M][0].toUpperCase();else if(k==='mmmm')out+=MONTHS[lang][M];else if(k==='mmm')out+=MONTHS[lang][M].slice(0,3);else if(k==='mm')out+=pad(M+1);else if(k==='m')out+=M+1;
+      else if(k==='dddd')out+=WDAYS[lang][WD];else if(k==='ddd')out+=WDAYS[lang][WD].slice(0,3);else if(k==='dd')out+=pad(D);else if(k==='d')out+=D;
+      else if(k==='hh')out+=pad(h);else if(k==='h')out+=h;else if(k==='ss')out+=pad(sc);else if(k==='s')out+=sc;
+      else if(k==='am/pm')out+=pm?'PM':'AM';else if(k==='a/p')out+=pm?'P':'A';else if(k[0]==='.')out+=(lang==='en'?'.':',')+String(msec).padStart(3,'0').slice(0,k.length-1);});
+    return out;
+  }
+  // Valor + código de formato → {text, color}. lang: 'es' | 'en'.
+  function formatValue(v,code,lang) {
+    lang=lang==='en'?'en':'es';const dsep=lang==='en'?'.':',',gsep=lang==='en'?',':'.';
+    if(typeof v==='boolean')return {text:v?(lang==='en'?'TRUE':'VERDADERO'):(lang==='en'?'FALSE':'FALSO')};
+    let secs=splitSections(String(code||'General'));
+    // Fracciones (?/?) y condiciones ([>…], [<…], [=…]) no se imitan: General.
+    if(secs.some(x=>/\[[<>=]/.test(x)||(()=>{const b=x.replace(/"[^"]*"|\\.|\[[^\]]*\]/g,'');return /[0#?]\s*\/\s*[0-9#?]/.test(b)&&!/[dmyhs]/i.test(b);})()))secs=['General'];
+    if(typeof v!=='number'||!Number.isFinite(v)){
+      const s=String(v??''),ts=secs.length>=4?secs[3]:secs.find(x=>x.includes('@'));if(ts==null)return {text:s};
+      const p=parseSection(ts);return {text:p.toks.map(x=>x.at?s:x.l!=null?x.l:'').join('')||s,color:p.color};
+    }
+    let sec=secs[0],val=v,neg=false;
+    if(v<0&&secs.length>=2&&secs[1].trim()!==''){sec=secs[1];val=-v;}else if(v<0){neg=true;val=-v;}
+    if(v===0&&secs.length>=3)sec=secs[2];
+    const p=parseSection(sec);
+    if(p.general||!p.toks.length)return {text:(neg?'-':'')+generalNum(val,dsep),color:p.color};
+    if(p.date)return {text:fmtSerial(v,p.toks,lang),color:p.color};
+    if(p.toks.some(x=>x.pct))val*=100;
+    const first=p.toks.findIndex(x=>x.p),last=p.toks.length-1-[...p.toks].reverse().findIndex(x=>x.p);
+    if(first<0)return {text:p.toks.map(x=>x.l||'').join(''),color:p.color};
+    const pat=p.toks.slice(first,last+1).map(x=>x.p||'').join(''),num=fmtPattern(val,pat,dsep,gsep);
+    const pre=p.toks.slice(0,first).map(x=>x.l||'').join(''),post=p.toks.slice(last+1).map(x=>x.l||'').join('');
+    const isZero=!/[1-9]/.test(num);
+    return {text:((neg&&!isZero?'-':'')+pre+num+post).replace(/^\s+|\s+$/g,''),color:p.color};
+  }
+  // Texto visible de una celda (val = valor calculado, si se pasa).
+  function cellText(cell,styles,lang,val) {
+    if(!cell)return {text:''};let v=val!==undefined?val:cell.v;if(v===''||v==null)return {text:''};
+    if(cell.t==='e'&&val===undefined)return {text:String(v)};
+    if(val===undefined&&cell.t==='d')v=cell.n!=null?cell.n:excelSerial(cell.v);
+    if(!styles)return {text:typeof v==='number'?generalNum(v,lang==='en'?'.':','):String(v)};
+    return formatValue(v,fmtCode(styles,cell.s),lang);
+  }
+
+  // ===== CÁLCULO BÁSICO DE FÓRMULAS (para «Probar») =====
+  // Operadores + - * / ^ & % y comparaciones, referencias y rangos (también de otra hoja) y SUM, AVERAGE, MIN, MAX, COUNT,
+  // COUNTA, ABS, ROUND/UP/DOWN, INT, MOD, IF, IFERROR, AND, OR, NOT, CONCAT(ENATE). Lo demás → no calculable.
+  function lexFormula(src) {
+    const out=[];let i=0;src=String(src||'').replace(/^=/,'');
+    while(i<src.length){const rest=src.slice(i);let m;
+      if((m=/^\s+/.exec(rest))){i+=m[0].length;continue;}
+      if((m=/^"((?:[^"]|"")*)"/.exec(rest))){out.push({k:'str',v:m[1].replace(/""/g,'"')});i+=m[0].length;continue;}
+      if((m=/^((?:'(?:[^']|'')+'|[A-Za-z_\u00C0-\uFFFF][\w.\u00C0-\uFFFF]*)!)?(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?(?![\w(!])/.exec(rest))){out.push({k:'ref',sheet:m[1]?m[1].slice(0,-1).replace(/^'([\s\S]*)'$/,'$1').replace(/''/g,"'"):null,a:m[2].toUpperCase(),b:m[3]?m[3].toUpperCase():null});i+=m[0].length;continue;}
+      if((m=/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/.exec(rest))){out.push({k:'num',v:+m[0]});i+=m[0].length;continue;}
+      if((m=/^([A-Za-z_][\w.]*)\s*\(/.exec(rest))){out.push({k:'fn',v:m[1].toUpperCase().replace(/^_XLFN\./,'')});i+=m[0].length;continue;}
+      if((m=/^(TRUE|FALSE)\b/i.exec(rest))){out.push({k:'lit',v:/^t/i.test(m[1])});i+=m[0].length;continue;}
+      if((m=/^(<>|<=|>=|[-+*\/^&=<>(),;%])/.exec(rest))){out.push({k:'op',v:m[1]===';'?',':m[1]});i+=m[0].length;continue;}
+      throw new Error('#NAME?');
+    }
+    return out;
+  }
+  function parseFormula(toks) {
+    let p=0;const peek=()=>toks[p],isOp=v=>!!toks[p]&&toks[p].k==='op'&&toks[p].v===v;
+    const prec={'=':1,'<>':1,'<':1,'>':1,'<=':1,'>=':1,'&':2,'+':3,'-':3,'*':4,'/':4,'^':5};
+    function primary(){const t=toks[p++];if(!t)throw new Error('#VALUE!');
+      if(t.k==='num'||t.k==='str'||t.k==='lit')return {k:'lit',v:t.v};
+      if(t.k==='ref')return t;
+      if(t.k==='fn'){const args=[];if(!isOp(')')){for(;;){args.push(isOp(',')||isOp(')')?{k:'lit',v:null}:expr(1));if(isOp(',')){p++;continue;}break;}}if(!isOp(')'))throw new Error('#VALUE!');p++;return {k:'call',fn:t.v,args};}
+      if(t.k==='op'&&t.v==='('){const e=expr(1);if(!isOp(')'))throw new Error('#VALUE!');p++;return e;}
+      if(t.k==='op'&&(t.v==='-'||t.v==='+')){const e=postfix();return t.v==='-'?{k:'neg',e}:e;}
+      throw new Error('#VALUE!');}
+    function postfix(){let e=primary();while(isOp('%')){p++;e={k:'pct',e};}return e;}
+    function expr(min){let left=postfix();for(;;){const t=peek();if(!t||t.k!=='op'||!(t.v in prec)||prec[t.v]<min)break;p++;left={k:'bin',op:t.v,a:left,b:expr(prec[t.v]+1)};}return left;}
+    const e=expr(1);if(p<toks.length)throw new Error('#VALUE!');return e;
+  }
+  function evaluator(parsed) {
+    const memo=new Map(),busy=new Set(),asts=new Map();
+    const sheetBy=name=>(parsed.sheets||[]).find(s=>sameSheet(s.name,name));
+    function cellVal(sh,r,c){
+      const key=sh.name+'!'+r+','+c;if(memo.has(key))return memo.get(key);const cell=sh.rows[r-1]&&sh.rows[r-1][c-1];
+      if(!cell)return null;let v;
+      if(cell.f){if(busy.has(key))throw new Error('#CIRC');busy.add(key);try{let ast=asts.get(cell.f);if(!ast){ast=parseFormula(lexFormula(cell.f));asts.set(cell.f,ast);}v=ev(ast,sh);if(Array.isArray(v))v=v[0]??null;}finally{busy.delete(key);}}
+      else{v=cell.t==='d'?(cell.n!=null?cell.n:excelSerial(cell.v)):cell.v;if(v==='')v=null;}
+      memo.set(key,v);return v;
+    }
+    const num=v=>{if(v==null||v==='')return 0;if(typeof v==='boolean')return v?1:0;if(typeof v==='number')return v;const n=Number(String(v).trim());if(String(v).trim()===''||!Number.isFinite(n))throw new Error('#VALUE!');return n;};
+    const str=v=>v==null?'':typeof v==='boolean'?(v?'TRUE':'FALSE'):typeof v==='number'?generalNum(v,'.'):String(v);
+    const scalar=v=>Array.isArray(v)?(v.length===1?v[0]:(()=>{throw new Error('#VALUE!');})()):v;
+    const cmp=(a,b)=>{if(typeof a==='string'||typeof b==='string'){const x=str(a).toLowerCase(),y=str(b).toLowerCase();return x<y?-1:x>y?1:0;}const x=num(a),y=num(b);return x<y?-1:x>y?1:0;};
+    const truthy=v=>typeof v==='string'?(/^true$/i.test(v)?true:/^false$/i.test(v)?false:(()=>{throw new Error('#VALUE!');})()):!!num(v);
+    function nums(args,sh,countText){const out=[];for(const a of args){const v=ev(a,sh);if(Array.isArray(v)){for(const x of v)if(typeof x==='number')out.push(x);else if(countText&&x!=null&&x!=='')out.push(x);}else if(countText){if(v!=null&&v!=='')out.push(v);}else if(v!=null)out.push(num(v));}return out;}
+    function call(fn,args,sh){
+      const a=i=>scalar(ev(args[i],sh)),rnd=(x,n,mode)=>{const f=Math.pow(10,n),y=Math.abs(x)*f*(1+Number.EPSILON);return Math.sign(x)*(mode==='up'?Math.ceil(y):mode==='down'?Math.floor(y):Math.round(y))/f;};
+      switch(fn){
+        case 'SUM':return nums(args,sh).reduce((s,x)=>s+x,0);
+        case 'AVERAGE':{const x=nums(args,sh);if(!x.length)throw new Error('#DIV/0!');return x.reduce((s,y)=>s+y,0)/x.length;}
+        case 'MIN':{const x=nums(args,sh);return x.length?Math.min(...x):0;}
+        case 'MAX':{const x=nums(args,sh);return x.length?Math.max(...x):0;}
+        case 'COUNT':return nums(args,sh).length;
+        case 'COUNTA':return nums(args,sh,true).length;
+        case 'ABS':return Math.abs(num(a(0)));
+        case 'INT':return Math.floor(num(a(0)));
+        case 'MOD':{const d=num(a(1));if(!d)throw new Error('#DIV/0!');const x=num(a(0));return x-d*Math.floor(x/d);}
+        case 'ROUND':return rnd(num(a(0)),args[1]?num(a(1)):0);
+        case 'ROUNDUP':return rnd(num(a(0)),args[1]?num(a(1)):0,'up');
+        case 'ROUNDDOWN':return rnd(num(a(0)),args[1]?num(a(1)):0,'down');
+        case 'IF':return truthy(a(0))?(args[1]?a(1):true):(args[2]?a(2):false);
+        case 'IFERROR':try{return a(0);}catch(_){return args[1]?a(1):'';}
+        case 'AND':return args.every((_,i)=>truthy(a(i)));
+        case 'OR':return args.some((_,i)=>truthy(a(i)));
+        case 'NOT':return !truthy(a(0));
+        case 'CONCAT':case 'CONCATENATE':return args.map((_,i)=>{const v=ev(args[i],sh);return Array.isArray(v)?v.map(str).join(''):str(v);}).join('');
+      }
+      throw new Error('#NAME?');
+    }
+    function ev(n,sh){
+      switch(n.k){
+        case 'lit':return n.v;
+        case 'ref':{const s=n.sheet?sheetBy(n.sheet):sh;if(!s)throw new Error('#REF!');const a=cellParts(n.a);if(!n.b)return cellVal(s,a.r,a.c);const b=cellParts(n.b),out=[];if((Math.abs(b.r-a.r)+1)*(Math.abs(b.c-a.c)+1)>100000)throw new Error('#VALUE!');for(let r=Math.min(a.r,b.r);r<=Math.max(a.r,b.r);r++)for(let c=Math.min(a.c,b.c);c<=Math.max(a.c,b.c);c++)out.push(cellVal(s,r,c));return out;}
+        case 'neg':return -num(scalar(ev(n.e,sh)));
+        case 'pct':return num(scalar(ev(n.e,sh)))/100;
+        case 'call':return call(n.fn,n.args,sh);
+        case 'bin':{const x=scalar(ev(n.a,sh)),y=scalar(ev(n.b,sh));switch(n.op){
+          case '+':return num(x)+num(y);case '-':return num(x)-num(y);case '*':return num(x)*num(y);
+          case '/':{const d=num(y);if(!d)throw new Error('#DIV/0!');return num(x)/d;}
+          case '^':return Math.pow(num(x),num(y));case '&':return str(x)+str(y);
+          case '=':return cmp(x,y)===0;case '<>':return cmp(x,y)!==0;case '<':return cmp(x,y)<0;case '>':return cmp(x,y)>0;case '<=':return cmp(x,y)<=0;case '>=':return cmp(x,y)>=0;}}
+      }
+      throw new Error('#VALUE!');
+    }
+    return {value(sh,r,c){try{return {ok:true,v:cellVal(sh,r,c)};}catch(e){return {ok:false,err:String(e&&e.message||e)};}}};
+  }
+  // Valor de una celda con fórmulas calculadas (para pruebas y para quien lo necesite).
+  function evaluate(parsed,sheet,ref) { const sh=(parsed.sheets||[]).find(s=>s.name===sheet)||parsed.sheets[0],p=cellParts(ref);if(!sh||!p)return {ok:false};return evaluator(parsed).value(sh,p.r,p.c); }
+
+  // ===== VISTA CON FORMATO =====
+  const rangeParts=ref=>{const [a,b]=String(ref||'').replace(/\$/g,'').split(':'),p=cellParts(a),q=cellParts(b||a);return p&&q?{r1:Math.min(p.r,q.r),c1:Math.min(p.c,q.c),r2:Math.max(p.r,q.r),c2:Math.max(p.c,q.c)}:null;};
+  const BORDER_CSS={thin:'1px solid',hair:'1px solid',dotted:'1px dotted',dashed:'1px dashed',dashDot:'1px dashed',dashDotDot:'1px dashed',medium:'2px solid',mediumDashed:'2px dashed',mediumDashDot:'2px dashed',mediumDashDotDot:'2px dashed',slantDashDot:'2px dashed',thick:'3px solid',double:'3px double'};
+  const bcss=b=>b?(BORDER_CSS[b.style]||'1px solid')+' '+(b.color||'#000'):'';
+  const LIMIT_R=300,LIMIT_C=60;
+  const alpha=(hex,a)=>{const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return hex;const n=parseInt(m[1],16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;};
+  // HTML de una hoja. opts: lang, evaluate, overlays [{sheet,r1,c1,r2,c2,color,label,kind,title}], selected {sheet,cell}, maxRows, maxCols.
+  function sheetHtml(parsed,sh,opts) {
+    opts=opts||{};const styles=parsed.styles||null,lang=opts.lang==='en'?'en':'es',ev=opts.evaluate?evaluator(parsed):null,csv=parsed.kind==='csv';
+    const ovs=(opts.overlays||[]).filter(o=>!o.sheet||o.sheet===sh.name||(csv&&o.sheet==='csv'));
+    const needR=Math.max(sh.maxR||0,...ovs.map(o=>o.r2||o.r1||0)),needC=Math.max(sh.maxC||0,...ovs.map(o=>o.c2||o.c1||0));
+    const maxR=Math.min(Math.max(needR,1),opts.maxRows||LIMIT_R),maxC=Math.min(Math.max(needC,1),opts.maxCols||LIMIT_C);
+    const truncated=needR>maxR||needC>maxC;
+    const colPx=c=>{const x=(sh.cols||[]).find(k=>c>=k.min&&c<=k.max);if(x&&x.hidden)return 0;if(x&&x.width)return Math.max(8,Math.round(x.width*7));
+      if(csv){let w=0;for(let r=0;r<Math.min(sh.rows.length,200);r++){const v=sh.rows[r]&&sh.rows[r][c-1];if(v)w=Math.max(w,String(v.v).length);}return Math.min(320,Math.max(64,w*7+12));}
+      return sh.defColW?Math.round(sh.defColW*7):Math.round(((sh.baseColW!=null?+sh.baseColW:8)+0.43)*7+5);};
+    const rowPx=r=>{const x=sh.rowInfo&&sh.rowInfo[r];if(x&&x.hidden)return 0;if(x&&x.ht)return Math.round(x.ht*4/3);return Math.round((sh.defRowH||15)*4/3);};
+    const widths=[];for(let c=1;c<=maxC;c++)widths[c]=colPx(c);
+    // merges: maestra → spans visibles; resto, cubiertas
+    const master={},covered=new Set();
+    for(const m of sh.merges||[]){const g=rangeParts(m);if(!g||g.r1>maxR||g.c1>maxC)continue;let rs=0,cs=0;for(let r=g.r1;r<=Math.min(g.r2,maxR);r++)if(rowPx(r))rs++;for(let c=g.c1;c<=Math.min(g.c2,maxC);c++)if(widths[c])cs++;master[g.r1+','+g.c1]={rs:Math.max(1,rs),cs:Math.max(1,cs),g};for(let r=g.r1,R2=Math.min(g.r2,maxR);r<=R2;r++)for(let c=g.c1,C2=Math.min(g.c2,maxC);c<=C2;c++)if(r!==g.r1||c!==g.c1)covered.add(r+','+c);}
+    // estilos por índice → clase CSS
+    const cls={},css=[],xfOf=s=>styles&&styles.xfs[+s||0];
+    const fontCss=f=>f?`${f.b?'font-weight:700;':''}${f.i?'font-style:italic;':''}${f.u||f.strike?`text-decoration:${f.u?'underline':''} ${f.strike?'line-through':''};`:''}font-size:${Math.round(f.sz*4/3*10)/10}px;${f.color?`color:${f.color};`:''}${f.name?`font-family:"${f.name.replace(/["\\<>]/g,'')}",Calibri,Arial,sans-serif;`:''}`:'';
+    function styleClass(s){s=+s||0;if(cls[s]!=null)return cls[s];const xf=xfOf(s);if(!xf){cls[s]='';return '';}
+      const font=styles.fonts[xf.fontId],fill=styles.fills[xf.fillId],name='sx-k'+s;let rule=fontCss(font);
+      if(fill&&fill.bg)rule+=`background-color:${fill.bg};border-right-color:${fill.bg};border-bottom-color:${fill.bg};`;
+      if(xf.h&&xf.h!=='general')rule+=`text-align:${xf.h==='centerContinuous'||xf.h==='center'?'center':xf.h==='right'?'right':xf.h==='justify'||xf.h==='distributed'?'justify':'left'};`;
+      if(xf.v)rule+=`vertical-align:${xf.v==='center'||xf.v==='distributed'?'middle':xf.v==='top'?'top':'bottom'};`;
+      if(xf.wrap)rule+='white-space:pre-wrap;word-break:break-word;';
+      if(xf.indent)rule+=`padding-left:${3+xf.indent*9}px;`;
+      css.push(`.sx-k${s}{${rule}}`);cls[s]=name;return name;}
+    const borderOf=s=>{const xf=xfOf(s);return xf&&styles.borders[xf.borderId]||{};};
+    const cellAt=(r,c)=>sh.rows[r-1]&&sh.rows[r-1][c-1];
+    // overlays por celda
+    const ovAt=new Map();
+    ovs.forEach((o,i)=>{const r2=o.r2||o.r1,c2=o.c2||o.c1;for(let r=o.r1;r<=Math.min(r2,maxR);r++)for(let c=o.c1;c<=Math.min(c2,maxC);c++){const k=r+','+c;if(!ovAt.has(k))ovAt.set(k,[]);ovAt.get(k).push({o,i,top:r===o.r1,bottom:r===r2,left:c===o.c1,right:c===c2,first:r===o.r1&&c===o.c1});}});
+    const sel=opts.selected&&(!opts.selected.sheet||opts.selected.sheet===sh.name)?cellParts(opts.selected.cell):null;
+    const visCols=[];for(let c=1;c<=maxC;c++)if(widths[c])visCols.push(c);
+    const total=visCols.reduce((s,c)=>s+widths[c],0)+40;
+    let html=`<table class="sx-grid${sh.grid===false?' sx-nogrid':''}" style="width:${total}px"><colgroup><col style="width:40px">${visCols.map(c=>`<col style="width:${widths[c]}px">`).join('')}</colgroup><thead><tr><th class="sx-corner"></th>${visCols.map(c=>`<th class="sx-ch${sel&&sel.c===c?' sx-hon':''}">${colName(c)}</th>`).join('')}</tr></thead><tbody>`;
+    let stale=0,uncalc=0,ev0=null;
+    for(let r=1;r<=maxR;r++){const h=rowPx(r);if(!h)continue;
+      html+=`<tr style="height:${h}px"><th class="sx-rh${sel&&sel.r===r?' sx-hon':''}">${r}</th>`;
+      for(const c of visCols){const key=r+','+c;if(covered.has(key))continue;
+        const cell=cellAt(r,c),mg=master[key],s=cell?cell.s:(sh.cols||[]).find(k=>c>=k.min&&c<=k.max)?.s,klass=[styleClass(s)];let style='',inner='',title='';
+        // valor visible
+        if(cell&&cell.v!==undefined){let res;
+          const cached=cell.v!==''&&cell.v!=null;
+          if(cell.f&&(ev||!cached)){const x=(ev||(ev0=ev0||evaluator(parsed))).value(sh,r,c);if(x.ok)res=cellText(cell,styles,lang,x.v===null?'':(cell.t==='d'&&typeof x.v==='string'?excelSerial(x.v):x.v));else if(cached){res=cellText(cell,styles,lang);klass.push('sx-stale');stale++;title=t('Valor guardado en el archivo (puede no estar actualizado): =','Value stored in the file (may be out of date): =')+cell.f;}else{res={text:'='+cell.f};klass.push('sx-formula');uncalc++;}}
+          else res=cellText(cell,styles,lang);
+          inner=enc(res.text);if(res.color)style+=`color:${res.color};`;
+          const xf=xfOf(s),isNum=cell.t==='n'||cell.t==='d'||(typeof cell.v==='number')||(csv&&PURE_NUM.test(String(cell.v).trim().replace(',','.')))||(cell.f&&/^-?[\d.,]+%?$/.test(res.text||''));
+          if(!xf||!xf.h||xf.h==='general'){if(cell.t==='b'||cell.t==='e')klass.push('sx-c');else if(isNum)klass.push('sx-r');}
+          if(cell.f&&!title)title='='+cell.f;
+          // texto que desborda a la derecha si la vecina está vacía
+          if(!isNum&&inner&&!(xf&&xf.wrap)&&!mg){const nb=cellAt(r,c+1);if((!nb||nb.v===''||nb.v==null)&&!covered.has(r+','+(c+1)))klass.push('sx-ov');}
+        }
+        // bordes: derecho/inferior propios o el izquierdo/superior de la vecina
+        if(styles){const span=mg?mg.g:{r2:r,c2:c};const own=borderOf(s),rightN=cellAt(r,span.c2+1),downN=cellAt(span.r2+1,c);const R=own.r||(rightN&&borderOf(rightN.s).l),B=own.b||(downN&&borderOf(downN.s).t);if(R)style+=`border-right:${bcss(R)};`;if(B)style+=`border-bottom:${bcss(B)};`;if(c===visCols[0]&&own.l)style+=`box-shadow:inset 1px 0 0 ${own.l.color||'#000'};`;}
+        // overlays
+        const ol=ovAt.get(key);
+        if(ol){const sh2=[],bg=[];let tag='';for(const x of ol){const col=x.o.color||'#0f6cbd',w=x.o.kind==='field'?2:2;if(x.top)sh2.push(`inset 0 ${w}px 0 ${col}`);if(x.bottom)sh2.push(`inset 0 -${w}px 0 ${col}`);if(x.left)sh2.push(`inset ${w}px 0 0 ${col}`);if(x.right)sh2.push(`inset -${w}px 0 0 ${col}`);bg.push(alpha(col,x.o.kind==='header'?.22:x.o.kind==='rows'?.07:x.o.kind==='total'?.16:.14));if(x.first&&x.o.label)tag+=`<span class="sx-tag" style="background:${col}">${enc(x.o.label)}</span>`;if(x.o.title)title=(title?title+'\n':'')+x.o.title;}
+          style+=`box-shadow:${sh2.join(',')||'none'};background-image:${bg.map(b=>`linear-gradient(${b},${b})`).join(',')};`;if(tag){inner=tag+inner;klass.push('sx-has-tag');}klass.push('sx-ovl');}
+        if(sel&&sel.r===r&&sel.c===c)klass.push('sx-sel');
+        const k=klass.filter(Boolean).join(' ');
+        html+=`<td data-r="${r}" data-c="${c}"${k?` class="${k}"`:''}${mg?` rowspan="${mg.rs}" colspan="${mg.cs}"`:''}${style?` style="${style}"`:''}${title?` title="${enc(title)}"`:''}>${inner}</td>`;
+      }
+      html+='</tr>';
+    }
+    html+='</tbody></table>';
+    const f0=styles&&styles.fonts[0];
+    return {html,css:css.join('')+(f0?`.sx-grid{${fontCss(f0)}}`:''),truncated,maxR,maxC,stale,uncalc};
+  }
+  // Word: párrafos (títulos, negrita, cursiva, tamaños, colores, alineación) y tablas.
+  function docxBlocks(xml) {
+    const runs=p=>[...p.matchAll(/<w:r\b[^>]*>([\s\S]*?)<\/w:r>/g)].map(m=>{const rp=(m[1].match(/<w:rPr\b[^>]*>([\s\S]*?)<\/w:rPr>/)||[])[1]||'',flag=tag=>{const x=rp.match(new RegExp(`<w:${tag}\\b([^>]*?)\\/?>`));return !!x&&!/w:val="(?:0|false|none)"/.test(x[1]);};
+      const sz=(rp.match(/<w:sz\b[^>]*w:val="(\d+)"/)||[])[1],col=(rp.match(/<w:color\b[^>]*w:val="([0-9A-Fa-f]{6})"/)||[])[1];
+      const text=[...m[1].matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>|<w:(tab|br|cr)\b[^>]*\/>/g)].map(x=>x[1]!=null?dec(x[1]):x[2]==='tab'?'\t':'\n').join('');
+      return {t:text,b:flag('b'),i:flag('i'),u:flag('u'),sz:sz?+sz/2:0,color:col?'#'+col:''};}).filter(r=>r.t);
+    const para=p=>{const pp=(p.match(/<w:pPr\b[^>]*>([\s\S]*?)<\/w:pPr>/)||[])[1]||'',st=(pp.match(/<w:pStyle\b[^>]*w:val="([^"]*)"/)||[])[1]||'',jc=(pp.match(/<w:jc\b[^>]*w:val="([^"]*)"/)||[])[1]||'';const hm=st.match(/^(?:heading|t[ií]?tulo|ttulo)\s*(\d)/i);return {k:'p',runs:runs(p),h:hm?+hm[1]:/^(title|t[ií]?tulo|ttulo)$/i.test(st)?1:0,align:({both:'justify',distribute:'justify',justify:'justify',end:'right',right:'right',start:'left',left:'left',center:'center'})[jc]||'',list:/<w:numPr\b/.test(pp)};};
+    const body=(xml.match(/<w:body\b[^>]*>([\s\S]*)<\/w:body>/)||[])[1]||xml,out=[];
+    for(const m of body.matchAll(/<w:tbl\b[^>]*>[\s\S]*?<\/w:tbl>|<w:p\b[^>]*?(?:\/>|>[\s\S]*?<\/w:p>)/g)){
+      if(m[0].startsWith('<w:tbl')){out.push({k:'table',rows:[...m[0].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g)].map(tr=>[...tr[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g)].map(tc=>({span:+((tc[1].match(/<w:gridSpan\b[^>]*w:val="(\d+)"/)||[])[1]||1),fill:((tc[1].match(/<w:shd\b[^>]*w:fill="([0-9A-Fa-f]{6})"/)||[])[1]||''),paras:[...tc[1].matchAll(/<w:p\b[^>]*?(?:\/>|>[\s\S]*?<\/w:p>)/g)].map(x=>para(x[0]))})))});}
+      else out.push(para(m[0]));
+    }
+    return out;
+  }
+  function docHtml(parsed,opts) {
+    opts=opts||{};const blocks=parsed.blocks||[];
+    const runsHtml=rs=>rs.map(r=>{let st='';if(r.b)st+='font-weight:700;';if(r.i)st+='font-style:italic;';if(r.u)st+='text-decoration:underline;';if(r.sz>0&&r.sz<200)st+=`font-size:${Math.round(r.sz*4/3)}px;`;if(/^#[0-9A-Fa-f]{6}$/.test(r.color||'')&&r.color!=='#000000')st+=`color:${r.color};`;const x=enc(r.t).replace(/\n/g,'<br>').replace(/\t/g,'&emsp;');return st?`<span style="${st}">${x}</span>`:x;}).join('');
+    const pHtml=p=>{const tag=p.h?'h'+Math.min(4,p.h+1):'p',al=/^(center|right|justify)$/.test(p.align||'')?p.align:'',st=al?` style="text-align:${al}"`:'';return `<${tag}${st}${p.list?' class="sx-li"':''}>${runsHtml(p.runs)||'&nbsp;'}</${tag}>`;};
+    let html='';
+    if(!blocks.length)html=(parsed.paras||[]).map(x=>`<p>${enc(x)}</p>`).join('');
+    else for(const b of blocks)html+=b.k==='table'?`<table class="sx-wtable">${b.rows.map(r=>`<tr>${r.map(c=>`<td${c.span>1?` colspan="${Math.min(64,c.span|0)}"`:''}${/^[0-9A-Fa-f]{6}$/.test(c.fill||'')?` style="background:#${c.fill}"`:''}>${c.paras.map(pHtml).join('')}</td>`).join('')}</tr>`).join('')}</table>`:pHtml(b);
+    return `<div class="sx-page">${html}</div>`;
+  }
+  // pdf.js (Apache 2.0) desde cdnjs con versión fija; el worker se carga como blob (mismo origen) para Apps Script.
+  const PDFJS_BASE='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  let pdfjsP=null;
+  function loadPdfJs() {
+    if(W.pdfjsLib)return Promise.resolve(W.pdfjsLib);if(!W.document)return Promise.reject(new Error('pdf.js'));
+    return pdfjsP||(pdfjsP=new Promise((ok,no)=>{const s=W.document.createElement('script');s.src=PDFJS_BASE+'pdf.min.js';s.crossOrigin='anonymous';
+      s.onload=async()=>{const lib=W.pdfjsLib;if(!lib){pdfjsP=null;no(new Error('pdf.js'));return;}try{const txt=await (await fetch(PDFJS_BASE+'pdf.worker.min.js')).text();lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([txt],{type:'text/javascript'}));}catch(_){lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+'pdf.worker.min.js';}ok(lib);};
+      s.onerror=()=>{pdfjsP=null;s.remove();no(new Error('pdf.js'));};(W.document.head||W.document.documentElement).appendChild(s);}));
+  }
+  // Pinta las páginas del PDF en box (máx. 30); si pdf.js no carga, muestra el texto extraído.
+  async function pdfInto(box,bytes,text,opts) {
+    opts=opts||{};const zoom=opts.zoom||1,maxPages=opts.maxPages||30;
+    try{
+      const lib=await loadPdfJs(),pdf=await lib.getDocument({data:bytes.slice()}).promise,n=Math.min(pdf.numPages,maxPages);box.innerHTML='';
+      const width=Math.max(320,Math.min(900,(box.clientWidth||800)-24));
+      for(let i=1;i<=n;i++){const page=await pdf.getPage(i),vp0=page.getViewport({scale:1}),scale=width/vp0.width*zoom,ratio=W.devicePixelRatio||1,vp=page.getViewport({scale:scale*ratio}),c=W.document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=Math.round(vp.width/ratio)+'px';c.style.height=Math.round(vp.height/ratio)+'px';c.className='sx-pdfpage';box.appendChild(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;}
+      if(pdf.numPages>n){const d=W.document.createElement('div');d.className='sx-note';d.textContent=t(`Se muestran ${n} de ${pdf.numPages} páginas.`,`Showing ${n} of ${pdf.numPages} pages.`);box.appendChild(d);}
+      return true;
+    }catch(e){box.innerHTML=`<div class="sx-note">${enc(t('No se pudo cargar el visor de PDF (pdf.js); se muestra el texto extraído.','The PDF viewer (pdf.js) could not be loaded; showing the extracted text.'))}</div><pre class="sx-pdftext">${enc(text||'')}</pre>`;return false;}
+  }
+  let renderCss=false,renderSeq=0;
+  function ensureRenderCss() {
+    if(renderCss||!W.document)return;renderCss=true;const st=W.document.createElement('style');st.id='sx-render-css';
+    st.textContent='.sx-root{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line,#d4d8dc);border-radius:4px;background:var(--panel,#fff);overflow:hidden}'
+      +'.sx-bar{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid var(--line,#d4d8dc);font:12px system-ui,sans-serif;color:var(--muted,#616161);flex-wrap:wrap}.sx-bar button{font:inherit;padding:2px 8px;border:1px solid var(--line2,#c7c7c7);border-radius:4px;background:var(--panel,#fff);color:var(--ink,#242424);cursor:pointer}.sx-bar .sx-sp{flex:1}.sx-bar .sx-warn{color:var(--warn,#bc4b09)}'
+      +'.sx-scroll{overflow:auto;max-height:var(--sx-h,65vh);background:#fff;position:relative}.sx-zoom{display:inline-block;transform-origin:0 0}'
+      +'.sx-grid{border-collapse:separate;border-spacing:0;table-layout:fixed;background:#fff;color:#000;font:14.7px Calibri,Carlito,Arial,sans-serif}'
+      +'.sx-root .sx-grid td{background-color:#fff;color:#000;text-align:left;border-right:1px solid #e2e2e2;border-bottom:1px solid #e2e2e2;padding:0 3px;white-space:nowrap;overflow:hidden;vertical-align:bottom;line-height:1.2;cursor:cell;background-clip:padding-box;font:inherit}'
+      +'.sx-root .sx-grid.sx-nogrid td{border-right-color:transparent;border-bottom-color:transparent}'
+      +'.sx-root .sx-grid th{position:sticky;background:#f3f3f3;color:#666;font:11px system-ui,sans-serif;font-weight:400;border-right:1px solid #d6d6d6;border-bottom:1px solid #d6d6d6;padding:0;text-align:center;z-index:2}.sx-grid thead th{top:0;height:20px}.sx-grid th.sx-rh{left:0;z-index:1}.sx-grid th.sx-corner{left:0;top:0;z-index:3}.sx-grid th.sx-hon{background:#dfe9f5;color:#0f6cbd;font-weight:600}'
+      +'.sx-root .sx-grid td.sx-r{text-align:right}.sx-root .sx-grid td.sx-c{text-align:center}.sx-root .sx-grid td.sx-ov{overflow:visible}.sx-root .sx-grid td.sx-sel{outline:2px solid #107c41;outline-offset:-2px}'
+      +'.sx-root .sx-grid td.sx-stale{color:#555!important;font-style:italic}.sx-root .sx-grid td.sx-formula{color:#8a8a8a!important;font:italic 12px ui-monospace,Menlo,Consolas,monospace}'
+      +'.sx-root .sx-grid td.sx-has-tag{position:relative;overflow:visible}.sx-tag{position:absolute;left:-1px;top:0;transform:translateY(-100%);color:#fff;font:600 10px/14px system-ui,sans-serif;padding:0 5px;border-radius:3px 3px 3px 0;white-space:nowrap;z-index:1;pointer-events:none;max-width:220px;overflow:hidden;text-overflow:ellipsis}'
+      +'.sx-notags .sx-tag{display:none}.sx-tag{opacity:.88}.sx-tag:hover{opacity:1}'+'.sx-tabs{display:flex;gap:0;border-top:1px solid var(--line,#d4d8dc);background:var(--head,#fafafa);overflow-x:auto}.sx-tabs button{font:12px system-ui,sans-serif;border:0;border-right:1px solid var(--line,#d4d8dc);background:transparent;color:var(--muted,#616161);padding:5px 14px;cursor:pointer;white-space:nowrap}.sx-tabs button.on{background:#fff;color:#107c41;font-weight:600;box-shadow:inset 0 -2px 0 #107c41}.sx-tabs button.hid{font-style:italic;opacity:.7}'
+      +'.sx-page{background:#fff;color:#000;max-width:794px;margin:16px auto;padding:56px 64px;box-shadow:0 1px 4px rgba(0,0,0,.2);font:14.7px Calibri,Carlito,Arial,sans-serif;line-height:1.35}.sx-page p{margin:0 0 8px}.sx-page h2{font-size:21px;margin:12px 0 8px}.sx-page h3{font-size:18px;margin:10px 0 6px}.sx-page h4{font-size:16px;margin:8px 0 6px}.sx-page .sx-li{padding-left:20px;position:relative}.sx-page .sx-li:before{content:"•";position:absolute;left:6px}.sx-wtable{border-collapse:collapse;width:100%;margin:6px 0 12px}.sx-root .sx-wtable td{border:1px solid #999;padding:3px 6px;vertical-align:top;background:#fff;color:#000;white-space:normal}.sx-wtable td p{margin:0}'
+      +'.sx-docwrap{background:#e9e9e9;padding:4px 0;overflow:auto;max-height:var(--sx-h,65vh)}.sx-pdf{background:#e9e9e9;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:auto;max-height:var(--sx-h,65vh)}.sx-pdfpage{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}.sx-pdftext{white-space:pre-wrap;background:#fff;color:#000;padding:16px;margin:0;font:13px ui-monospace,Menlo,monospace;width:100%;box-sizing:border-box}.sx-note{font:12px system-ui,sans-serif;color:#5c5c5c;padding:6px}';
+    (W.document.head||W.document.documentElement).appendChild(st);
+  }
+  // Vista del archivo como se ve terminado. Devuelve un elemento; .update(opts) lo repinta (mismas opciones), .sheet() da la hoja actual.
+  // opts: sheet, overlays, selected, evaluate, lang, zoom, height (CSS), onCell({sheet,cell,r,c,el,event,value}), onSheet(name)
+  function render(parsed,opts) {
+    if(!W.document)throw new Error('render necesita un documento');ensureRenderCss();opts=Object.assign({},opts||{});
+    const doc=W.document,root=doc.createElement('div'),uid='v'+(++renderSeq);root.className='sx-root';root.dataset.sx=uid;if(opts.height)root.style.setProperty('--sx-h',opts.height);
+    let zoom=opts.zoom||1,current=opts.sheet||'',styleEl=null;
+    const sheets=parsed&&parsed.sheets||[],lang=()=>opts.lang||((doc.documentElement.lang||'es').slice(0,2)==='en'?'en':'es');
+    const curSheet=()=>sheets.find(s=>s.name===current)||sheets.find(s=>!s.hidden)||sheets[0];
+    const zoomBar=extra=>`<div class="sx-bar"><button type="button" data-sxz="-">−</button><span>${Math.round(zoom*100)}%</span><button type="button" data-sxz="+">+</button><button type="button" data-sxz="1">100%</button>${opts.overlays&&opts.overlays.length&&parsed&&parsed.sheets&&parsed.sheets.length?`<button type="button" data-sxtag title="${enc(t('Mostrar u ocultar los nombres de los campos','Show or hide the field names'))}">${enc(root.classList.contains('sx-notags')?t('Mostrar etiquetas','Show labels'):t('Ocultar etiquetas','Hide labels'))}</button>`:''}${extra||''}<span class="sx-sp"></span>${opts.note?`<span>${enc(opts.note)}</span>`:''}</div>`;
+    function paint(){
+      const sc=root.querySelector('.sx-scroll,.sx-docwrap,.sx-pdf'),top=sc?sc.scrollTop:0,left=sc?sc.scrollLeft:0;
+      if(!parsed){root.innerHTML='';return;}
+      if(parsed.kind==='pdf'){root.innerHTML=zoomBar()+'<div class="sx-pdf"></div>';const box=root.querySelector('.sx-pdf');if(parsed.raw)pdfInto(box,parsed.raw,parsed.text,{zoom});else box.innerHTML=`<pre class="sx-pdftext">${enc(parsed.text||'')}</pre>`;return;}
+      if(parsed.kind==='docx'){root.innerHTML=zoomBar()+`<div class="sx-docwrap"><div class="sx-zoom" style="zoom:${zoom};display:block">${docHtml(parsed)}</div></div>`;const s2=root.querySelector('.sx-docwrap');s2.scrollTop=top;return;}
+      const sh=curSheet();if(!sh){root.innerHTML=`<div class="sx-note">${enc(t('El archivo no tiene hojas.','The file has no sheets.'))}</div>`;return;}current=sh.name;
+      const out=sheetHtml(parsed,sh,Object.assign({},opts,{lang:lang()}));
+      if(!styleEl){styleEl=doc.createElement('style');root.appendChild(styleEl);}
+      const warn=[out.truncated?t(`Se muestran ${out.maxR} filas × ${out.maxC} columnas.`,`Showing ${out.maxR} rows × ${out.maxC} columns.`):'',out.stale?t(`${out.stale} fórmula(s) con el valor guardado.`,`${out.stale} formula(s) with the stored value.`):'',out.uncalc?t(`${out.uncalc} fórmula(s) sin calcular (en gris).`,`${out.uncalc} formula(s) not calculated (grey).`):''].filter(Boolean).join(' ');
+      root.innerHTML=zoomBar(warn?`<span class="sx-warn">${enc(warn)}</span>`:'')+`<div class="sx-scroll"><div class="sx-zoom sx-base" style="zoom:${zoom}">${out.html}</div></div>`+(sheets.length>1?`<div class="sx-tabs">${sheets.map(s=>`<button type="button" data-sxs="${enc(s.name)}" class="${s.name===sh.name?'on':''}${s.hidden?' hid':''}"${s.hidden?` title="${enc(t('Hoja oculta','Hidden sheet'))}"`:''}>${enc(s.name)}</button>`).join('')}</div>`:'');
+      styleEl.textContent=out.css.replace(/\.sx-/g,`.sx-root[data-sx="${uid}"] .sx-`);root.appendChild(styleEl);
+      const s2=root.querySelector('.sx-scroll');s2.scrollTop=top;s2.scrollLeft=left;
+    }
+    root.addEventListener('click',e=>{
+      if(e.target.closest('[data-sxtag]')){root.classList.toggle('sx-notags');paint();return;}const z=e.target.closest('[data-sxz]');if(z){const k=z.dataset.sxz;zoom=k==='1'?1:Math.max(.4,Math.min(2.5,Math.round((zoom+(k==='+'?.1:-.1))*10)/10));paint();return;}
+      const sb=e.target.closest('[data-sxs]');if(sb){current=sb.dataset.sxs;paint();if(opts.onSheet)opts.onSheet(current);return;}
+      const td=e.target.closest('td[data-r]');if(td&&opts.onCell){const sh=curSheet(),r=+td.dataset.r,c=+td.dataset.c,cell=sh.rows[r-1]&&sh.rows[r-1][c-1];opts.onCell({sheet:parsed.kind==='csv'?'csv':sh.name,cell:cellRef(c,r),r,c,el:td,event:e,value:cell?cell.v:''});}
+    });
+    root.update=o=>{Object.assign(opts,o||{});if(o&&o.sheet)current=o.sheet;paint();};
+    root.sheet=()=>{const s=curSheet();return s?(parsed.kind==='csv'?'csv':s.name):'';};
+    paint();return root;
+  }
+  // Diálogo de vista previa: blob/b64/buf + name, o parsed ya leído. Las fórmulas se calculan (evaluate) salvo evaluate:false.
+  async function preview(opts) {
+    opts=opts||{};if(!W.document)return null;ensureDialogCss();ensureRenderCss();
+    let parsed=opts.parsed;
+    if(!parsed){const buf=opts.buf||(opts.blob?new Uint8Array(await opts.blob.arrayBuffer()):null);parsed=await read({name:opts.name||'file.xlsx',buf,b64:opts.b64});}
+    return new Promise(resolve=>{
+      const back=W.document.createElement('div');back.className='si-backdrop';
+      back.innerHTML=`<section class="si-panel" role="dialog" aria-modal="true" style="width:min(1200px,97vw);max-height:94vh;display:flex;flex-direction:column"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><h2 style="margin:0;flex:1;font-size:16px">${enc(opts.title||t('Vista previa','Preview'))}${opts.name?` <span class="si-meta">${enc(opts.name)}</span>`:''}</h2><button type="button" data-close>${enc(t('Cerrar','Close'))}</button></div><div data-view style="min-height:0;flex:1"></div></section>`;
+      W.document.body.appendChild(back);
+      const view=render(parsed,{evaluate:opts.evaluate!==false,lang:opts.lang,height:'calc(94vh - 120px)',overlays:opts.overlays});back.querySelector('[data-view]').appendChild(view);
+      const close=()=>{W.document.removeEventListener('keydown',key);back.remove();resolve(true);},key=e=>{if(e.key==='Escape')close();};
+      W.document.addEventListener('keydown',key);back.addEventListener('click',e=>{if(e.target===back||e.target.closest('[data-close]'))close();});
+    });
+  }
+  // Overlays de una interpretación sobre el archivo leído: campos (color según confianza) y tablas (cabecera, filas, totales).
+  const CONF_COLOR={high:'#107c10',medium:'#c87d0a',low:'#c50f1f'},TABLE_COLORS=['#8764b8','#038387','#c239b3','#4f6bed','#986f0b','#e3008c'];
+  function overlaysOf(interp,parsed) {
+    const out=[];interp=interp||{};
+    (interp.fields||[]).forEach(f=>{const p=cellParts(f.cell);if(!p)return;const conf=CONF_COLOR[f.confidence]||'#0f6cbd';out.push({sheet:f.sheet||'',r1:p.r,c1:p.c,color:conf,label:f.name||f.concept||'',kind:'field',ref:{type:'field',id:f.id},title:[f.name,f.confidence?t('Confianza: ','Confidence: ')+t({high:'alta',medium:'media',low:'baja'}[f.confidence]||f.confidence,f.confidence):'',f.why||''].filter(Boolean).join(' · ')});});
+    (interp.tables||[]).forEach((tb,i)=>{
+      const cols=(tb.cols||[]).map(c=>colNum(String(c.col||'').toUpperCase().replace(/[^A-Z]/g,''))).filter(c=>c>0);if(!cols.length)return;
+      const c1=Math.min(...cols),c2=Math.max(...cols),color=TABLE_COLORS[i%TABLE_COLORS.length],first=Math.max(1,+tb.firstRow||1),head=+tb.headerRow||0,total=+tb.totalRow||0;
+      const sh=parsed&&(parsed.sheets||[]).find(s=>s.name===tb.sheet||(parsed.kind==='csv'&&s.name==='csv'));let last=first;
+      if(sh){for(let r=first;r<=Math.min(sh.maxR||first,first+400);r++){if(total&&r>=total)break;const row=sh.rows[r-1]||[];if(cols.some(c=>row[c-1]&&row[c-1].v!==''&&row[c-1].v!=null))last=r;else if(r>first)break;}}
+      if(total&&total>first)last=Math.max(first,total-1);
+      const title=[tb.name,tb.why||''].filter(Boolean).join(' · ');
+      if(head&&head<first)out.push({sheet:tb.sheet||'',r1:head,c1,r2:head,c2,color,label:tb.name||tb.concept||t('Tabla','Table'),kind:'header',ref:{type:'table',id:tb.id},title});
+      out.push({sheet:tb.sheet||'',r1:first,c1,r2:last,c2,color,label:head&&head<first?'':(tb.name||''),kind:'rows',ref:{type:'table',id:tb.id},title:title+' · '+t('filas','rows')});
+      if(total)out.push({sheet:tb.sheet||'',r1:total,c1,r2:total,c2,color,label:'Σ',kind:'total',ref:{type:'table',id:tb.id},title:title+' · '+t('totales','totals')});
+    });
+    return out;
+  }
+  // Etiqueta más cercana a una celda (a la izquierda en la misma fila o encima), para aprender correcciones.
+  function labelFor(parsed,sheet,ref) {
+    const sh=(parsed&&parsed.sheets||[]).find(s=>s.name===sheet)||(parsed&&parsed.sheets||[])[0],p=cellParts(ref);if(!sh||!p)return '';
+    const txt=(r,c)=>{const x=sh.rows[r-1]&&sh.rows[r-1][c-1];return x&&typeof x.v==='string'&&x.v.trim()&&!PURE_NUM.test(x.v.trim())?x.v.trim():'';};
+    for(let c=p.c-1;c>=Math.max(1,p.c-4);c--){const v=txt(p.r,c);if(v)return v.slice(0,80);}
+    for(let r=p.r-1;r>=Math.max(1,p.r-3);r--){const v=txt(r,p.c);if(v)return v.slice(0,80);}
+    return '';
+  }
+  // ===== DESCRIPCIÓN PARA LA IA =====
+  // Por celda: REF=valor {marcas}; marcas: b negrita, i cursiva, bg relleno, imp importe, fecha, %, num, f:=fórmula, m:rango combinado.
+  // Bloques separados por filas vacías; si pasa de maxChars se recortan las filas centrales de los bloques largos, luego las fórmulas.
+  function cellMarks(cell,styles,mergeOf) {
+    const m=[];if(!cell)return m;const xf=styles&&styles.xfs[+cell.s||0];
+    if(xf){const font=styles.fonts[xf.fontId]||{},fill=styles.fills[xf.fillId];if(font.b)m.push('b');if(font.i)m.push('i');if(fill&&fill.bg)m.push('bg');}
+    if(cell.t==='d')m.push('fecha');
+    else if(typeof cell.v==='number'&&styles){const code=fmtCode(styles,cell.s);if(/%/.test(code))m.push('%');else if(/[€$£]|\[\$|0\.00|#,##0/.test(code))m.push('imp');else if(!/^general$/i.test(code))m.push('num');}
+    if(mergeOf)m.push('m:'+mergeOf);
+    if(cell.f)m.push('f:='+cell.f.slice(0,60));
+    return m;
+  }
+  function describe(parsed,opts) {
+    if(!parsed)return '';opts=opts||{};const max=opts.maxChars??60000,styles=parsed.styles||null,en=opts.lang==='en';
+    const parts=[];
+    if(parsed.kind==='docx'&&parsed.blocks&&parsed.blocks.length){
+      const ln=[];for(const b of parsed.blocks){if(b.k==='table')ln.push(...b.rows.map(r=>'| '+r.map(c=>c.paras.map(p=>p.runs.map(x=>x.t).join('')).join(' ')).join(' | ')+' |'));else{const s=b.runs.map(x=>x.t).join('');if(s.trim())ln.push((b.h?'#'.repeat(Math.min(3,b.h))+' ':'')+(b.runs.length&&b.runs.every(x=>x.b)?'**'+s+'**':s));}}
+      parts.push({head:'',blocks:[ln]});
+    }else if(parsed.text)parts.push({head:'',blocks:[parsed.text.split('\n')]});
+    for(const sh of parsed.sheets||[]){
+      const mergeAt={};for(const m of sh.merges||[]){const g=rangeParts(m);if(g)mergeAt[g.r1+','+g.c1]=m;}
+      let minR=0,maxR=0,minC=0,maxC=0;const rowsTxt=[];
+      for(let r=0;r<sh.rows.length;r++){const row=sh.rows[r];if(!row)continue;const cells=[];
+        for(let c=0;c<row.length;c++){const x=row[c];if(!x||((x.v===undefined||x.v===''||x.v===null)&&!x.f))continue;let v=typeof x.v==='string'?x.v.replace(/\s+/g,' ').trim():(x.v??'');if(typeof v==='string'&&v.length>80)v=v.slice(0,80)+'…';if(v===''&&!x.f)continue;
+          const mk=cellMarks(x,styles,mergeAt[(r+1)+','+(c+1)]);cells.push({c:c+1,s:cellRef(c+1,r+1)+'='+v+(mk.length?' {'+mk.join(',')+'}':''),plain:cellRef(c+1,r+1)+'='+v+(mk.filter(k=>!k.startsWith('f:')).length?' {'+mk.filter(k=>!k.startsWith('f:')).join(',')+'}':'')});
+          minC=minC?Math.min(minC,c+1):c+1;maxC=Math.max(maxC,c+1);}
+        if(cells.length){rowsTxt.push({r:r+1,full:cells.map(x=>x.s).join(' | '),plain:cells.map(x=>x.plain).join(' | ')});if(!minR)minR=r+1;maxR=r+1;}
+      }
+      const blocks=[];let cur=null;for(const x of rowsTxt){if(!cur||x.r>cur.to+1){cur={from:x.r,to:x.r,rows:[]};blocks.push(cur);}cur.to=x.r;cur.rows.push(x);}
+      const head=`## ${en?'Sheet':'Hoja'} «${sh.name}»${sh.hidden?(en?' (hidden)':' (oculta)'):''}${maxR?` ${en?'used':'usado'} ${cellRef(minC,minR)}:${cellRef(maxC,maxR)}`:(en?' (empty)':' (vacía)')}`;
+      parts.push({head,sheet:true,blocks,merges:(sh.merges||[]).length?'merges: '+sh.merges.slice(0,80).join(', '):''});
+    }
+    const build=(level)=>{const out=[];
+      for(const p of parts){if(p.head)out.push(p.head);
+        if(!p.sheet){out.push(...p.blocks[0]);continue;}
+        for(const b of p.blocks){out.push(`-- ${en?'rows':'filas'} ${b.from}-${b.to} --`);const keepH=level===0?Infinity:level===1?12:level===2?6:3,keepT=level===0?Infinity:level===1?3:2;
+          const rows=b.rows.length>keepH+keepT+1?[...b.rows.slice(0,keepH),{omit:b.rows.length-keepH-keepT},...b.rows.slice(-keepT)]:b.rows;
+          for(const x of rows)out.push(x.omit?(en?`… (${x.omit} similar rows omitted)`:`… (${x.omit} filas similares omitidas)`):(level>=3?x.plain:x.full));}
+        if(p.merges)out.push(p.merges);}
+      return out.join('\n');};
+    let text='';for(let level=0;level<=3;level++){text=build(level);if(text.length<=max)return text;}
+    return text.slice(0,max);
+  }
+  // ===== PROMPT, RESPUESTA Y PREGUNTAS =====
+  const SCHEMA={summary:'',docType:'',sections:[{name:'',kind:'header|table|footer|other',sheet:'',from:1,to:1}],
+    fields:[{id:'',name:'',concept:'',desc:'',type:'text|number|date|percent',sheet:'',cell:'B3',label:'A3',value:'',required:false,confidence:'high|medium|low',why:''}],
+    tables:[{id:'',name:'',concept:'',desc:'',sheet:'',headerRow:5,firstRow:6,totalRow:0,confidence:'high|medium|low',why:'',cols:[{id:'',name:'',concept:'',col:'A',type:'text|number|date|percent',required:false}],totals:[{col:'E',formula:'SUM(E6:E19)',desc:''}],validations:[{rule:'',desc:''}]}],
+    validations:[{rule:'',desc:''}],questions:[{id:'q1',text:'',options:['',''],about:''}]};
+  function aiPrompt(opts) {
+    const en=(opts&&opts.lang)==='en',concepts=CONCEPTS.map(c=>`${c.k} (${en?c.en:c.es})`).join(', ');
+    const system=en?[
+      'You are an expert in accounting and financial templates (Excel, CSV, PDF, Word). You receive a description of a file and must work out which parts the user will fill in later, so other apps can fill it automatically.',
+      'How to read the description: each sheet comes as "## Sheet" with its used range; blocks of consecutive rows are separated by "-- rows a-b --"; each cell is REF=value {marks}: b bold, i italic, bg filled background, imp amount format, fecha date, % percent, num number, f:=formula, m:merged range.',
+      'Rules:',
+      '1. Single fields: a label (usually bold or filled) with the value cell to its RIGHT or BELOW. "cell" is the VALUE cell (even if it is empty now), "label" the label cell. Never point a field at the label itself.',
+      '2. Repeating tables: a header row (bold/filled texts side by side) followed by data rows; headerRow = header row, firstRow = first data row (example rows count as data), cols = the table columns with their letter. If there is a totals row (Total, Suma, SUM formulas), give totalRow and totals [{col, formula}].',
+      '3. Do not turn cells with formulas into fields to fill (they are calculated); mention them in totals or validations.',
+      '4. Types: number for amounts and quantities, date for dates, percent for %, text for the rest. required=true for what the document cannot do without (date, company, amounts, accounts).',
+      '5. Use these common concepts in "concept" when they fit (key only): '+concepts+'. Otherwise leave concept empty or use a short snake_case key.',
+      '6. validations: business checks the filled document must meet (e.g. sum(debit)=sum(credit), total = base + VAT, date within the period).',
+      '7. confidence per field/table: high (clear label and position), medium (likely), low (a guess); "why" in one short sentence.',
+      '8. If something is ambiguous and would change the result (two possible tables, a field without a clear label, units…), add a question in questions (short, with options when possible). Ask at most 4.',
+      '9. sections: header/table/footer blocks with their rows. summary: 1-2 sentences of what the document is; docType: short type (e.g. "journal entry request").',
+      'Short example: "A3=Date {b} | B3=31/01/2024 {fecha}" → field {name:"Date", concept:"fecha", cell:"B3", label:"A3", type:"date", confidence:"high"}. "A6=Account {b,bg} | B6=Debit {b,bg} | C6=Credit {b,bg}" followed by rows 7-12 and "A13=Total {b} | B13=0 {f:=SUM(B7:B12)}" → table headerRow 6, firstRow 7, totalRow 13, cols A cuenta, B debe, C haber, totals B and C, validation sum(debe)=sum(haber).',
+      'Answer ONLY with valid JSON (no markdown), using this schema:'
+    ].join('\n'):[
+      'Eres un experto en plantillas contables y financieras (Excel, CSV, PDF, Word). Recibes la descripción de un archivo y debes deducir qué partes rellenará el usuario más adelante, para que otras apps puedan rellenarlo solas.',
+      'Cómo leer la descripción: cada hoja viene como «## Hoja» con su rango usado; los bloques de filas seguidas se separan con «-- filas a-b --»; cada celda es REF=valor {marcas}: b negrita, i cursiva, bg fondo de color, imp formato de importe, fecha, % porcentaje, num número, f:=fórmula, m:rango combinado.',
+      'Reglas:',
+      '1. Campos sueltos: una etiqueta (normalmente en negrita o con fondo) con la celda del valor a su DERECHA o DEBAJO. «cell» es la celda del VALOR (aunque ahora esté vacía) y «label» la de la etiqueta. Nunca apuntes un campo a la propia etiqueta.',
+      '2. Tablas repetidas: una fila de cabecera (textos en negrita/fondo uno al lado del otro) seguida de filas de datos; headerRow = fila de cabecera, firstRow = primera fila de datos (las filas de ejemplo cuentan como datos), cols = columnas de la tabla con su letra. Si hay fila de totales (Total, Suma, fórmulas SUM), indica totalRow y totals [{col, formula}].',
+      '3. No conviertas en campos a rellenar las celdas con fórmula (se calculan); menciónalas en totals o validations.',
+      '4. Tipos: number para importes y cantidades, date para fechas, percent para %, text para lo demás. required=true para lo imprescindible (fecha, sociedad, importes, cuentas).',
+      '5. Usa en «concept» estos conceptos comunes cuando encajen (solo la clave): '+concepts+'. Si no encaja ninguno, déjalo vacío o usa una clave corta en snake_case.',
+      '6. validations: comprobaciones de negocio que debe cumplir el documento relleno (p. ej. suma(debe)=suma(haber), total = base + IVA, fecha dentro del periodo).',
+      '7. confidence por campo/tabla: high (etiqueta y posición claras), medium (probable), low (suposición); «why» en una frase corta.',
+      '8. Si algo es ambiguo y cambia el resultado (dos tablas posibles, un campo sin etiqueta clara, unidades…), añade una pregunta en questions (corta, con opciones cuando se pueda). Como mucho 4.',
+      '9. sections: bloques cabecera/tabla/pie con sus filas. summary: 1-2 frases de qué es el documento; docType: tipo corto (p. ej. «solicitud de asiento»).',
+      'Ejemplo breve: «A3=Fecha {b} | B3=2024-01-31 {fecha}» → campo {name:"Fecha", concept:"fecha", cell:"B3", label:"A3", type:"date", confidence:"high"}. «A6=Cuenta {b,bg} | B6=Debe {b,bg} | C6=Haber {b,bg}» seguido de las filas 7-12 y «A13=Total {b} | B13=0 {f:=SUM(B7:B12)}» → tabla headerRow 6, firstRow 7, totalRow 13, cols A cuenta, B debe, C haber, totals B y C, validación suma(debe)=suma(haber).',
+      'Responde SOLO con JSON válido (sin markdown), con este esquema:'
+    ].join('\n');
+    const schema=JSON.stringify(SCHEMA);
+    return {system:system+'\n'+schema,schema};
+  }
+  // Mensajes para aiAsk. opts: lang, fileName, kind, sentFile, examples (texto), previous (interpretación), answers [{q,a}], maxChars
+  function aiRequest(parsed,opts) {
+    opts=opts||{};const en=opts.lang==='en',p=aiPrompt(opts),u=[];
+    u.push((en?'File: ':'Archivo: ')+(opts.fileName||'')+(opts.kind?` (${opts.kind})`:''));
+    if(opts.sentFile)u.push(en?'If you receive the original file attached, use it together with the description (layout, fonts, positions); if not, rely on the description.':'Si recibes el archivo original adjunto, úsalo junto con la descripción (maquetación, letras, posiciones); si no, usa la descripción.');
+    u.push('',en?'### Content':'### Contenido',describe(parsed,{maxChars:opts.maxChars||60000,lang:opts.lang}));
+    if(opts.examples)u.push('',en?'### Previous corrections by the user in similar files (follow them when they apply)':'### Correcciones anteriores del usuario en archivos parecidos (síguelas cuando apliquen)',opts.examples);
+    if(opts.previous){const prev=Object.assign({},opts.previous);delete prev.questions;u.push('',en?'### Your previous interpretation':'### Tu interpretación anterior',JSON.stringify(prev));}
+    if(opts.answers&&opts.answers.length)u.push('',en?'### User answers to your questions (apply them and return the complete corrected interpretation; ask again only if something is still unclear)':'### Respuestas del usuario a tus preguntas (aplícalas y devuelve la interpretación completa corregida; vuelve a preguntar solo si algo sigue sin estar claro)',...opts.answers.map(x=>`- ${x.q} → ${x.a}`));
+    u.push('',en?'Return only the JSON.':'Devuelve solo el JSON.');
+    return {system:p.system,user:u.join('\n')};
+  }
+  // JSON tolerante: quita ```json, toma el primer objeto {…} equilibrado y admite comas finales.
+  function parseAi(text) {
+    let s=String(text||'').trim();const fence=s.match(/```(?:json)?\s*([\s\S]*?)```/i);if(fence)s=fence[1].trim();
+    const i=s.indexOf('{');if(i<0)throw new Error(t('La IA no devolvió JSON.','The AI did not return JSON.'));
+    let depth=0,inStr=false,esc=false,end=-1;
+    for(let k=i;k<s.length;k++){const ch=s[k];if(inStr){if(esc)esc=false;else if(ch==='\\')esc=true;else if(ch==='"')inStr=false;continue;}if(ch==='"')inStr=true;else if(ch==='{')depth++;else if(ch==='}'){depth--;if(!depth){end=k;break;}}}
+    const body=end>0?s.slice(i,end+1):s.slice(i);
+    try{return JSON.parse(body);}catch(e){try{return JSON.parse(body.replace(/,\s*([}\]])/g,'$1'));}catch(_){throw new Error(t('La respuesta de la IA no es un JSON válido: ','The AI answer is not valid JSON: ')+e.message);}}
+  }
+  // Normaliza la respuesta (ids únicos, tipos, confianza, columnas en mayúsculas, preguntas). Compatible con respuestas antiguas.
+  function normalizeAi(o) {
+    o=o&&typeof o==='object'?o:{};const rid=()=>Math.random().toString(36).slice(2,10),TYPES=['text','number','date','percent'],CONF=['high','medium','low'];
+    const conf=v=>{v=String(v||'').toLowerCase();return CONF.includes(v)?v:v==='alta'?'high':v==='media'?'medium':v==='baja'?'low':'';};
+    const seen=new Set(),uid=x=>{let v=String(x||'').trim()||rid();while(seen.has(v))v=rid();seen.add(v);return v;};
+    const col=v=>String(v||'').toUpperCase().replace(/[^A-Z]/g,'');
+    const fields=(Array.isArray(o.fields)?o.fields:[]).filter(f=>f&&typeof f==='object').map(f=>{const x=Object.assign({},f);x.id=uid(f.id);x.type=TYPES.includes(f.type)?f.type:'text';x.confidence=conf(f.confidence);x.cell=f.cell?String(f.cell).replace(/\$/g,'').replace(/^.*!/,'').toUpperCase():null;x.required=!!f.required;x.value=f.value==null?'':String(f.value);x.sheet=f.sheet==null?'':String(f.sheet);x.name=String(f.name||f.concept||'');x.why=String(f.why||'');return x;});
+    const tables=(Array.isArray(o.tables)?o.tables:[]).filter(tb=>tb&&typeof tb==='object').map(tb=>{const x=Object.assign({},tb);x.id=uid(tb.id);x.confidence=conf(tb.confidence);x.headerRow=+tb.headerRow||0;x.firstRow=+tb.firstRow||(x.headerRow?x.headerRow+1:2);x.totalRow=+tb.totalRow||0;x.sheet=tb.sheet==null?'':String(tb.sheet);x.name=String(tb.name||tb.concept||'');x.why=String(tb.why||'');
+      const cs=new Set();x.cols=(Array.isArray(tb.cols)?tb.cols:[]).filter(c=>c&&typeof c==='object').map(c=>{const y=Object.assign({},c);let v=String(c.id||'').trim()||rid();while(cs.has(v))v=rid();cs.add(v);y.id=v;y.col=col(c.col);y.type=TYPES.includes(c.type)?c.type:'text';y.name=String(c.name||c.concept||y.col);return y;}).filter(c=>c.col);
+      x.totals=(Array.isArray(tb.totals)?tb.totals:[]).filter(Boolean).map(z=>({col:col(z.col),formula:String(z.formula||''),desc:String(z.desc||'')}));
+      x.validations=(Array.isArray(tb.validations)?tb.validations:[]).filter(Boolean).map(z=>({rule:String(z.rule||''),desc:String(z.desc||'')}));return x;});
+    const questions=(Array.isArray(o.questions)?o.questions:[]).filter(q=>q&&(q.text||q.question)).slice(0,6).map((q,i)=>({id:String(q.id||'q'+(i+1)),text:String(q.text||q.question),options:(Array.isArray(q.options)?q.options:[]).map(String).filter(Boolean).slice(0,6),about:String(q.about||'')}));
+    const validations=(Array.isArray(o.validations)?o.validations:[]).filter(Boolean).map(z=>({rule:String(z.rule||''),desc:String(z.desc||'')}));
+    const sections=(Array.isArray(o.sections)?o.sections:[]).filter(Boolean).map(z=>({name:String(z.name||''),kind:String(z.kind||'other'),sheet:String(z.sheet||''),from:+z.from||0,to:+z.to||0}));
+    return {summary:String(o.summary||''),docType:String(o.docType||''),fields,tables,questions,validations,sections};
+  }
+  // ===== BANCO DE CORRECCIONES =====
+  const words=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=3);
+  // Ejemplos del banco más parecidos al archivo (etiquetas y hojas en común); n por defecto 5.
+  function similarExamples(bank,parsed,n) {
+    if(!Array.isArray(bank)||!bank.length||!parsed)return [];
+    const doc=new Set(),sheets=new Set();
+    for(const sh of parsed.sheets||[]){sheets.add(norm(sh.name));let k=0;for(const row of sh.rows||[]){if(!row)continue;for(const x of row){if(x&&typeof x.v==='string'){words(x.v).forEach(w=>doc.add(w));if(++k>3000)break;}}if(k>3000)break;}}
+    words(parsed.text||'').slice(0,4000).forEach(w=>doc.add(w));
+    return bank.map(e=>{const ws=[...new Set([...words(e.label),...words(e.name),...words(e.header)])];if(!ws.length)return {e,score:0};const hit=ws.filter(w=>doc.has(w)).length;return {e,score:hit/ws.length+(e.sheet&&sheets.has(norm(e.sheet))?.15:0)};})
+      .filter(x=>x.score>=.34).sort((a,b)=>b.score-a.score||String(b.e.at||'').localeCompare(String(a.e.at||''))).slice(0,n||5).map(x=>x.e);
+  }
+  function exampleText(e,lang) {
+    const en=lang==='en',q=s=>'«'+String(s||'')+'»';
+    if(e.kind==='table')return en?`- Header ${q(e.header)} (row ${e.headerRow}, sheet ${q(e.sheet)}) is the table ${q(e.name)}${e.concept?' concept '+e.concept:''}; data from row ${e.firstRow}.`:`- La cabecera ${q(e.header)} (fila ${e.headerRow}, hoja ${q(e.sheet)}) es la tabla ${q(e.name)}${e.concept?' concepto '+e.concept:''}; datos desde la fila ${e.firstRow}.`;
+    if(e.kind==='col')return en?`- In table ${q(e.table)}, column ${e.col} titled ${q(e.label)} is ${q(e.name)}${e.concept?' concept '+e.concept:''}${e.type?' type '+e.type:''}.`:`- En la tabla ${q(e.table)}, la columna ${e.col} titulada ${q(e.label)} es ${q(e.name)}${e.concept?' concepto '+e.concept:''}${e.type?' tipo '+e.type:''}.`;
+    if(e.kind==='remove')return en?`- Label ${q(e.label)} is NOT a field to fill.`:`- La etiqueta ${q(e.label)} NO es un campo a rellenar.`;
+    const was=e.was&&Object.keys(e.was).length?(en?' (the AI had proposed ':' (la IA había propuesto ')+Object.entries(e.was).map(([k,v])=>k+'='+v).join(', ')+')':'';
+    return en?`- Label ${q(e.label)} → field ${q(e.name)}${e.concept?' concept '+e.concept:''}${e.type?' type '+e.type:''}, value in the cell ${e.where||'next to the label'}${was}.`:`- Etiqueta ${q(e.label)} → campo ${q(e.name)}${e.concept?' concepto '+e.concept:''}${e.type?' tipo '+e.type:''}, valor en la celda ${e.where||'junto a la etiqueta'}${was}.`;
+  }
+  // Posición relativa del valor respecto de la etiqueta (derecha / debajo), para que el ejemplo sirva en otros archivos.
+  function relPos(parsed,sheet,ref) {
+    const sh=(parsed&&parsed.sheets||[]).find(s=>s.name===sheet)||(parsed&&parsed.sheets||[])[0],p=cellParts(ref);if(!sh||!p)return '';
+    const txt=(r,c)=>{const x=sh.rows[r-1]&&sh.rows[r-1][c-1];return x&&typeof x.v==='string'&&x.v.trim()&&!PURE_NUM.test(x.v.trim());};
+    for(let c=p.c-1;c>=Math.max(1,p.c-4);c--)if(txt(p.r,c))return t(p.c-c===1?'de la derecha':`${p.c-c} a la derecha`,p.c-c===1?'to the right':`${p.c-c} to the right`);
+    for(let r=p.r-1;r>=Math.max(1,p.r-3);r--)if(txt(r,p.c))return t(p.r-r===1?'de debajo':`${p.r-r} por debajo`,p.r-r===1?'below':`${p.r-r} below`);
+    return '';
   }
   // ===== BIBLIOTECA =====
   // Nube solo si SuiteCloud está activo (espera un poco si está conectando); si no, almacén local.
@@ -817,28 +1415,170 @@ if(window.__suiteHook){document.querySelectorAll('[data-m="aiSettings"]').forEac
   }
   async function mapDialog(opts={}){const interp=opts.interp||{},sources=opts.sources||{},map=JSON.parse(JSON.stringify(opts.map||autoMap(interp,sources))),rows=[];for(const f of interp.fields||[])rows.push({type:'field',id:f.id,name:f.name,arr:sources.fields||[],value:map.fields?.[f.id]||''});for(const tb of interp.tables||[]){const chosen=(sources.tables||[]).find(x=>x.k===map.tables?.[tb.id]?.src),tabs=sources.tables||[];rows.push({type:'table',id:tb.id,name:tb.name,arr:tabs,value:map.tables?.[tb.id]?.src||''});for(const c of tb.cols||[])rows.push({type:'col',id:c.id,parent:tb.id,name:`${tb.name} · ${c.name}`,arr:chosen?.cols||[],value:map.tables?.[tb.id]?.cols?.[c.id]||''});}const html=rows.map((r,i)=>{const value=r.value.startsWith('=')?'__fixed':r.value,options=`<option value="">${enc(t('(vacío)','(empty)'))}</option>${r.arr.map(x=>`<option value="${enc(x.k)}" ${value===x.k?'selected':''}>${enc(x.label||x.k)}</option>`).join('')}<option value="__fixed" ${value==='__fixed'?'selected':''}>${enc(t('Texto fijo…','Fixed text…'))}</option>`;return `<div class="si-maprow"><span>${enc(r.name||'')}</span><select data-i="${i}">${options}</select><input data-fixed="${i}" style="display:${value==='__fixed'?'block':'none'}" value="${enc(r.value.startsWith('=')?r.value.slice(1):'')}" placeholder="${enc(t('Texto fijo','Fixed text'))}"></div>`;}).join('');const pending=openDialog(t('Correspondencias','Mappings'),html);await new Promise(r=>setTimeout(r,0));const root=W.document?.querySelector('.si-backdrop:last-child');if(!root)return null;root.querySelectorAll('select[data-i]').forEach(sel=>sel.addEventListener('change',()=>{root.querySelector(`[data-fixed="${sel.dataset.i}"]`).style.display=sel.value==='__fixed'?'block':'none';}));const done=await pending;if(!done)return null;for(let i=0;i<rows.length;i++){const r=rows[i],sel=root.querySelector(`select[data-i="${i}"]`);let v=sel.value;if(v==='__fixed')v='='+root.querySelector(`[data-fixed="${i}"]`).value;if(r.type==='field'){map.fields||={};map.fields[r.id]=v;}else if(r.type==='table'){map.tables||={};map.tables[r.id]||={cols:{}};map.tables[r.id].src=v;}else{map.tables||={};map.tables[r.parent]||={cols:{}};map.tables[r.parent].cols||={};map.tables[r.parent].cols[r.id]=v;}}return map;}
 
-  W.SuiteInterp = {CONCEPTS,t,setT,unzip,zip,read,describe,aiPrompt,parseAi,fill,list,load,saveLocal,pick,autoMap,mapDialog,apply};
+  W.SuiteInterp = {CONCEPTS,t,setT,unzip,zip,read,describe,aiPrompt,aiRequest,parseAi,normalizeAi,fill,list,load,saveLocal,pick,autoMap,mapDialog,apply,
+    render,sheetHtml,docHtml,preview,overlaysOf,formatValue,cellText,evaluate,labelFor,relPos,similarExamples,exampleText,loadPdfJs,colName,colNum,cellParts};
 })();
 /* @@interp-end */
-const APP_VERSION='1.0.0'; const GAS=typeof google!=='undefined'&&!!(google.script&&google.script.run); function gas(fn,...args){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);r[fn](...args);});} const STORE_KEY='interpretacion-v1'; window.__aiEnv = {GAS, gas, STORE_KEY}; /* puente del módulo de IA */
+const APP_VERSION='2.0.0'; const GAS=typeof google!=='undefined'&&!!(google.script&&google.script.run); function gas(fn,...args){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);r[fn](...args);});} const STORE_KEY='interpretacion-v1'; window.__aiEnv = {GAS, gas, STORE_KEY}; /* puente del módulo de IA */
 
 const L=(es,en)=>document.documentElement.lang==='en'?en:es,LG=L;let ui={lang:localStorage.getItem('interpretacion-lang')||'es'},parsed=null,sel=null,tab='archivo',dirty=false,cloudId='';
-const blank=()=>({app:'interpretacion',v:1,name:'',desc:'',file:null,summary:'',docType:'',fields:[],tables:[],aiGuide:'',updated:new Date().toISOString()});let state=(()=>{try{return JSON.parse(localStorage.getItem(STORE_KEY))||blank()}catch(e){return blank()}})();
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}function id(){return Math.random().toString(36).slice(2,10)}function toast(s){const x=document.getElementById('toast');x.textContent=s;x.hidden=false;setTimeout(()=>x.hidden=true,2200)}let quotaWarn=false;function persist(){state.updated=new Date().toISOString();try{const snap=Object.assign({},state);if(snap.file)snap.file=Object.assign({},snap.file,{b64:undefined});localStorage.setItem(STORE_KEY,JSON.stringify(snap));if(window.SuiteInterp&&!window.SuiteCloud?.active?.())SuiteInterp.saveLocal(Object.assign({},state,{id:undefined}));}catch(e){if((e.name==='QuotaExceededError'||e.code===22)&&!quotaWarn){quotaWarn=true;uiAlert(L('No hay espacio para guardar el modelo localmente.','There is not enough space to save the model locally.'));}}if(window.SuiteCloud)SuiteCloud.changed();dirty=true;document.getElementById('savestate').textContent=L('Sin guardar','Unsaved');}
+const blank=()=>({app:'interpretacion',v:2,name:'',desc:'',file:null,summary:'',docType:'',fields:[],tables:[],aiGuide:'',questions:[],answers:{},validations:[],sections:[],sample:{fields:{},tables:{}},updated:new Date().toISOString()});
+// documentos antiguos (v1) o incompletos: se completan sin tocar lo que ya tienen
+function fixState(s){s=s&&typeof s==='object'?s:blank();const b=blank();for(const k of Object.keys(b))if(s[k]==null)s[k]=b[k];for(const k of ['fields','tables','questions','validations','sections'])if(!Array.isArray(s[k]))s[k]=[];if(!s.sample||typeof s.sample!=='object')s.sample={fields:{},tables:{}};s.sample.fields=s.sample.fields||{};s.sample.tables=s.sample.tables||{};if(!s.answers||typeof s.answers!=='object')s.answers={};s.tables.forEach(t=>{if(!Array.isArray(t.cols))t.cols=[];});return s;}
+let state=fixState((()=>{try{return JSON.parse(localStorage.getItem(STORE_KEY))||blank()}catch(e){return blank()}})());
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}function id(){return Math.random().toString(36).slice(2,10)}function toast(s){const x=document.getElementById('toast');x.textContent=s;x.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>x.hidden=true,2600)}let quotaWarn=false;
+function persist(){state.updated=new Date().toISOString();try{const snap=Object.assign({},state);if(snap.file)snap.file=Object.assign({},snap.file,{b64:undefined});localStorage.setItem(STORE_KEY,JSON.stringify(snap));if(window.SuiteInterp&&!window.SuiteCloud?.active?.())SuiteInterp.saveLocal(Object.assign({},state,{id:undefined}));}catch(e){if((e.name==='QuotaExceededError'||e.code===22)&&!quotaWarn){quotaWarn=true;uiAlert(L('No hay espacio para guardar el modelo localmente.','There is not enough space to save the model locally.'));}}if(window.SuiteCloud)SuiteCloud.changed();dirty=true;document.getElementById('savestate').textContent=L('Sin guardar','Unsaved');}
 function missing(){if(!window.SuiteInterp){uiAlert(L('Falta el módulo compartido SuiteInterp. La app está preparada, pero no puede leer ni rellenar archivos hasta que se inserte.','The shared SuiteInterp module is missing. The app is ready, but cannot read or fill files until it is inserted.'));return true}return false}
-function req(fn,...a){if(missing())return;return SuiteInterp[fn](...a)}
-function render(){document.getElementById('planname').value=state.name||'';const m=document.getElementById('main');m.innerHTML='<div class="tabsline">'+[['archivo','Archivo'],['campos','Campos'],['probar','Probar']].map(x=>`<button data-tab="${x[0]}" class="${tab===x[0]?'on':''}">${L(x[1],{Archivo:'File',Campos:'Fields',Probar:'Test'}[x[1]])}</button>`).join('')+'</div>'+ (tab==='archivo'?renderFile():tab==='campos'?renderFields():renderTest());}
-function renderFile(){if(!state.file)return `<div class="card"><h2>${L('Modelo interpretación','Interpretation model')}</h2><p>${L('Adjunta un Excel, CSV, PDF o Word. La app lee su estructura y permite definir campos para reutilizarla desde otras apps.','Attach an Excel, CSV, PDF or Word file. The app reads its structure and lets you define reusable fields for other apps.')}</p><div class="drop" id="drop">${L('Arrastra aquí el archivo o','Drop a file here or')} <button id="choose">${L('Adjuntar archivo…','Attach file…')}</button></div></div>`;if(!parsed)return '<div class="card"><button id="choose">'+esc(state.file.name)+'</button></div>';if(state.file.kind==='pdf'||state.file.kind==='docx')return `<div class="card"><h2>${esc(state.file.name)}</h2><div class="filetext">${esc(parsed.text||'')}</div></div>`;const sh=parsed.sheets.find(s=>s.name===(sel&&sel.sheet))||parsed.sheets[0];if(!sh)return '<div class="card">Sin hojas</div>';const maxR=Math.min(sh.maxR||1,80),maxC=Math.min(sh.maxC||1,24);return `<div class="card"><div class="row"><b>${esc(state.file.name)}</b><select id="sheet">${parsed.sheets.map(s=>`<option ${s.name===sh.name?'selected':''}>${esc(s.name)}</option>`).join('')}</select><span class="spacer"></span><button class="primary" id="interpret">✨ ${L('Interpretar con IA','Interpret with AI')}</button></div><div class="sheetwrap"><table class="sheetgrid"><thead><tr><th></th>${Array.from({length:maxC},(_,i)=>`<th>${col(i+1)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:maxR},(_,r)=>`<tr><th class="rowhead">${r+1}</th>${Array.from({length:maxC},(_,c)=>{let a=String.fromCharCode(65+c)+(r+1),v=sh.rows[r]&&sh.rows[r][c]?sh.rows[r][c].v:'';let f=state.fields.find(x=>x.sheet===sh.name&&x.cell===a);return `<td data-cell="${a}" class="${sel&&sel.cell===a?'sel ':''}${f?'mapped':''}" ${f?`data-tag="${esc(f.name)}"`:''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>`}
+function busy(on,text){const r=document.getElementById('stReady');if(!r)return;r.textContent=on?text||L('Trabajando…','Working…'):L('Listo','Ready');r.className=on?'warn':'ready';document.querySelectorAll('[data-busy]').forEach(b=>b.disabled=!!on);}
+const TYPES=['text','number','date','percent'],TYPE_L={text:['Texto','Text'],number:['Número','Number'],date:['Fecha','Date'],percent:['Porcentaje','Percent']};
+const typeOpts=v=>TYPES.map(x=>`<option value="${x}" ${v===x?'selected':''}>${L(...TYPE_L[x])}</option>`).join('');
+const confBadge=x=>x&&x.confidence?`<span class="conf conf-${esc(x.confidence)}" title="${esc(x.why||'')}">${esc(L({high:'alta',medium:'media',low:'baja'}[x.confidence]||x.confidence,x.confidence))}</span>`:'';
+const isFillable=()=>state.file&&['xlsx','csv'].includes(state.file.kind);
+const sheetOf=name=>parsed&&parsed.sheets&&(parsed.sheets.find(s=>s.name===name)||(parsed.kind==='csv'?parsed.sheets[0]:null));
+function cellVal(sheet,ref){const sh=sheetOf(sheet),p=window.SuiteInterp&&SuiteInterp.cellParts(ref);if(!sh||!p)return '';const x=(sh.rows[p.r-1]||[])[p.c-1];return x&&x.v!=null?x.v:'';}
+function guessConcept(name){const n=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');if(!n||!window.SuiteInterp)return '';const c=SuiteInterp.CONCEPTS.find(x=>[x.k,x.es,x.en].some(y=>String(y).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')===n));return c?c.k:'';}
+function typeOfCell(sheet,ref){const sh=sheetOf(sheet),p=SuiteInterp.cellParts(ref);const x=sh&&p&&(sh.rows[p.r-1]||[])[p.c-1];if(!x)return 'text';if(x.t==='d')return 'date';if(x.t==='n'&&x.v!==''){const pc=parsed.styles&&/%/.test(SuiteInterp.cellText(x,parsed.styles,'en').text);return pc?'percent':'number';}return 'text';}
+
+// ---------- banco de correcciones (en Google: propiedades del usuario; en local: este navegador) ----------
+const BANK_KEY='suite-interp-bank',BANK_MAX=80;let bankCache=null;
+async function bankLoad(){if(bankCache)return bankCache;let a=[];try{a=JSON.parse(GAS?await gas('interpBank'):(localStorage.getItem(BANK_KEY)||'[]'))||[];}catch(e){a=[];}bankCache=Array.isArray(a)?a:[];return bankCache;}
+// Los guardados del banco van en serie (bankOp) y la caché solo cambia si el guardado sale bien.
+let bankQ=Promise.resolve();function bankOp(fn){const p=bankQ.then(fn);bankQ=p.catch(()=>{});return p;}
+async function bankSave(a){let arr=a.slice(-BANK_MAX),json=JSON.stringify(arr);while(json.length>55000&&arr.length){arr=arr.slice(1);json=JSON.stringify(arr);}try{if(GAS)await gas('interpBankSave',json);else localStorage.setItem(BANK_KEY,json);bankCache=arr;return true;}catch(e){toast(L('No se pudo guardar la corrección: ','Could not save the correction: ')+(e.message||e));return false;}}
+function bankStore(a){return bankOp(()=>bankSave(a));}
+function learn(e){if(!e||!(e.label||e.header))return Promise.resolve(false);return bankOp(async()=>{const a=(await bankLoad()).slice();e.id=id();e.at=new Date().toISOString();e.doc=state.name||'';const key=x=>[x.kind,String(x.label||x.header||'').toLowerCase(),x.table||''].join('|');const i=a.findIndex(x=>key(x)===key(e));if(i>=0)a.splice(i,1);a.push(e);if(await bankSave(a))toast(L('Corrección guardada para próximas interpretaciones','Correction saved for future interpretations'));});}
+function learnField(f,was){if(!f||!f.cell||!parsed)return;const label=SuiteInterp.labelFor(parsed,f.sheet,f.cell);if(!label)return;return learn({kind:'field',label,name:f.name,concept:f.concept||'',type:f.type||'',where:SuiteInterp.relPos(parsed,f.sheet,f.cell),sheet:f.sheet||'',was:was||{}});}
+function learnTable(t){if(!t||!parsed)return;const sh=sheetOf(t.sheet),row=sh&&sh.rows[(+t.headerRow||1)-1]||[];const header=(t.cols||[]).map(c=>{const x=row[SuiteInterp.colNum(c.col)-1];return x&&typeof x.v==='string'?x.v:''}).filter(Boolean).join(' | ');if(!header)return;return learn({kind:'table',header,label:header,name:t.name,concept:t.concept||'',headerRow:t.headerRow,firstRow:t.firstRow,sheet:t.sheet||''});}
+async function bankDialog(){const a=await bankLoad();const box=document.createElement('div');box.className='mback';box.innerHTML=`<div class="modal"><div class="mhead"><h2>${L('Banco de correcciones','Corrections bank')}</h2><span class="sp"></span><button data-bk="close">${L('Cerrar','Close')}</button></div><p class="muted">${L('Cada corrección que haces (campo reasignado, tipo, concepto, cabecera de tabla) se guarda aquí. Al interpretar un archivo nuevo, la IA recibe las 5 más parecidas como ejemplos.','Each correction you make (reassigned field, type, concept, table header) is stored here. When a new file is interpreted, the AI receives the 5 most similar ones as examples.')} ${GAS?L('Se guarda en tu cuenta de Google (propiedades de usuario de la app).','It is stored in your Google account (the app user properties).'):L('Se guarda en este navegador.','It is stored in this browser.')}</p><div class="bklist">${a.length?a.slice().reverse().map(e=>`<div class="bkrow"><span>${esc(SuiteInterp.exampleText(e,ui.lang).replace(/^- /,''))}<br><span class="muted">${esc(e.doc||'')} · ${esc(String(e.at||'').slice(0,10))}</span></span><button class="ghost" data-bk="del" data-id="${esc(e.id)}">✕</button></div>`).join(''):`<div class="empty">${L('Todavía no hay correcciones.','There are no corrections yet.')}</div>`}</div><div class="row" style="margin-top:12px"><span class="spacer"></span>${a.length?`<button class="danger" data-bk="clear">${L('Borrar todo','Delete all')}</button>`:''}</div></div>`;document.body.appendChild(box);
+  box.addEventListener('click',async ev=>{const b=ev.target.closest('[data-bk]');if(ev.target===box||b&&b.dataset.bk==='close'){box.remove();return;}if(!b)return;if(b.dataset.bk==='del'){await bankOp(async()=>bankSave((await bankLoad()).filter(x=>x.id!==b.dataset.id)));box.remove();bankDialog();}else if(b.dataset.bk==='clear'&&await uiConfirm(L('¿Borrar todas las correcciones guardadas? No se puede deshacer.','Delete all saved corrections? This cannot be undone.'))){await bankStore([]);box.remove();bankDialog();}});}
+
+// ---------- pintado ----------
+let viewer=null,viewerFor=null,testOut=null,testView=null;
+function render(){document.getElementById('planname').value=state.name||'';const m=document.getElementById('main');const keep=viewer&&viewer.isConnected?viewer:null;if(keep)keep.remove();const tk=testView&&testView.isConnected?testView:null;if(tk)tk.remove();
+  m.innerHTML='<div class="tabsline">'+[['archivo','Archivo','File'],['campos','Campos','Fields'],['probar','Probar','Test']].map(x=>`<button data-tab="${x[0]}" class="${tab===x[0]?'on':''}">${L(x[1],x[2])}${x[0]==='campos'&&(state.fields.length+state.tables.length)?` <span class="cnt">${state.fields.length+state.tables.length}</span>`:''}</button>`).join('')+'</div>'+(tab==='archivo'?renderFile():tab==='campos'?renderFields():renderTest());
+  if(tab==='archivo')mountViewer();if(tab==='probar'&&testView&&document.getElementById('testview')){document.getElementById('testview').appendChild(testView);}}
+function mountViewer(){const host=document.getElementById('viewer');if(!host||!parsed||!window.SuiteInterp)return;const ovs=SuiteInterp.overlaysOf(state,parsed);
+  if(!viewer||viewerFor!==parsed){viewer=SuiteInterp.render(parsed,{overlays:ovs,selected:sel,height:'calc(100vh - 250px)',lang:ui.lang,sheet:sel&&sel.sheet,onCell:cellMenu,onSheet:s=>{sel={sheet:s,cell:''};}});viewerFor=parsed;}
+  else viewer.update({overlays:ovs,selected:sel,lang:ui.lang});host.appendChild(viewer);}
+function questionsHtml(){const qs=state.questions||[];if(!qs.length)return '';return `<div class="qbox"><h3>❓ ${L('La IA tiene dudas','The AI has questions')}</h3>${qs.map(q=>`<div class="qcard"><div class="qtext">${esc(q.text)}</div>${(q.options||[]).length?`<div class="qopts">${q.options.map(o=>`<label><input type="radio" name="q-${esc(q.id)}" data-qopt="${esc(q.id)}" value="${esc(o)}" ${state.answers[q.id]===o?'checked':''}> ${esc(o)}</label>`).join('')}</div>`:''}<input class="cell" data-qtext="${esc(q.id)}" placeholder="${esc((q.options||[]).length?L('Otra respuesta (opcional)','Other answer (optional)'):L('Tu respuesta','Your answer'))}" value="${esc((q.options||[]).includes(state.answers[q.id])?'':state.answers[q.id]||'')}"></div>`).join('')}<div class="row"><button class="primary" id="answer" data-busy>${L('Responder y reinterpretar','Answer and reinterpret')}</button><button class="ghost" id="skipq">${L('Descartar preguntas','Dismiss questions')}</button></div></div>`;}
+function validationsHtml(){const v=[...(state.validations||[]).map(x=>({x,t:''})),...state.tables.flatMap(tb=>(tb.validations||[]).map(x=>({x,t:tb.name})))];if(!v.length)return '';return `<div class="vbox"><h3>✔ ${L('Validaciones','Validations')}</h3><ul>${v.map(({x,t})=>`<li><b>${esc(x.rule)}</b>${x.desc?` — ${esc(x.desc)}`:''}${t?` <span class="muted">(${esc(t)})</span>`:''}</li>`).join('')}</ul></div>`;}
+function sideHtml(){const f=state.fields,tb=state.tables;return `<aside class="side">${state.summary||state.docType?`<div class="sumbox">${state.docType?`<span class="badge accent">${esc(state.docType)}</span> `:''}${esc(state.summary||'')}</div>`:''}${questionsHtml()}
+  <h3>${L('Campos','Fields')} <span class="muted">${f.length}</span></h3>${f.length?`<div class="legend"><span class="conf conf-high">${L('alta','high')}</span><span class="conf conf-medium">${L('media','medium')}</span><span class="conf conf-low">${L('baja','low')}</span><span class="muted">${L('confianza de la IA','AI confidence')}</span></div>`:''}
+  ${f.map((x,i)=>`<div class="sitem${sel&&x.cell===sel.cell&&(x.sheet||'')===(sel.sheet||'')?' on':''}" data-goto="${i}" title="${esc(x.why||x.desc||'')}"><span class="sname">${esc(x.name||x.concept||L('(sin nombre)','(unnamed)'))}</span>${confBadge(x)}<span class="scell">${esc(x.cell?(x.sheet&&parsed&&parsed.sheets&&parsed.sheets.length>1?x.sheet+'!':'')+x.cell:'—')}</span>${x.required?'<span class="req" title="'+esc(L('Obligatorio','Required'))+'">*</span>':''}</div>`).join('')||`<p class="muted">${L('Sin campos todavía. Interpreta con IA o haz clic en una celda.','No fields yet. Interpret with AI or click a cell.')}</p>`}
+  <h3>${L('Tablas','Tables')} <span class="muted">${tb.length}</span></h3>${tb.map((x,i)=>`<div class="sitem" data-gotot="${i}" title="${esc(x.why||x.desc||'')}"><span class="sname">${esc(x.name||x.concept||L('Tabla','Table'))}</span>${confBadge(x)}<span class="scell">${esc((x.cols||[]).map(c=>c.col).join(' '))} · ${L('fila','row')} ${esc(x.firstRow)}${x.totalRow?' · Σ '+esc(x.totalRow):''}</span></div>`).join('')}
+  ${validationsHtml()}</aside>`;}
+function renderFile(){if(!state.file)return `<div class="card"><h2>${L('Modelo interpretación','Interpretation model')}</h2><p>${L('Adjunta un Excel, CSV, PDF o Word. La app lo muestra como se ve terminado, la IA lo interpreta y puedes corregir los campos con un clic en la hoja para reutilizarlo desde otras apps.','Attach an Excel, CSV, PDF or Word file. The app shows it as it looks when finished, the AI interprets it and you can fix the fields by clicking on the sheet, to reuse it from other apps.')}</p><div class="drop" id="drop">${L('Arrastra aquí el archivo o','Drop a file here or')} <button id="choose">${L('Adjuntar archivo…','Attach file…')}</button></div></div>`;
+  const k=state.file.kind,head=`<div class="row filehead"><b>${esc(state.file.name)}</b><span class="badge">${esc(String(k).toUpperCase())}</span>${state.file.size?`<span class="muted">${Math.max(1,Math.round(state.file.size/1024))} KB</span>`:''}<button class="ghost" id="choose">${L('Cambiar archivo…','Change file…')}</button><span class="spacer"></span>${isFillable()?`<span class="muted hint">${L('Clic en una celda para asignarla o corregirla','Click a cell to assign or fix it')}</span>`:''}<button class="primary" id="interpret" data-busy>✨ ${L('Interpretar con IA','Interpret with AI')}</button></div>`;
+  if(!parsed)return `<div class="card">${head}<p class="muted">${state.file?.b64?L('Leyendo el archivo…','Reading the file…'):L('El contenido del archivo no está en este borrador: ábrelo desde Abrir o vuelve a elegirlo con «Cambiar archivo…». La interpretación se conserva.','The file content is not in this draft: open it from Open or choose it again with “Change file…”. The interpretation is kept.')}</p></div>`;
+  return `<div class="card">${head}<div class="filegrid"><div id="viewer" class="viewer"></div>${sideHtml()}</div></div>`;}
 function col(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
-function concepts(kind,value=''){const cs=window.SuiteInterp&&SuiteInterp.CONCEPTS||[];return `<option value="">—</option>`+cs.filter(x=>x.kind==='both'||x.kind===kind).map(x=>`<option value="${esc(x.k)}" ${x.k===value?'selected':''}>${esc(x.es)}</option>`).join('')}
-function renderFields(){return `<div class="card"><div class="ehead"><h2>${L('Campos','Fields')}</h2><span class="sp"></span><button id="assign">${L('Asignar a la celda seleccionada','Assign selected cell')}</button><button id="addfield">＋ ${L('Campo','Field')}</button></div><div>${state.fields.map((f,i)=>`<div class="fieldrow"><div class="fields"><label>${L('Nombre','Name')}<input data-f="name" data-i="${i}" value="${esc(f.name)}"></label><label>${L('Concepto','Concept')}<select data-f="concept" data-i="${i}">${concepts('field',f.concept)}</select><input data-f="concept" data-i="${i}" value="${esc(f.concept)}" placeholder="${L('Texto libre','Free text')}"></label><label>${L('Descripción','Description')}<input data-f="desc" data-i="${i}" value="${esc(f.desc)}"></label><label>${L('Tipo','Type')}<select data-f="type" data-i="${i}">${['text','number','date','percent'].map(v=>`<option ${f.type===v?'selected':''}>${v}</option>`).join('')}</select></label><label>${L('Hoja!celda','Sheet!cell')}<input data-f="cell" data-i="${i}" value="${esc(f.sheet||'')}!${esc(f.cell||'')}"></label><label>${L('Valor leído','Read value')}<input data-f="value" data-i="${i}" value="${esc(f.value)}"></label><label><span>${L('Obligatorio','Required')}</span><input type="checkbox" data-f="required" data-i="${i}" ${f.required?'checked':''}></label><label>${L('Origen','Source')}<input data-f="src" data-i="${i}" value="${esc(f.src)}"></label></div><button data-rmf="${i}">${L('Quitar','Remove')}</button></div>`).join('')}</div><div class="ehead"><h2>${L('Tablas repetidas','Repeated tables')}</h2><span class="sp"></span><button id="firstrow">${L('Usar la fila seleccionada como primera fila','Use selected row as first row')}</button><button id="addtable">＋ ${L('Tabla','Table')}</button></div>${state.tables.map((t,i)=>`<div class="tablerow"><div class="fields"><label>${L('Nombre','Name')}<input data-t="name" data-i="${i}" value="${esc(t.name)}"></label><label>${L('Concepto','Concept')}<select data-t="concept" data-i="${i}">${concepts('table',t.concept)}</select><input data-t="concept" data-i="${i}" value="${esc(t.concept)}"></label><label>${L('Hoja','Sheet')}<input data-t="sheet" data-i="${i}" value="${esc(t.sheet)}"></label><label>${L('Fila cabecera','Header row')}<input type="number" data-t="headerRow" data-i="${i}" value="${t.headerRow||1}"></label><label>${L('Primera fila','First row')}<input type="number" data-t="firstRow" data-i="${i}" value="${t.firstRow||2}"></label></div><button data-addcol="${i}">${L('Usar la celda como columna','Use cell as column')}</button>${(t.cols||[]).map((c,j)=>`<div class="fields"><label>${L('Columna','Column')}<input data-c="col" data-i="${i}" data-j="${j}" value="${esc(c.col)}"></label><label>${L('Nombre','Name')}<input data-c="name" data-i="${i}" data-j="${j}" value="${esc(c.name)}"></label><label>${L('Concepto','Concept')}<input data-c="concept" data-i="${i}" data-j="${j}" value="${esc(c.concept)}"></label><label>${L('Tipo','Type')}<select data-c="type" data-i="${i}" data-j="${j}">${['text','number','date','percent'].map(v=>`<option ${c.type===v?'selected':''}>${v}</option>`).join('')}</select></label><button data-rmc="${i}:${j}">×</button></div>`).join('')}<button data-rmt="${i}">${L('Quitar tabla','Remove table')}</button></div>`).join('')}</div>`}
-function renderTest(){return `<div class="card"><h2>${L('Probar modelo','Test model')}</h2>${state.file&&['pdf','docx'].includes(state.file.kind)?`<p>${L('Los PDF y Word solo se interpretan; no se rellenan.','PDF and Word files are interpreted only; they cannot be filled.')}</p>`:`<h3>${L('Valores de campos','Field values')}</h3>${state.fields.map(f=>`<label class="f">${esc(f.name)}<input data-val="${esc(f.id||f.concept)}" value="${esc(f.value)}"></label>`).join('')}<h3>${L('Valores de tablas','Table values')}</h3>${state.tables.map(t=>`<div class="tablerow"><b>${esc(t.name)}</b><div class="fields">${(t.cols||[]).map(c=>`<label>${esc(c.name)}<input data-tval="${esc(t.id||t.concept)}" data-col="${esc(c.id||c.concept)}" value="${esc(c.value||'')}"></label>`).join('')}</div></div>`).join('')}<h3>${L('Quién la usa','Who uses it')}</h3><p>${L('Las demás apps pueden encontrar este modelo desde «Plantillas interpretadas».','Other apps can find this model under “Interpreted templates”.')}</p><button class="primary" id="fill">${L('Generar y descargar','Generate and download')}</button>`}</div>`}
-async function readFile(f){const ext=(f.name.match(/\.([^.]+)$/)||[])[1]?.toLowerCase();if(!['xlsx','xlsm','csv','pdf','docx'].includes(ext)){await uiAlert(L('Extensión no admitida. Usa xlsx, xlsm, csv, pdf o docx.','Unsupported extension. Use xlsx, xlsm, csv, pdf, or docx.'));return}const rd=new FileReader();rd.onerror=()=>uiAlert(L('No se pudo leer el archivo.','Could not read the file.'));rd.onload=async()=>{const b64=String(rd.result).split(',')[1],kind=ext==='xlsm'?'xlsx':ext;try{const next=await req('read',{name:f.name,b64});parsed=next;state.file={name:f.name,mime:f.type||'application/octet-stream',size:f.size,kind,b64};state.name=state.name||f.name.replace(/\.[^.]+$/,'');persist();render()}catch(e){await uiAlert(String(e.message||e))}};rd.readAsDataURL(f)}
-async function interpret(){if(missing())return;if(!state.file)return;let once='';if(state.fields.length&&!await uiConfirm(L('Reinterpretar el archivo y actualizar los campos de IA?','Reinterpret the file and update AI fields?')))return;const g=await aiGuideDialog(state.aiGuide);if(!g)return;state.aiGuide=String(g.model||'');once=String(g.once||'');const p=SuiteInterp.aiPrompt(),desc=SuiteInterp.describe(parsed),user=desc+'\n\n'+(once?'Guidelines: '+once:'');const files=state.file.kind==='pdf'?[{mime:'application/pdf',b64:state.file.b64}]:[];try{const a=await aiAsk(p.system,user,{files}),o=SuiteInterp.parseAi(a&&a.text||'');state.summary=o.summary||'';state.docType=o.docType||'';const olds=state.fields.filter(x=>x.src==='user'),incoming=(o.fields||[]).map(x=>Object.assign({id:id(),src:'ai',required:false},x));state.fields=olds.concat(incoming.filter(x=>!olds.some(y=>y.concept&&y.concept===x.concept)));const oldTables=state.tables.filter(x=>x.src==='user'),seen=new Set(),tabs=(o.tables||[]).map(x=>{x.id=x.id||id();while(seen.has(x.id))x.id=id();seen.add(x.id);const cs=new Set();x.cols=(x.cols||[]).map(c=>{c.id=c.id||id();while(cs.has(c.id))c.id=id();cs.add(c.id);c.col=String(c.col||'').toUpperCase();c.type=['text','number','date','percent'].includes(c.type)?c.type:'text';return c});return x});state.tables=oldTables.concat(tabs.filter(x=>!oldTables.some(y=>y.concept&&y.concept===x.concept)));state.fields.forEach(x=>{x.type=['text','number','date','percent'].includes(x.type)?x.type:'text'});persist();render()}catch(e){await uiAlert(String(e.message||e))}}
+function concepts(kind,value=''){const cs=window.SuiteInterp&&SuiteInterp.CONCEPTS||[];return `<option value="">—</option>`+cs.filter(x=>x.kind==='both'||x.kind===kind).map(x=>`<option value="${esc(x.k)}" ${x.k===value?'selected':''}>${esc(L(x.es,x.en))}</option>`).join('')}
+function renderFields(){return `${questionsHtml()?`<div class="card">${questionsHtml()}</div>`:''}${validationsHtml()?`<div class="card">${validationsHtml()}</div>`:''}<div class="card"><div class="ehead"><h2>${L('Campos','Fields')}</h2><span class="sp"></span><button id="assign">${L('Asignar a la celda seleccionada','Assign selected cell')}${sel&&sel.cell?' ('+esc(sel.cell)+')':''}</button><button id="addfield">＋ ${L('Campo','Field')}</button></div><div>${state.fields.map((f,i)=>`<div class="fieldrow${f.confidence==='low'?' lowconf':''}"><div class="frhead"><b>${esc(f.name||L('(sin nombre)','(unnamed)'))}</b>${confBadge(f)}${f.why?`<span class="muted why">${esc(f.why)}</span>`:''}<span class="spacer"></span><button class="ghost" data-rmf="${i}">${L('Quitar','Remove')}</button></div><div class="fields"><label>${L('Nombre','Name')}<input data-f="name" data-i="${i}" value="${esc(f.name)}"></label><label>${L('Concepto','Concept')}<select data-f="concept" data-i="${i}">${concepts('field',f.concept)}</select><input data-f="concept" data-i="${i}" value="${esc(f.concept)}" placeholder="${L('Texto libre','Free text')}"></label><label>${L('Descripción','Description')}<input data-f="desc" data-i="${i}" value="${esc(f.desc)}"></label><label>${L('Tipo','Type')}<select data-f="type" data-i="${i}">${typeOpts(f.type)}</select></label><label>${L('Hoja!celda','Sheet!cell')}<input data-f="cell" data-i="${i}" value="${esc(f.sheet||'')}!${esc(f.cell||'')}"></label><label>${L('Valor leído','Read value')}<input data-f="value" data-i="${i}" value="${esc(f.value)}"></label><label><span>${L('Obligatorio','Required')}</span><input type="checkbox" data-f="required" data-i="${i}" ${f.required?'checked':''}></label><label>${L('Origen','Source')}<input data-f="src" data-i="${i}" value="${esc(f.src)}"></label></div></div>`).join('')}</div>
+  <div class="ehead"><h2>${L('Tablas repetidas','Repeated tables')}</h2><span class="sp"></span><button id="firstrow">${L('Usar la fila seleccionada como primera fila','Use selected row as first row')}</button><button id="addtable">＋ ${L('Tabla','Table')}</button></div>${state.tables.map((t,i)=>`<div class="tablerow"><div class="frhead"><b>${esc(t.name||L('Tabla','Table'))}</b>${confBadge(t)}${t.why?`<span class="muted why">${esc(t.why)}</span>`:''}<span class="spacer"></span><button class="ghost" data-rmt="${i}">${L('Quitar tabla','Remove table')}</button></div><div class="fields"><label>${L('Nombre','Name')}<input data-t="name" data-i="${i}" value="${esc(t.name)}"></label><label>${L('Concepto','Concept')}<select data-t="concept" data-i="${i}">${concepts('table',t.concept)}</select><input data-t="concept" data-i="${i}" value="${esc(t.concept)}"></label><label>${L('Hoja','Sheet')}<input data-t="sheet" data-i="${i}" value="${esc(t.sheet)}"></label><label>${L('Fila cabecera','Header row')}<input type="number" data-t="headerRow" data-i="${i}" value="${t.headerRow||1}"></label><label>${L('Primera fila','First row')}<input type="number" data-t="firstRow" data-i="${i}" value="${t.firstRow||2}"></label><label>${L('Fila de totales','Totals row')}<input type="number" data-t="totalRow" data-i="${i}" value="${t.totalRow||''}" placeholder="—"></label></div>
+    ${(t.totals||[]).length?`<div class="muted small">Σ ${t.totals.map(z=>esc(z.col+': '+(z.formula||z.desc||''))).join(' · ')}</div>`:''}<button data-addcol="${i}">${L('Usar la celda seleccionada como columna','Use selected cell as column')}</button>${(t.cols||[]).map((c,j)=>`<div class="fields"><label>${L('Columna','Column')}<input data-c="col" data-i="${i}" data-j="${j}" value="${esc(c.col)}"></label><label>${L('Nombre','Name')}<input data-c="name" data-i="${i}" data-j="${j}" value="${esc(c.name)}"></label><label>${L('Concepto','Concept')}<input data-c="concept" data-i="${i}" data-j="${j}" value="${esc(c.concept)}"></label><label>${L('Tipo','Type')}<select data-c="type" data-i="${i}" data-j="${j}">${typeOpts(c.type)}</select></label><button class="ghost" data-rmc="${i}:${j}">×</button></div>`).join('')}</div>`).join('')}</div>`}
+function sampleRows(t){const s=state.sample.tables[t.id];if(Array.isArray(s)&&s.length)return s;const rows=[];const sh=sheetOf(t.sheet);if(sh){for(let r=+t.firstRow||1;r<(+t.firstRow||1)+3&&r<=sh.maxR;r++){if(t.totalRow&&r>=t.totalRow)break;const o={};let any=false;for(const c of t.cols||[]){const x=(sh.rows[r-1]||[])[SuiteInterp.colNum(c.col)-1];const v=x&&!x.f&&x.v!=null?String(x.v):'';o[c.id]=v;if(v)any=true;}if(!any)break;rows.push(o);}}if(!rows.length){const o={};(t.cols||[]).forEach(c=>o[c.id]=c.value||'');rows.push(o);}return rows;}
+function renderTest(){if(!state.file)return `<div class="card"><p class="muted">${L('Adjunta antes un archivo.','Attach a file first.')}</p></div>`;if(!isFillable())return `<div class="card"><h2>${L('Probar modelo','Test model')}</h2><p>${L('Los PDF y Word solo se interpretan; no se rellenan.','PDF and Word files are interpreted only; they cannot be filled.')}</p></div>`;
+  return `<div class="card"><div class="ehead"><h2>${L('Probar modelo','Test model')}</h2><span class="sp"></span><button class="primary" id="trytest" data-busy>${L('Ver resultado','See result')}</button><button id="fill" data-busy>${GAS?L('Guardar en Drive','Save to Drive'):L('Generar y descargar','Generate and download')}</button></div><p class="muted">${L('Escribe datos de ejemplo: «Ver resultado» rellena la plantilla y la muestra como quedará terminada (con sus fórmulas calculadas).','Type sample data: “See result” fills the template and shows it as it will look when finished (with its formulas calculated).')}</p>
+  ${state.fields.length?`<h3>${L('Campos','Fields')}</h3><div class="fields">${state.fields.map(f=>`<label>${esc(f.name||f.concept)}${f.required?' *':''}<input data-val="${esc(f.id)}" value="${esc(state.sample.fields[f.id]??f.value??'')}"></label>`).join('')}</div>`:''}
+  ${state.tables.map((t,ti)=>{const rows=sampleRows(t);return `<h3>${esc(t.name||L('Tabla','Table'))}</h3><div class="tw"><table class="compact"><thead><tr>${(t.cols||[]).map(c=>`<th>${esc(c.name||c.col)} <span class="muted">${esc(c.col)}</span></th>`).join('')}<th></th></tr></thead><tbody>${rows.map((r,ri)=>`<tr>${(t.cols||[]).map(c=>`<td><input class="cell" data-tval="${esc(t.id)}" data-row="${ri}" data-col="${esc(c.id)}" value="${esc(r[c.id]??'')}"></td>`).join('')}<td><button class="ghost" data-rmrow="${ti}:${ri}">×</button></td></tr>`).join('')}</tbody></table></div><button class="ghost" data-addrow="${ti}">＋ ${L('Fila','Row')}</button>`;}).join('')}
+  <h3>${L('Resultado','Result')}</h3><div id="testview">${testView?'':`<p class="muted">${L('Pulsa «Ver resultado».','Press “See result”.')}</p>`}</div><p class="muted">${L('Las demás apps pueden encontrar este modelo desde «Plantillas interpretadas».','Other apps can find this model under “Interpreted templates”.')}</p></div>`}
+
+// ---------- lectura e interpretación ----------
+async function readFile(f){const ext=(f.name.match(/\.([^.]+)$/)||[])[1]?.toLowerCase();if(!['xlsx','xlsm','csv','pdf','docx'].includes(ext)){await uiAlert(L('Extensión no admitida. Usa xlsx, xlsm, csv, pdf o docx.','Unsupported extension. Use xlsx, xlsm, csv, pdf, or docx.'));return}const rd=new FileReader();rd.onerror=()=>uiAlert(L('No se pudo leer el archivo.','Could not read the file.'));rd.onload=async()=>{const b64=String(rd.result).split(',')[1],kind=ext==='xlsm'?'xlsx':ext;try{const next=await req('read',{name:f.name,b64});if((state.fields.length||state.tables.length)&&state.file&&await uiConfirm(L('¿Empezar la interpretación de cero con este archivo? Si respondes que no, se conservan los campos y tablas actuales.','Start the interpretation from scratch with this file? If you answer no, the current fields and tables are kept.'))){Object.assign(state,{fields:[],tables:[],questions:[],answers:{},validations:[],sections:[],summary:'',docType:'',sample:{fields:{},tables:{}}});}parsed=next;sel=null;viewer=null;testView=null;testOut=null;state.file={name:f.name,mime:f.type||'application/octet-stream',size:f.size,kind,b64};state.name=state.name||f.name.replace(/\.[^.]+$/,'');persist();tab='archivo';render()}catch(e){await uiAlert(String(e.message||e))}};rd.readAsDataURL(f)}
+function req(fn,...a){if(missing())return;return SuiteInterp[fn](...a)}
+const aiMock=()=>!GAS&&/[?&]aimock\b/.test(location.search);
+const FILE_MAX=15*1024*1024;
+function prevInterp(){return {summary:state.summary,docType:state.docType,fields:state.fields.map(f=>({id:f.id,name:f.name,concept:f.concept,type:f.type,sheet:f.sheet,cell:f.cell,required:f.required,confidence:f.confidence,src:f.src})),tables:state.tables.map(t=>({id:t.id,name:t.name,concept:t.concept,sheet:t.sheet,headerRow:t.headerRow,firstRow:t.firstRow,totalRow:t.totalRow,cols:t.cols,totals:t.totals,validations:t.validations})),validations:state.validations,questions:state.questions};}
+async function interpret(answers){if(missing()||!state.file)return;if(!parsed){await uiAlert(L('El archivo aún no se ha leído.','The file has not been read yet.'));return}const refine=Array.isArray(answers);let once='';
+  if(!refine){if(state.fields.length&&!await uiConfirm(L('¿Reinterpretar el archivo y actualizar los campos de IA? Los que corregiste a mano se conservan.','Reinterpret the file and update the AI fields? The ones you fixed by hand are kept.')))return;const g=await aiGuideDialog(state.aiGuide);if(!g)return;state.aiGuide=String(g.model||'');once=String(g.once||'');if(g.generate===false){persist();toast(L('Pautas guardadas','Guidelines saved'));return;}}
+  let files=[];if(state.file.kind==='pdf'&&state.file.b64){const size=Math.floor(state.file.b64.length*3/4);if(size<=FILE_MAX)files=[{name:state.file.name,mime:'application/pdf',b64:state.file.b64}];else toast(L('El PDF pasa de 15 MB: la IA recibirá solo el texto extraído.','The PDF is over 15 MB: the AI will only receive the extracted text.'));}
+  let examples='';try{examples=SuiteInterp.similarExamples(await bankLoad(),parsed,5).map(e=>SuiteInterp.exampleText(e,ui.lang)).join('\n');}catch(e){examples='';}
+  const r=SuiteInterp.aiRequest(parsed,{lang:ui.lang,fileName:state.file.name,kind:state.file.kind,sentFile:files.length>0,examples,previous:refine?prevInterp():null,answers:refine?answers:null});
+  const system=aiGuide(r.system,state.aiGuide,once);
+  busy(true,refine?L('Reinterpretando con tus respuestas…','Reinterpreting with your answers…'):L('Interpretando con IA…','Interpreting with AI…'));
+  try{const a=aiMock()?await mockAsk(system,r.user,refine):await aiAsk(system,r.user,{files});if(!a)return;const o=SuiteInterp.normalizeAi(SuiteInterp.parseAi(a.text||''));applyAi(o,refine);if(refine)toast(L('Interpretación actualizada con tus respuestas','Interpretation updated with your answers'));}
+  catch(e){await uiAlert(String(e.message||e))}finally{busy(false)}}
+function applyAi(o,refine){state.summary=o.summary||state.summary||'';state.docType=o.docType||state.docType||'';
+  const same=(a,b)=>a.cell&&b.cell&&a.cell===b.cell&&String(a.sheet||'')===String(b.sheet||'');
+  const olds=state.fields.filter(x=>x.src==='user'),incoming=o.fields.map(x=>Object.assign({src:'ai'},x,{src:'ai'}));
+  state.fields=olds.concat(incoming.filter(x=>!olds.some(y=>(y.concept&&y.concept===x.concept)||same(x,y))));
+  const oldT=state.tables.filter(x=>x.src==='user');state.tables=oldT.concat(o.tables.filter(x=>!oldT.some(y=>(y.concept&&y.concept===x.concept)||(+y.headerRow===+x.headerRow&&String(y.sheet||'')===String(x.sheet||'')))).map(x=>Object.assign(x,{src:'ai'})));
+  state.questions=o.questions;state.validations=o.validations;state.sections=o.sections;state.answers={};persist();tab=tab==='probar'?'archivo':tab;render();}
+// ?aimock (local, sin Google): respuesta de ejemplo con lo que se ve en el archivo, con confianza, porqué, validaciones y preguntas
+async function mockAsk(system,user,refine){await new Promise(r=>setTimeout(r,400));const out={summary:L('Documento de ejemplo (modo aimock)','Sample document (aimock mode)'),docType:L('solicitud de asiento','journal entry request'),fields:[],tables:[],validations:[],questions:[],sections:[]};
+  const sh=(parsed.sheets||[])[0];if(!sh)return {text:JSON.stringify(out)};const st=parsed.styles,boldOf=x=>{if(!st||!x)return false;const xf=st.xfs[+x.s||0];return !!(xf&&((st.fonts[xf.fontId]||{}).b||(st.fills[xf.fillId]||{}).bg));};
+  let header=0;for(let r=1;r<=sh.maxR&&!header;r++){const row=sh.rows[r-1]||[];const run=row.filter(x=>x&&typeof x.v==='string'&&x.v&&boldOf(x)).length;if(run>=3)header=r;}
+  const confs=['high','medium','low'];let n=0;
+  for(let r=1;r<=sh.maxR;r++){if(r===header)continue;const row=sh.rows[r-1]||[];for(let c=0;c<row.length;c++){const x=row[c];if(!x||typeof x.v!=='string'||!x.v.trim()||!boldOf(x)&&!/[:]$/.test(x.v))continue;if((sh.merges||[]).some(m=>m.startsWith(SuiteInterp.colName(c+1)+r+':')))continue;if(header&&r>header)continue;const ref=SuiteInterp.colName(c+2)+r,v=row[c+1];const conf=refine?'high':confs[n%3];n++;out.fields.push({id:'f'+n,name:x.v.replace(/:$/,''),concept:guessConcept(x.v.replace(/:$/,'')),type:v&&v.t==='d'?'date':v&&v.t==='n'?'number':'text',sheet:sh.name,cell:ref,label:SuiteInterp.colName(c+1)+r,value:v?String(v.v):'',required:n<3,confidence:conf,why:conf==='high'?L('Etiqueta en negrita con el valor a la derecha.','Bold label with the value on the right.'):conf==='medium'?L('Parece un dato de cabecera.','Looks like a header item.'):L('Sin etiqueta clara; revisa.','No clear label; please check.')});}}
+  if(header){const row=sh.rows[header-1]||[],cols=[];row.forEach((x,i)=>{if(x&&typeof x.v==='string'&&x.v)cols.push({id:'c'+(i+1),name:x.v,concept:guessConcept(x.v),col:SuiteInterp.colName(i+1),type:/debe|haber|importe|neto|debit|credit|amount/i.test(x.v)?'number':'text'});});
+    let total=0;for(let r=header+1;r<=sh.maxR;r++){const a=(sh.rows[r-1]||[]).find(x=>x&&typeof x.v==='string'&&/^total/i.test(x.v));if(a){total=r;break;}}
+    const hasDH=cols.some(c=>c.concept==='debe')&&cols.some(c=>c.concept==='haber');
+    out.tables.push({id:'t1',name:L('Líneas','Lines'),concept:hasDH?'lineas_asiento':'',sheet:sh.name,headerRow:header,firstRow:header+1,totalRow:total,confidence:'high',why:L('Cabecera con fondo y filas de ejemplo debajo.','Filled header with sample rows below.'),cols,totals:total?cols.filter(c=>c.type==='number').map(c=>({col:c.col,formula:`SUM(${c.col}${header+1}:${c.col}${total-1})`})):[],validations:hasDH?[{rule:L('suma(debe) = suma(haber)','sum(debit) = sum(credit)'),desc:L('El asiento debe cuadrar.','The entry must balance.')}]:[]});}
+  out.validations.push({rule:L('fecha dentro del periodo','date within the period'),desc:L('La fecha contable debe pertenecer al periodo indicado.','The posting date must belong to the stated period.')});
+  if(!refine)out.questions=[{id:'q1',text:L('¿Los importes van en euros o en la moneda indicada en la cabecera?','Are the amounts in euros or in the currency stated in the header?'),options:[L('Euros','Euros'),L('Moneda de la cabecera','Header currency')]},{id:'q2',text:L('¿Hay algún campo que deba ser obligatorio además de la fecha?','Is any field required besides the date?'),options:[]}];
+  return {text:'```json\n'+JSON.stringify(out)+'\n```',provider:'mock'};}
+
+// ---------- menú de celda (clic en la hoja) ----------
+function closeMenu(){document.querySelectorAll('.cellmenu').forEach(x=>x.remove());}
+function cellMenu(info){closeMenu();sel={sheet:info.sheet,cell:info.cell};if(viewer)viewer.update({selected:sel});document.querySelectorAll('.side .sitem').forEach(x=>x.classList.toggle('on',false));if(!isFillable())return;
+  const at=state.fields.filter(f=>f.cell===info.cell&&(f.sheet||'')===(info.sheet||'')),others=state.fields.filter(f=>!at.includes(f)),tbs=state.tables;
+  const inTable=tbs.filter(t=>(t.sheet||'')===info.sheet&&(t.cols||[]).some(c=>c.col===SuiteInterp.colName(info.c))&&(+t.headerRow===info.r));
+  const m=document.createElement('div');m.className='cellmenu';const v=info.value===''||info.value==null?'':String(info.value);
+  m.innerHTML=`<div class="cmhead"><b>${esc((parsed.sheets.length>1?info.sheet+'!':'')+info.cell)}</b>${v?` <span class="muted">${esc(v.slice(0,40))}</span>`:''}</div>${at.map(f=>`<div class="cmcur">${L('Campo','Field')} «${esc(f.name)}» ${confBadge(f)}</div>`).join('')}
+    <div class="cmsec">${L('Asignar a campo','Assign to field')}</div><button data-cm="new">＋ ${L('Campo nuevo…','New field…')}</button>${others.slice(0,12).map(f=>`<button data-cm="assign" data-id="${esc(f.id)}">${esc(f.name||f.concept||'?')} <span class="muted">${esc(f.cell||'—')}</span></button>`).join('')}
+    <div class="cmsec">${L('Tablas','Tables')}</div><button data-cm="header">▦ ${L('Es la cabecera de una tabla nueva…','It is the header of a new table…')}</button>${tbs.map(t=>`<button data-cm="header" data-id="${esc(t.id)}">▦ ${L('Es la cabecera de','It is the header of')} «${esc(t.name)}»</button>`).join('')}${tbs.map(t=>`<button data-cm="col" data-id="${esc(t.id)}">＋ ${L('Columna de','Column of')} «${esc(t.name)}»</button>`).join('')}
+    ${at.length||inTable.length?`<hr><button data-cm="remove" class="danger">✕ ${L('Quitar','Remove')}</button>`:''}`;
+  document.body.appendChild(m);const ev=info.event,w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(6,Math.min(innerWidth-w-6,(ev?ev.clientX:200)+4))+'px';m.style.top=Math.max(6,Math.min(innerHeight-h-6,(ev?ev.clientY:200)+4))+'px';
+  m.addEventListener('click',async e=>{const b=e.target.closest('[data-cm]');if(!b)return;closeMenu();try{await cellAction(b.dataset.cm,b.dataset.id,info,at,inTable);}catch(x){uiAlert(String(x.message||x));}});}
+async function cellAction(a,fid,info,at,inTable){const val=info.value==null?'':String(info.value),label=SuiteInterp.labelFor(parsed,info.sheet,info.cell);
+  if(a==='new'){const name=await uiPrompt(L('Nombre del campo','Field name'),label||'');if(name==null)return;const f={id:id(),name:name.trim()||label||info.cell,concept:guessConcept(name||label),desc:'',type:typeOfCell(info.sheet,info.cell),sheet:info.sheet,cell:info.cell,value:val,required:false,src:'user'};state.fields.push(f);learnField(f,{});}
+  else if(a==='assign'){const f=state.fields.find(x=>x.id===fid);if(!f)return;const was={};if(f.cell!==info.cell)was.cell=f.cell||'—';f.sheet=info.sheet;f.cell=info.cell;f.value=val;f.src='user';delete f.confidence;learnField(f,was);}
+  else if(a==='header'){const sh=sheetOf(info.sheet),row=sh.rows[info.r-1]||[];let c1=info.c,c2=info.c;const has=c=>{const x=row[c-1];return x&&x.v!==''&&x.v!=null;};while(c1>1&&has(c1-1))c1--;while(has(c2+1))c2++;
+    let t=fid&&state.tables.find(x=>x.id===fid);if(!t){const name=await uiPrompt(L('Nombre de la tabla','Table name'),L('Líneas','Lines'));if(name==null)return;t={id:id(),name:name.trim()||L('Tabla','Table'),concept:guessConcept(name),desc:'',cols:[]};state.tables.push(t);}
+    const old=t.cols||[];t.sheet=info.sheet;t.headerRow=info.r;t.firstRow=info.r+1;t.src='user';delete t.confidence;
+    t.cols=[];for(let c=c1;c<=c2;c++){const x=row[c-1],letter=SuiteInterp.colName(c),prev=old.find(o=>o.col===letter),name=x&&x.v!=null?String(x.v):letter;t.cols.push(prev||{id:id(),name,concept:guessConcept(name),col:letter,type:typeOfCell(info.sheet,letter+(info.r+1))});}learnTable(t);}
+  else if(a==='col'){const t=state.tables.find(x=>x.id===fid);if(!t)return;const letter=SuiteInterp.colName(info.c);if(!(t.cols||[]).some(c=>c.col===letter)){const hv=cellVal(t.sheet||info.sheet,letter+(t.headerRow||info.r));const name=String(hv||val||letter);t.cols.push({id:id(),name,concept:guessConcept(name),col:letter,type:'text'});t.cols.sort((x,y)=>SuiteInterp.colNum(x.col)-SuiteInterp.colNum(y.col));t.src='user';learn({kind:'col',table:t.name,col:letter,label:name,name,concept:guessConcept(name),type:'text'});}}
+  else if(a==='remove'){for(const f of at){state.fields.splice(state.fields.indexOf(f),1);if(f.src==='ai'&&label)learn({kind:'remove',label});}for(const t of inTable){t.cols=t.cols.filter(c=>c.col!==SuiteInterp.colName(info.c));t.src='user';}}
+  persist();render();}
+
+// ---------- guardar, probar, descargar ----------
 async function save(){state.name=document.getElementById('planname').value||state.name;if(window.SuiteCloud){try{await SuiteCloud.saveNow()}catch(e){await uiAlert(String(e.message||e));return}}else{try{localStorage.setItem(STORE_KEY,JSON.stringify(Object.assign({},state,{file:state.file&&Object.assign({},state.file,{b64:undefined})})));if(window.SuiteInterp&&!window.SuiteCloud?.active?.())SuiteInterp.saveLocal(Object.assign({},state,{id:undefined}))}catch(e){if(!quotaWarn){quotaWarn=true;await uiAlert(L('No hay espacio para guardar el modelo localmente.','There is not enough space to save the model locally.'))}return}}dirty=false;document.getElementById('savestate').textContent=L('Guardado','Saved')}
 function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}function blobB64(blob){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)})}
-document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-cell]');if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;render()}else if(b.id==='choose')document.getElementById('fileIn').click();else if(b.dataset.rmf){state.fields.splice(+b.dataset.rmf,1);persist();render()}else if(b.dataset.rmt){state.tables.splice(+b.dataset.rmt,1);persist();render()}else if(b.dataset.rmc){const [i,j]=b.dataset.rmc.split(':').map(Number);state.tables[i].cols.splice(j,1);persist();render()}else if(b.dataset.cell){sel={sheet:document.getElementById('sheet')?.value||'csv',cell:b.dataset.cell};render()}else if(b.id==='addfield'){state.fields.push({id:id(),name:'',concept:'',desc:'',type:'text',sheet:'',cell:null,value:'',required:false,src:'user'});persist();render()}else if(b.id==='assign'){if(!sel){uiAlert(L('Selecciona antes una celda en la pestaña Archivo.','First select a cell in the File tab.'));return}let f=state.fields.slice().reverse().find(x=>x.src==='user'&&!x.cell);if(!f){f={id:id(),name:'',concept:'',desc:'',type:'text',sheet:'',cell:null,value:'',required:false,src:'user'};state.fields.push(f)}f.sheet=sel.sheet;f.cell=sel.cell;try{const sh=parsed&&parsed.sheets.find(x=>x.name===sel.sheet)||parsed&&parsed.sheets[0],m=/^([A-Z]+)(\d+)$/.exec(sel.cell);if(sh&&m){let c=0;for(const ch of m[1])c=c*26+ch.charCodeAt(0)-64;const x=(sh.rows[+m[2]-1]||[])[c-1];if(x&&x.v!=null&&!f.value)f.value=String(x.v)}}catch(e){}persist();render()}else if(b.id==='addtable'){state.tables.push({id:id(),name:'',concept:'',desc:'',sheet:sel?.sheet||'',headerRow:1,firstRow:2,cols:[]});persist();render()}else if(b.id==='firstrow'&&sel){const t=state.tables[state.tables.length-1];if(t){t.sheet=sel.sheet;t.firstRow=+sel.cell.replace(/\D/g,'');persist();render()}}else if(b.dataset.addcol){const [i]=[+b.dataset.addcol],t=state.tables[i];if(sel&&t){t.cols.push({id:id(),name:'',concept:'',col:sel.cell.replace(/\d/g,''),type:'text'});persist();render()}}else if(b.id==='interpret')interpret();else if(b.id==='fill'){if(missing()||!state.file)return;try{const vals={fields:{},tables:{}};document.querySelectorAll('[data-val]').forEach(x=>vals.fields[x.dataset.val]=x.value);document.querySelectorAll('[data-tval]').forEach(x=>{const t=x.dataset.tval;vals.tables[t]=vals.tables[t]||[{}];vals.tables[t][0][x.dataset.col]=x.value});const out=await SuiteInterp.fill(state,vals);if(GAS){const url=await gas('saveFile',out.name,await blobB64(out.blob),out.blob.type||state.file.mime);window.open(url,'_blank')}else download(out.name,out.blob)}catch(x){await uiAlert(String(x.message||x))}}else if(b.id==='bSave')save();else if(b.dataset.menu){document.getElementById('menu').hidden=!document.getElementById('menu').hidden}else if(b.dataset.m==='aiGuide'){const g=await aiGuideDialog(state.aiGuide);if(g){state.aiGuide=g.model;persist()}}else if(b.dataset.m==='aiSettings')aiSettings();else if(b.dataset.m==='saveAs'&&window.SuiteCloud)SuiteCloud.copy();else if(b.dataset.m==='open'&&window.SuiteCloud)SuiteCloud.openDialog();else if(b.dataset.m==='new'){if(await uiConfirm(L('¿Empezar un modelo nuevo?','Start a new model?'))){state=blank();parsed=null;sel=null;persist();render()}}});
-document.addEventListener('change',e=>{if(e.target.id==='sheet'){sel={sheet:e.target.value,cell:''};render();return}const el=e.target;if(el.dataset.f){let f=state.fields[+el.dataset.i],k=el.dataset.f,v=el.type==='checkbox'?el.checked:el.value;if(k!=='src')f.src='user';if(k==='concept'){const sib=document.querySelector('[data-f="concept"][data-i="'+el.dataset.i+'"]:not(select)');if(sib&&sib!==el)sib.value=v;}if(k==='cell'){const a=v.split('!');f.sheet=a[0];f.cell=a[1]||null}else f[k]=v;if(k==='src'&&v==='user')f.src='user';persist()}if(el.dataset.t){const tb=state.tables[+el.dataset.i];tb[el.dataset.t]=el.value;tb.src='user';if(el.dataset.t==='concept'){const sib=document.querySelector('[data-t="concept"][data-i="'+el.dataset.i+'"]:not(select)');if(sib&&sib!==el)sib.value=el.value;}persist()}if(el.dataset.c){const tb=state.tables[+el.dataset.i];tb.src='user';tb.cols[+el.dataset.j][el.dataset.c]=el.value;persist()}if(el.dataset.val){el.dataset.changed='1'}});
-document.getElementById('fileIn').onchange=e=>e.target.files[0]&&readFile(e.target.files[0]);document.addEventListener('dragover',e=>{if(e.target.closest('#drop'))e.preventDefault()});document.addEventListener('drop',e=>{if(e.target.closest('#drop')){e.preventDefault();if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])}});document.getElementById('planname').onchange=e=>{state.name=e.target.value;persist()};document.getElementById('bLang').onclick=()=>{ui.lang=ui.lang==='es'?'en':'es';localStorage.setItem('interpretacion-lang',ui.lang);applyLang();render()};function applyLang(){document.documentElement.lang=ui.lang;document.getElementById('langLbl').textContent=ui.lang==='es'?'EN':'ES'}
-if(window.SuiteInterp)SuiteInterp.setT(L);window.__interp={get state(){return state},set state(v){state=v;persist();render()},save,render,interpret,readFile};const cloudMockQ=()=>/[?&]cloudmock\b/.test(location.search);if(window.SuiteCloud&&(GAS||cloudMockQ()))SuiteCloud.init({app:'interpretacion',appName:()=>'Modelo interpretación',L,loc:()=>(ui.lang==='en'?'en-GB':'es-ES'),toast,storeUrl:()=>GAS?gas('storeUrl'):Promise.resolve(''),getContent:()=>JSON.stringify(state),getName:()=>state.name||'',setName:n=>{state.name=n;persist();render()},apply:async o=>{state=JSON.parse(o.content||o);parsed=null;if(state.file?.b64&&window.SuiteInterp)try{parsed=await SuiteInterp.read({name:state.file.name,b64:state.file.b64})}catch(e){await uiAlert(String(e.message||e))}render()},blank, saved:()=>{dirty=false},onState:()=>{},notify:o=>gas('shareMail',o.to,o.name,o.id,o.role,o.message||'',ui.lang)}).then(()=>render());applyLang();render();if(state.file?.b64&&window.SuiteInterp)SuiteInterp.read({name:state.file.name,b64:state.file.b64}).then(x=>{parsed=x;render()}).catch(e=>uiAlert(String(e.message||e)));
+function testValues(){const vals={fields:{},tables:{}};for(const f of state.fields){const v=state.sample.fields[f.id];vals.fields[f.id]=v!=null?v:(f.value||'');}for(const t of state.tables)vals.tables[t.id]=sampleRows(t).filter(r=>Object.values(r).some(v=>String(v??'').trim()!==''));return vals;}
+async function runTest(){if(missing()||!isFillable())return null;busy(true,L('Rellenando la plantilla…','Filling the template…'));try{const out=await SuiteInterp.fill(state,testValues());testOut=out;const p2=await SuiteInterp.read({name:out.name,buf:new Uint8Array(await out.blob.arrayBuffer())});const first=state.tables[0]?.sheet||state.fields.find(f=>f.sheet)?.sheet||'';testView=SuiteInterp.render(p2,{evaluate:true,lang:ui.lang,sheet:first,height:'70vh',note:L('Así quedará el archivo relleno','This is how the filled file will look')});render();const tv=document.getElementById('testview');if(tv)tv.scrollIntoView({behavior:'smooth',block:'start'});return out;}catch(e){await uiAlert(String(e.message||e));return null}finally{busy(false)}}
+document.addEventListener('click',async e=>{if(!e.target.closest('.cellmenu,.sx-grid td'))closeMenu();const b=e.target.closest('button,[data-goto],[data-gotot]');if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;render()}else if(b.id==='choose')document.getElementById('fileIn').click();
+  else if(b.dataset.goto!=null){const f=state.fields[+b.dataset.goto];if(f&&f.cell){sel={sheet:f.sheet||'',cell:f.cell};if(viewer)viewer.update({sheet:f.sheet||undefined,selected:sel});const td=viewer&&viewer.querySelector('td.sx-sel');if(td)td.scrollIntoView({block:'center',inline:'center'});document.querySelectorAll('.side .sitem').forEach(x=>x.classList.toggle('on',x===b));}}
+  else if(b.dataset.gotot!=null){const t=state.tables[+b.dataset.gotot];if(t){sel={sheet:t.sheet||'',cell:(t.cols[0]?.col||'A')+(t.headerRow||t.firstRow||1)};if(viewer)viewer.update({sheet:t.sheet||undefined,selected:sel});const td=viewer&&viewer.querySelector('td.sx-sel');if(td)td.scrollIntoView({block:'center',inline:'nearest'});}}
+  else if(b.dataset.rmf){state.fields.splice(+b.dataset.rmf,1);persist();render()}else if(b.dataset.rmt){state.tables.splice(+b.dataset.rmt,1);persist();render()}else if(b.dataset.rmc){const [i,j]=b.dataset.rmc.split(':').map(Number);state.tables[i].cols.splice(j,1);persist();render()}
+  else if(b.id==='addfield'){state.fields.push({id:id(),name:'',concept:'',desc:'',type:'text',sheet:'',cell:null,value:'',required:false,src:'user'});persist();render()}
+  else if(b.id==='assign'){if(!sel||!sel.cell){uiAlert(L('Selecciona antes una celda en la pestaña Archivo.','First select a cell in the File tab.'));return}let f=state.fields.slice().reverse().find(x=>x.src==='user'&&!x.cell);if(!f){f={id:id(),name:'',concept:'',desc:'',type:'text',sheet:'',cell:null,value:'',required:false,src:'user'};state.fields.push(f)}f.sheet=sel.sheet;f.cell=sel.cell;const v=cellVal(sel.sheet,sel.cell);if(v!==''&&!f.value)f.value=String(v);if(!f.name)f.name=SuiteInterp.labelFor(parsed,sel.sheet,sel.cell)||sel.cell;persist();render()}
+  else if(b.id==='addtable'){state.tables.push({id:id(),name:'',concept:'',desc:'',sheet:sel?.sheet||'',headerRow:1,firstRow:2,cols:[],src:'user'});persist();render()}
+  else if(b.id==='firstrow'){if(!sel||!sel.cell)return;const t=state.tables[state.tables.length-1];if(t){t.sheet=sel.sheet;t.firstRow=+sel.cell.replace(/\D/g,'');t.src='user';persist();render()}}
+  else if(b.dataset.addcol){const t=state.tables[+b.dataset.addcol];if(sel&&sel.cell&&t){const letter=sel.cell.replace(/\d/g,'');if(!t.cols.some(c=>c.col===letter))t.cols.push({id:id(),name:String(cellVal(t.sheet||sel.sheet,letter+(t.headerRow||1))||letter),concept:'',col:letter,type:'text'});t.src='user';persist();render()}}
+  else if(b.id==='interpret')interpret();
+  else if(b.id==='answer'){const ans=(state.questions||[]).map(q=>({q:q.text,a:String(state.answers[q.id]||'').trim()})).filter(x=>x.a);if(!ans.length){uiAlert(L('Responde al menos una pregunta.','Answer at least one question.'));return}interpret(ans);}
+  else if(b.id==='skipq'){state.questions=[];state.answers={};persist();render()}
+  else if(b.dataset.addrow!=null){const t=state.tables[+b.dataset.addrow];const rows=sampleRows(t).slice();const o={};(t.cols||[]).forEach(c=>o[c.id]='');rows.push(o);state.sample.tables[t.id]=rows;persist();render()}
+  else if(b.dataset.rmrow){const [ti,ri]=b.dataset.rmrow.split(':').map(Number),t=state.tables[ti];const rows=sampleRows(t).slice();rows.splice(ri,1);state.sample.tables[t.id]=rows;persist();render()}
+  else if(b.id==='trytest')runTest();
+  else if(b.id==='fill'){if(missing()||!state.file)return;try{busy(true);const out=await SuiteInterp.fill(state,testValues());if(GAS){const url=await gas('saveFile',out.name,await blobB64(out.blob),out.blob.type||state.file.mime);window.open(url,'_blank')}else download(out.name,out.blob)}catch(x){await uiAlert(String(x.message||x))}finally{busy(false)}}
+  else if(b.id==='bSave')save();else if(b.dataset.menu){document.getElementById('menu').hidden=!document.getElementById('menu').hidden}
+  else if(b.dataset.m==='aiGuide'){const g=await aiGuideDialog(state.aiGuide);if(g){state.aiGuide=g.model;persist();if(g.generate)interpret();}}else if(b.dataset.m==='aiSettings')aiSettings();else if(b.dataset.m==='bank'){document.getElementById('menu').hidden=true;bankDialog();}
+  else if(b.dataset.m==='saveAs'&&window.SuiteCloud)SuiteCloud.copy();else if(b.dataset.m==='open'&&window.SuiteCloud)SuiteCloud.openDialog();else if(b.dataset.m==='new'){if(await uiConfirm(L('¿Empezar un modelo nuevo?','Start a new model?'))){state=blank();parsed=null;sel=null;viewer=null;testView=null;persist();render()}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+document.addEventListener('change',e=>{if(e.target.id==='sheet'){sel={sheet:e.target.value,cell:''};render();return}const el=e.target;
+  if(el.dataset.f){let f=state.fields[+el.dataset.i],k=el.dataset.f,v=el.type==='checkbox'?el.checked:el.value;const was={};
+    if(k==='concept'){was.concept=f.concept||'—';const sib=document.querySelector('[data-f="concept"][data-i="'+el.dataset.i+'"]:not(select)');if(sib&&sib!==el)sib.value=v;}
+    if(k==='cell'){const a=v.split('!');was.cell=f.cell||'—';if(a.length>1){f.sheet=a[0];f.cell=(a[1]||'').toUpperCase()||null}else{f.cell=(a[0]||'').toUpperCase()||null}}else{if(k==='type')was.type=f.type;if(k==='name')was.name=f.name;f[k]=v;}
+    const learnable=['concept','cell','type','name'].includes(k);if(k!=='src'){f.src='user';if(k!=='value'&&k!=='desc'&&k!=='required')delete f.confidence;}persist();if(learnable)learnField(f,was);if(k==='cell'||k==='name')render();}
+  if(el.dataset.t){const tb=state.tables[+el.dataset.i],k=el.dataset.t;tb[k]=['headerRow','firstRow','totalRow'].includes(k)?(+el.value||0):el.value;tb.src='user';delete tb.confidence;if(k==='concept'){const sib=document.querySelector('[data-t="concept"][data-i="'+el.dataset.i+'"]:not(select)');if(sib&&sib!==el)sib.value=el.value;}persist();if(['headerRow','concept','name'].includes(k))learnTable(tb);}
+  if(el.dataset.c){const tb=state.tables[+el.dataset.i],c=tb.cols[+el.dataset.j];tb.src='user';c[el.dataset.c]=el.dataset.c==='col'?el.value.toUpperCase():el.value;persist();if(['concept','type','name'].includes(el.dataset.c))learn({kind:'col',table:tb.name,col:c.col,label:String(cellVal(tb.sheet,c.col+(tb.headerRow||1))||c.name),name:c.name,concept:c.concept||'',type:c.type||''});}
+  if(el.dataset.val){state.sample.fields[el.dataset.val]=el.value;persist();}
+  if(el.dataset.tval){const t=state.tables.find(x=>x.id===el.dataset.tval);if(t){const rows=sampleRows(t).map(r=>Object.assign({},r));rows[+el.dataset.row]=Object.assign(rows[+el.dataset.row]||{},{[el.dataset.col]:el.value});state.sample.tables[t.id]=rows;persist();}}
+  if(el.dataset.qopt){state.answers[el.dataset.qopt]=el.value;const tx=document.querySelector(`[data-qtext="${CSS.escape(el.dataset.qopt)}"]`);if(tx)tx.value='';persist();}
+  if(el.dataset.qtext){if(el.value.trim()){state.answers[el.dataset.qtext]=el.value;document.querySelectorAll(`[data-qopt="${CSS.escape(el.dataset.qtext)}"]`).forEach(r=>r.checked=false);}persist();}});
+document.getElementById('fileIn').onchange=e=>{if(e.target.files[0])readFile(e.target.files[0]);e.target.value='';};document.addEventListener('dragover',e=>{if(e.target.closest('#drop'))e.preventDefault()});document.addEventListener('drop',e=>{if(e.target.closest('#drop')){e.preventDefault();if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])}});document.getElementById('planname').onchange=e=>{state.name=e.target.value;persist()};document.getElementById('bLang').onclick=()=>{ui.lang=ui.lang==='es'?'en':'es';localStorage.setItem('interpretacion-lang',ui.lang);applyLang();render()};function applyLang(){document.documentElement.lang=ui.lang;document.getElementById('langLbl').textContent=ui.lang==='es'?'EN':'ES';document.querySelectorAll('[data-es]').forEach(x=>x.textContent=ui.lang==='en'?x.dataset.en:x.dataset.es);}
+async function reparse(){parsed=null;viewer=null;testView=null;testOut=null;if(state.file?.b64&&window.SuiteInterp)try{parsed=await SuiteInterp.read({name:state.file.name,b64:state.file.b64})}catch(e){await uiAlert(String(e.message||e))}render()}
+if(window.SuiteInterp)SuiteInterp.setT(L);window.__interp={get state(){return state},set state(v){state=fixState(v);persist();reparse()},get parsed(){return parsed},save,render,interpret,readFile,runTest,bankLoad,bankStore,learn};const cloudMockQ=()=>/[?&]cloudmock\b/.test(location.search);if(window.SuiteCloud&&(GAS||cloudMockQ()))SuiteCloud.init({app:'interpretacion',appName:()=>'Modelo interpretación',L,loc:()=>(ui.lang==='en'?'en-GB':'es-ES'),toast,storeUrl:()=>GAS?gas('storeUrl'):Promise.resolve(''),getContent:()=>JSON.stringify(state),getName:()=>state.name||'',setName:n=>{state.name=n;persist();render()},apply:async o=>{state=fixState(JSON.parse(o.content||o));sel=null;await reparse()},blank, saved:()=>{dirty=false},onState:()=>{},notify:o=>gas('shareMail',o.to,o.name,o.id,o.role,o.message||'',ui.lang)}).then(()=>render());applyLang();render();if(state.file?.b64&&window.SuiteInterp)reparse();
 </script></body></html>

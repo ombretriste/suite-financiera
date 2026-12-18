@@ -2923,5 +2923,9 @@ const APP_interpretacion = (function () {
   /* @@ai-end */
   function saveFile(name,base64,mime){const blob=Utilities.newBlob(Utilities.base64Decode(base64),mime,name);return folder_().createFile(blob).getUrl();}
 
-  return {storeUrl: storeUrl, shareMail: shareMail, aiConfig: aiConfig, aiSaveConfig: aiSaveConfig, aiBrowserKey: aiBrowserKey, aiChat: aiChat, aiTest: aiTest, saveFile: saveFile};
+  // ---------- banco de correcciones de la IA (por usuario, en sus propiedades de usuario; troceado: ~9 KB por propiedad) ----------
+  function interpBank(){const p=PropertiesService.getUserProperties(),n=+(p.getProperty('interp_bank_n')||0);let s='';for(let i=0;i<n;i++)s+=p.getProperty('interp_bank_'+i)||'';return s||'[]';}
+  function interpBankSave(json){json=String(json||'[]');JSON.parse(json);if(json.length>60000)throw new Error('El banco de correcciones es demasiado grande / The corrections bank is too large');const p=PropertiesService.getUserProperties(),old=+(p.getProperty('interp_bank_n')||0),parts=[];for(let i=0;i<json.length;i+=3000)parts.push(json.slice(i,i+3000));const o={interp_bank_n:String(parts.length)};parts.forEach((x,i)=>{o['interp_bank_'+i]=x;});p.setProperties(o);for(let i=parts.length;i<old||p.getProperty('interp_bank_'+i)!=null;i++)p.deleteProperty('interp_bank_'+i);return parts.length;}
+
+  return {storeUrl: storeUrl, shareMail: shareMail, aiConfig: aiConfig, aiSaveConfig: aiSaveConfig, aiBrowserKey: aiBrowserKey, aiChat: aiChat, aiTest: aiTest, saveFile: saveFile, interpBank: interpBank, interpBankSave: interpBankSave};
 })();

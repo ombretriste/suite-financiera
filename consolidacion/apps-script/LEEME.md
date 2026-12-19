@@ -92,6 +92,7 @@ Si `STORE_URL` está vacía, todo sigue con Google Drive como se describe aquí.
 
 ## Novedades
 
+- 4.45.0: Análisis fase 2: subtotales plegables en filas y columnas, doble clic en una celda para ver el detalle (con exportación a Excel), colores por umbral (reglas por valor) y «✨ Pedir a la IA» en varios pasos (plan, preguntas, construcción y comprobación), con varias piezas y destino Panel / pestaña / pestaña nueva con comentario, «Deshacer» del conjunto y «Pensar más» (la IA razona con más profundidad).
 - 4.44.0: Análisis más completo: filtros en los campos de filas y columnas (elementos, etiqueta, valor), periodos (agrupar por mes, trimestre, año o acumulado del año; rangos de meses), «Mostrar como» por valor (% de fila/columna, diferencia y % con el anterior, frente al año anterior, acumulado, ranking), «Comparar periodos» y campos calculados.
 - 4.43.0: en la solicitud de contabilización, botón «Vista previa» del adjunto generado (con el formato real de la plantilla interpretada, módulo de interpretación 2.0).
 - 4.42.1: al cancelar la elección de proveedor de IA en «Generar comentarios» ya no sale una alerta de error.

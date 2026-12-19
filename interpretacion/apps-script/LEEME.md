@@ -6,4 +6,5 @@ Desde la 2.0 (módulo común `suite/interp/interp.js`): vista del archivo con su
 
 ## Novedades
 
+- 2.0.1: módulo común de IA actualizado (opción «pensar más» para Gemini); sin cambios visibles.
 - 2.0.0: vista con formato real y marcas sobre la hoja, clic en celda para corregir, «Probar con documento terminado», IA con confianza/porqué/totales/validaciones/preguntas, banco de correcciones, PDF a la IA y vista PDF/Word.

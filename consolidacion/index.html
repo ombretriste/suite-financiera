@@ -603,12 +603,13 @@ async function aiConfigClient(){if(aiEnv().GAS)return aiEnv().gas('aiConfig');co
 function aiT(es,en){try{if(typeof LG==='function')return LG(es,en);if(typeof L==='function')return L(es,en);}catch(e){}return (document.documentElement.lang||'es').slice(0,2)==='en'?(window.__suiteT?window.__suiteT(en):en):es;}
 function aiDialog(text,buttons,css,top){return new Promise(resolve=>{const m=document.createElement('div');m.className='ai-modal';m.style.cssText='position:fixed;inset:0;z-index:'+(top||4999)+';display:flex;align-items:flex-start;justify-content:center;padding:12vh 14px;background:#0005;font:13px/1.5 var(--font,Arial,sans-serif);color:var(--ink,#242424)';m.innerHTML='<div style="width:min(520px,100%);padding:18px;background:var(--panel,#fff);border:1px solid var(--line,#ddd);border-radius:8px;box-shadow:var(--shadow,0 12px 40px #0005)"><div class="ai-body"></div><div class="ai-ft" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"></div></div>';m.querySelector('.ai-body').appendChild(text);const ft=m.querySelector('.ai-ft'),close=v=>{document.removeEventListener('keydown',key,true);m.remove();resolve(v);},key=ev=>{if(ev.key==='Escape'){ev.stopPropagation();close(null);}};document.addEventListener('keydown',key,true);m.addEventListener('mousedown',ev=>{if(ev.target===m)close(null);});buttons.forEach((b,i)=>{const x=document.createElement('button');x.textContent=b.label;x.className=b.primary?'ok':'';x.style.cssText='font:inherit;padding:6px 12px;border:1px solid var(--line2,#bbb);border-radius:4px;background:var(--panel,#fff);color:inherit;cursor:pointer';x.onclick=()=>close(b.value);ft.appendChild(x);});document.body.appendChild(m);});}
 async function aiPick(c,provider){const ready=['gemini','daisei'].filter(k=>c.ready[k]);if(provider)return ready.includes(provider)?provider:null;if(!ready.length)return null;if(ready.length===1)return ready[0];const box=document.createElement('div');box.innerHTML='<h2 style="margin:0 0 10px">'+aiT('Elige proveedor','Choose a provider')+'</h2>';return aiDialog(box,ready.map(k=>({label:k==='gemini'?'Gemini':(c.p[k].name||'Daisei'),value:k,primary:k===c.def})).concat([{label:aiT('Cancelar','Cancel'),value:null}]),'',5001);}
-async function aiBrowserCall(provider,cfg,key,system,user,files){cfg=cfg||{};if(provider!=='gemini'&&provider!=='daisei')throw new Error(aiT('Proveedor de IA no válido.','Invalid AI provider.'));let r,o={},body='',text='';try{if(provider==='daisei'){const h={};h[cfg.auth==='api-key'?'api-key':cfg.auth==='x-api-key'?'x-api-key':'Authorization']=cfg.auth==='api-key'||cfg.auth==='x-api-key'?key:'Bearer '+key;r=await fetch(cfg.url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({model:cfg.model||undefined,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:.3,max_tokens:4000})});}else{const model=String(cfg.model||'gemini-2.5-flash').replace(/^models\//,'');r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[...(files||[]).map(f=>({inlineData:{mimeType:f.mime,data:f.b64}})),{text:user}]}],generationConfig:{temperature:.3,maxOutputTokens:8192,...(/^gemini-2\.5/.test(model)?{thinkingConfig:{thinkingBudget:0}}:{})}})});}body=await r.text();try{o=JSON.parse(body);}catch(e){}if(!r.ok)throw new Error(provider+' ('+r.status+'): '+String(o.error&&o.error.message||body.slice(0,300)));if(provider==='daisei'){const z=o.choices&&o.choices[0]||{};text=z.message&&z.message.content||z.text||o.output_text||o.text||o.response||o.content||'';}else text=((((o.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('');if(!String(text||'').trim())throw new Error(aiT('La respuesta está vacía u opaca. Puede que el navegador haya bloqueado la conexión (CORS/red); configura la llamada desde el servidor.','The response is empty or unreadable. The browser may have blocked the connection (CORS/network); configure calls through the server.'));return String(text).trim();}catch(e){if(e instanceof TypeError||/failed to fetch|networkerror|load failed/i.test(String(e&&e.message||e)))throw new Error(aiT('No se pudo conectar desde el navegador. Puede ser un bloqueo CORS o de red; configura la llamada desde el servidor.','The browser could not connect. This may be a CORS or network block; configure calls through the server.'));throw e;}}
-async function aiAsk(system,user,opts){opts=opts||{};const c=await aiConfigClient(),choices=['gemini','daisei'].filter(k=>c.ready[k]);if(!choices.length)throw new Error(aiT(window.__suiteHook?'Configúrala en la Suite: menú › Inteligencia artificial…':'Configura la IA en ⋯ › Configurar IA…',window.__suiteHook?'Configure it in the Suite: menu › Artificial intelligence…':'Configure AI in ⋯ › Configure AI…'));if(opts.provider&&!choices.includes(opts.provider))throw new Error(aiT('El proveedor '+((c.p[opts.provider]||{}).name||opts.provider)+' no está configurado.','Provider '+((c.p[opts.provider]||{}).name||opts.provider)+' is not configured.'));const name=await aiPick(c,opts.provider);if(!name)return null;const x=c.p[name]||{};let result;if(x.via==='server'){if(!aiEnv().GAS)throw new Error(aiT('En local, configura «Mi navegador» para este proveedor.','In local mode, choose “My browser” for this provider.'));result=await aiEnv().gas('aiChat',name,system,user,{files:opts.files||[]});}else{const key=aiEnv().GAS?await aiEnv().gas('aiBrowserKey',name):((aiLocal().p||{})[name]||{}).key||'';result={text:await aiBrowserCall(name,x,key,system,user,opts.files||[]),provider:name};}return {text:result.text,provider:name,name:x.name||(name==='gemini'?'Gemini':'Daisei')};}
+async function aiBrowserCall(provider,cfg,key,system,user,files,opts){cfg=cfg||{};opts=opts||{};if(provider!=='gemini'&&provider!=='daisei')throw new Error(aiT('Proveedor de IA no válido.','Invalid AI provider.'));let r,o={},body='',text='';try{if(provider==='daisei'){const h={};h[cfg.auth==='api-key'?'api-key':cfg.auth==='x-api-key'?'x-api-key':'Authorization']=cfg.auth==='api-key'||cfg.auth==='x-api-key'?key:'Bearer '+key;r=await fetch(cfg.url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify({model:cfg.model||undefined,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:.3,max_tokens:4000})});}else{const model=String(cfg.model||'gemini-2.5-flash').replace(/^models\//,'');r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[...(files||[]).map(f=>({inlineData:{mimeType:f.mime,data:f.b64}})),{text:user}]}],generationConfig:{temperature:.3,...(opts.think&&/^gemini-(2\.5|[3-9])/.test(model)?{maxOutputTokens:32768,thinkingConfig:/^gemini-2\.5/.test(model)?{thinkingBudget:Math.min(24576,Math.max(1024,+opts.budget||8192))}:{thinkingLevel:(+opts.budget||8192)>=8192?'high':'low'}}:{maxOutputTokens:8192,...(/^gemini-2\.5/.test(model)?{thinkingConfig:{thinkingBudget:0}}:{})})}})});}body=await r.text();try{o=JSON.parse(body);}catch(e){}if(!r.ok&&opts.think&&r.status===400&&/think|token/i.test(body))return await aiBrowserCall(provider,cfg,key,system,user,files,Object.assign({},opts,{think:false}));if(!r.ok)throw new Error(provider+' ('+r.status+'): '+String(o.error&&o.error.message||body.slice(0,300)));if(provider==='daisei'){const z=o.choices&&o.choices[0]||{};text=z.message&&z.message.content||z.text||o.output_text||o.text||o.response||o.content||'';}else text=((((o.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('');if(!String(text||'').trim())throw new Error(aiT('La respuesta está vacía u opaca. Puede que el navegador haya bloqueado la conexión (CORS/red); configura la llamada desde el servidor.','The response is empty or unreadable. The browser may have blocked the connection (CORS/network); configure calls through the server.'));return String(text).trim();}catch(e){if(e instanceof TypeError||/failed to fetch|networkerror|load failed/i.test(String(e&&e.message||e)))throw new Error(aiT('No se pudo conectar desde el navegador. Puede ser un bloqueo CORS o de red; configura la llamada desde el servidor.','The browser could not connect. This may be a CORS or network block; configure calls through the server.'));throw e;}}
+async function aiAsk(system,user,opts){opts=opts||{};const c=await aiConfigClient(),choices=['gemini','daisei'].filter(k=>c.ready[k]);if(!choices.length)throw new Error(aiT(window.__suiteHook?'Configúrala en la Suite: menú › Inteligencia artificial…':'Configura la IA en ⋯ › Configurar IA…',window.__suiteHook?'Configure it in the Suite: menu › Artificial intelligence…':'Configure AI in ⋯ › Configure AI…'));if(opts.provider&&!choices.includes(opts.provider))throw new Error(aiT('El proveedor '+((c.p[opts.provider]||{}).name||opts.provider)+' no está configurado.','Provider '+((c.p[opts.provider]||{}).name||opts.provider)+' is not configured.'));const name=await aiPick(c,opts.provider);if(!name)return null;const x=c.p[name]||{};let result;if(x.via==='server'){if(!aiEnv().GAS)throw new Error(aiT('En local, configura «Mi navegador» para este proveedor.','In local mode, choose “My browser” for this provider.'));result=await aiEnv().gas('aiChat',name,system,user,{files:opts.files||[],think:!!opts.think,budget:+opts.budget||0});}else{const key=aiEnv().GAS?await aiEnv().gas('aiBrowserKey',name):((aiLocal().p||{})[name]||{}).key||'';result={text:await aiBrowserCall(name,x,key,system,user,opts.files||[],{think:!!opts.think}),provider:name};}return {text:result.text,provider:name,name:x.name||(name==='gemini'?'Gemini':'Daisei')};}
 function aiGuide(system,modelNotes,onceNotes){const a=String(modelNotes||'').trim(),b=String(onceNotes||'').trim(),notes=[a,b].filter(Boolean).join('\n\n');return String(system||'')+(notes?'\n\n'+aiT('Pautas del usuario (prioritarias):','User guidelines (take priority):')+'\n'+notes:'');}
 function aiGuideDialog(current){return new Promise(resolve=>{const box=document.createElement('div'),labels=[aiT('Pautas de este modelo (se guardan con el modelo)','Guidelines for this model (saved with the model)'),aiT('Solo esta vez (no se guarda)','This time only (not saved)')];box.innerHTML='<h2 style="margin:0 0 10px">'+aiT('Pautas para la IA','AI guidelines')+'</h2>';const fields=[];labels.forEach((label,i)=>{const l=document.createElement('label');l.style.cssText='display:block;margin:10px 0';l.textContent=label;const ta=document.createElement('textarea');ta.style.cssText='display:block;width:100%;min-height:90px;box-sizing:border-box;margin-top:5px;padding:8px;font:inherit;color:var(--ink,#222);background:var(--panel,#fff);border:1px solid var(--line2,#bbb);border-radius:4px';if(!i)ta.value=current||'';l.appendChild(ta);box.appendChild(l);fields.push(ta);});aiDialog(box,[{label:aiT('Cancelar','Cancel'),value:null},{label:aiT('Guardar pautas','Save guidelines'),value:false},{label:aiT('Guardar y generar','Save and generate'),value:true,primary:true}],'',4999).then(v=>resolve(v===null?null:{model:fields[0].value,once:fields[1].value,generate:v}));});}
 async function aiSettings(env){env=env||{};const t=env.t||aiT,call=env.call||((fn,...a)=>aiEnv().GAS?aiEnv().gas(fn,...a):Promise.resolve(null)),alert=env.dlg||((s)=>uiAlert(s));let c=await (env.config?env.config():aiConfigClient()),p=c.p;const esc=s=>String(s||'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));if(!document.getElementById('ai-settings-css')){const st=document.createElement('style');st.id='ai-settings-css';st.textContent='.ai-settings{position:fixed;inset:0;z-index:4999;background:#0005;display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto;color:var(--ink,#222);font:13px/1.5 var(--font,Arial,sans-serif)}.ai-settings .box{background:var(--panel,#fff);width:min(620px,100%);padding:18px;border:1px solid var(--line,#ddd);border-radius:8px;box-shadow:var(--shadow,0 12px 40px #0004)}.ai-settings .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ai-settings fieldset{border:1px solid var(--line2,#aaa);border-radius:6px;padding:10px}.ai-settings label{display:block;margin:7px 0}.ai-settings input,.ai-settings select{box-sizing:border-box;width:100%;padding:6px;color:inherit;background:var(--panel,#fff);border:1px solid var(--line2,#aaa);border-radius:4px}.ai-settings .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.ai-settings button{font:inherit;padding:6px 12px;color:inherit;background:var(--panel,#fff);border:1px solid var(--line2,#aaa);border-radius:4px;cursor:pointer}.ai-settings button:hover{border-color:var(--accent,#0a6ed1)}@media(max-width:600px){.ai-settings .cols{grid-template-columns:1fr}}';document.head.appendChild(st);}const m=document.createElement('div');m.className='ai-settings';const section=k=>{const x=p[k]||{};return `<fieldset data-ai="${k}"><legend>${k==='gemini'?'Gemini':'Daisei'}</legend>${k==='daisei'?`<label>${t('Nombre','Name')}<input data-f="name" value="${esc(x.name||'Daisei')}"></label><label>URL<input data-f="url" value="${esc(x.url)}"></label>`:''}<label>${t('Modelo','Model')}<input data-f="model" value="${esc(x.model)}"></label><label>${t('Clave','Key')}<input type="password" data-f="key" placeholder="${x.hasKey?'•••• (…'+esc(x.keyTail)+')':t('Vacío = no cambiar','Blank = keep current')}"></label><button data-a="clear">${t('Borrar clave','Clear key')}</button>${k==='daisei'?`<label>${t('Autenticación','Authentication')}<select data-f="auth"><option>bearer</option><option>api-key</option><option>x-api-key</option></select></label>`:''}<label>${t('Llamar desde','Call from')}<select data-f="via"><option value="server">${t('Servidor','Server')}</option><option value="browser">${t('Mi navegador','My browser')}</option></select></label><label><input type="radio" name="ai-def" value="${k}" ${c.def===k?'checked':''}> ${t('Usar por defecto','Use by default')}</label><button data-a="test">${t('Probar','Test')}</button></fieldset>`;};m.innerHTML=`<div class="box"><h2>${t('Inteligencia artificial','Artificial intelligence')}</h2><div class="cols">${section('gemini')}${section('daisei')}</div><div class="ft"><button data-a="cancel">${t('Cancelar','Cancel')}</button><button data-a="save">${t('Guardar','Save')}</button></div></div>`;document.body.appendChild(m);const escKey=ev=>{if(!m.isConnected){document.removeEventListener('keydown',escKey);return;}if(ev.key==='Escape'&&!ev.defaultPrevented&&!document.querySelector('.ui-dlg,[data-uidlg]')){m.remove();document.removeEventListener('keydown',escKey);}};document.addEventListener('keydown',escKey);m.querySelectorAll('[data-ai]').forEach(f=>{const x=p[f.dataset.ai]||{};f.querySelector('[data-f="via"]').value=x.via||'server';if(f.querySelector('[data-f="auth"]'))f.querySelector('[data-f="auth"]').value=x.auth||'bearer';});const read=()=>{const n={def:m.querySelector('[name="ai-def"]:checked')?.value||'gemini',p:{}};m.querySelectorAll('[data-ai]').forEach(f=>{n.p[f.dataset.ai]={};f.querySelectorAll('[data-f]').forEach(e=>n.p[f.dataset.ai][e.dataset.f]=e.value);});return n;};async function save(){const n=read();if(env.save)c=await env.save(n);else if(aiEnv().GAS)c=await call('aiSaveConfig',JSON.stringify(n));else{const old=aiLocal();for(const k of ['gemini','daisei']){const q=old.p&&old.p[k]||{};if(n.p[k].key==='-')delete n.p[k].key;else if(!n.p[k].key)n.p[k].key=q.key||'';}localStorage.setItem(aiEnv().STORE_KEY+'-ai',JSON.stringify(n));c=await aiConfigClient();}p=c.p;}m.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const act=b.dataset.a,f=b.closest('[data-ai]');if(act==='cancel'){m.remove();return;}if(act==='clear'){f.querySelector('[data-f="key"]').value='-';return;}try{if(act==='save'){await save();await alert(t('Configuración guardada.','Settings saved.'));m.remove();}if(act==='test'){await save();const k=f.dataset.ai,x=c.p[k];if(env.test)await env.test(k,x);else if(x.via==='server')await call('aiTest',k);else{const key=aiEnv().GAS?await call('aiBrowserKey',k):x.key;await aiBrowserCall(k,x,key,'Responde solo: OK','Connection test');}await alert(t('Conexión correcta.','Connection successful.'));}}catch(x){await alert(String(x.message||x));}};}
 /* @@ai-end */
+
 
 /* @@interp-start */
 (() => {
@@ -1792,8 +1793,9 @@ function makeKit(A){
   const PV_SHOW = () => [['val', L('Valor', 'Value'), ''], ['pct', L('% del total general', '% of grand total'), L('% total', '% total')], ['pctRow', L('% del total de la fila', '% of row total'), L('% fila', '% row')], ['pctCol', L('% del total de la columna', '% of column total'), L('% columna', '% column')],
     ['diff', L('Diferencia con el anterior', 'Difference from previous'), L('Δ anterior', 'Δ previous')], ['diffPct', L('% de variación con el anterior', '% change from previous'), L('Δ% anterior', 'Δ% previous')], ['yoy', L('Diferencia con el año anterior', 'Difference from last year'), L('Δ año anterior', 'Δ last year')], ['yoyPct', L('% de variación con el año anterior', '% change from last year'), L('Δ% año anterior', 'Δ% last year')],
     ['run', L('Acumulado progresivo', 'Running total'), L('acumulado', 'running total')], ['rank', L('Ranking (1 = mayor)', 'Rank (1 = largest)'), L('ranking', 'rank')]];
+  const ROPS = ['gt', 'lt', 'between', 'neg', 'pos'], RCOL = ['g', 'a', 'r'];
   const SHOW_PCT = ['pct', 'pctRow', 'pctCol', 'diffPct', 'yoyPct'], LOPS = ['has', 'not', 'starts', 'eq'], VOPS = ['gt', 'lt', 'between', 'top', 'bottom'], GRPS = ['m', 'q', 'y', 'ytd'], RELS = ['l3', 'l6', 'l12', 'cy'], GRANS = ['d', 'm', 'q', 'y'];
-  let activeSrc = '';
+  let activeSrc = '', lastPv = null;
   let pvAiBusy = false;
   const dimsFor = src => A.sourceAware ? A.dims(src) : A.dims();
   const measFor = src => withCalc(A.sourceAware ? A.meas(src) : A.meas());
@@ -1873,21 +1875,21 @@ function makeKit(A){
   /* ---- motor de agregación: acumuladores por celda (suma, recuento, mín., máx.) ---- */
   const accV = (x, ag) => { if (!x) return null; if (ag === 'cnt') return x.n; if (!x.c) return null; return ag === 'avg' ? x.s / x.c : ag === 'min' ? x.mn : ag === 'max' ? x.mx : x.s; };
   function mctx(ids){
-    const MM = new Map(measOf().map(m => [m[0], m])), base = [], bi = new Map();
+    const MM = new Map(measOf().map(m => [m[0], m])), base = [], bi = new Map(), bids = [];
     const deps = m => { if (Array.isArray(m[3].deps)) return m[3].deps; const s = new Set(); try { m[3].calc(k => { s.add(k); return 1; }); } catch(e){} return [...s]; };
-    const need = (k, d) => { const m = MM.get(k); if (!m || d > 8) return; if (!calcOf(m)){ if (!bi.has(k)){ bi.set(k, base.length); base.push(m[2]); } return; } deps(m).forEach(x => need(x, d + 1)); };
+    const need = (k, d) => { const m = MM.get(k); if (!m || d > 8) return; if (!calcOf(m)){ if (!bi.has(k)){ bi.set(k, base.length); base.push(m[2]); bids.push(k); } return; } deps(m).forEach(x => need(x, d + 1)); };
     ids.forEach(k => need(k, 0));
     const nb = base.length;
     const ev = (k, ag, a, d = 0) => { const i = bi.get(k); if (i != null) return accV(a[i], ag); const c = calcOf(MM.get(k)); if (!c || d > 8) return null; let r;
       try { r = c(x => ev(x, 'sum', a, d + 1)); } catch(e){ r = null; } return typeof r === 'number' && isFinite(r) ? r : null; };
-    return {MM, ev, row:o => { const r = new Array(nb); for (let i = 0; i < nb; i++) r[i] = base[i](o); return r; },
+    return {MM, ev, bids, row:o => { const r = new Array(nb); for (let i = 0; i < nb; i++) r[i] = base[i](o); return r; },
       make:() => { const a = new Array(nb); for (let i = 0; i < nb; i++) a[i] = {s:0, c:0, n:0, mn:Infinity, mx:-Infinity}; return a; },
       add:(a, r) => { for (let i = 0; i < nb; i++){ const x = a[i]; x.n++; let v = r[i]; if (v == null || v === '' || typeof v === 'boolean') continue; v = +v; if (isNaN(v)) continue; x.s += v; x.c++; if (v < x.mn) x.mn = v; if (v > x.mx) x.mx = v; } }};
   }
   const numIn = s => { s = String(s ?? '').trim().replace(/\s/g, ''); if (!s) return null; if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); const x = +s; return isNaN(x) ? null : x; };
 
   function pvNorm(P){
-    P = Object.assign({src:'', rows:[], cols:[], vals:[], fz:[], fsel:{}, flt:{}, per:{}, cmp:null, show:'val', heat:true, sub:true, q:'', sort:null, top:0, rest:false}, A.defView(), P || {});
+    P = Object.assign({src:'', rows:[], cols:[], vals:[], fz:[], fsel:{}, flt:{}, per:{}, cmp:null, show:'val', heat:true, sub:true, q:'', sort:null, top:0, rest:false, fold:null, rules:[]}, A.defView(), P || {});
     if (P.src && !A.sources().some(s => s.id === P.src)) P.src = '';
     activeSrc = P.src;
     ['rows', 'cols', 'fz'].forEach(z => P[z] = (P[z] || []).filter(dim)); if (!P.fsel || typeof P.fsel !== 'object') P.fsel = {};
@@ -1912,36 +1914,291 @@ function makeKit(A){
     else if (P.sort) P.sort = {by:P.sort.by, i:P.sort.by === 'val' ? P.sort.i : 0, dir:P.sort.dir};
     else P.sort = null;
     P.top = Math.min(1000, Math.max(0, Math.floor(Number(P.top) || 0))); P.rest = !!P.rest;
+    // subtotales plegados: d = nivel desde el que se pliega todo (0 = todos), o = grupos con el estado contrario
+    const fo = P.fold && typeof P.fold === 'object' ? P.fold : null, fd = fo && Number.isInteger(fo.d) && fo.d >= 0 ? fo.d : null, fx = fo && Array.isArray(fo.o) ? [...new Set(fo.o.map(String))].slice(0, 500) : [];
+    P.fold = P.rows.length > 1 && (fd != null || fx.length) ? {d:fd, o:fx} : null;
+    // colores por umbral: [{m (medida o '' = todas), op, a, b, c}] con a/b en las unidades que se ven (−10 = −10 %)
+    P.rules = (Array.isArray(P.rules) ? P.rules : []).filter(r => r && ROPS.includes(r.op) && RCOL.includes(r.c)).slice(0, 12).map(r => { const o = {m:P.vals.some(v => v.m === r.m) ? r.m : '', op:r.op, c:r.c};
+      if (o.m && r.s && P.vals.some(v => v.m === o.m && (v.show || 'val') === r.s)) o.s = r.s;   // s: «Mostrar como» del valor (si la medida está dos veces)
+      if (r.op !== 'neg' && r.op !== 'pos'){ o.a = r.a == null || r.a === '' || isNaN(+r.a) ? null : +r.a; if (r.op === 'between') o.b = r.b == null || r.b === '' || isNaN(+r.b) ? null : +r.b; } return o; });
     return P;
   }
   K.pvNorm = pvNorm;
+  /* ======================= ✨ Pedir a la IA: perfil → plan → (preguntas) → construcción y comprobación → aplicar ======================= */
   const pvAimock = () => String(location.search || '').includes('aimock');
-  function pvAiSchema(src){
-    const ss = A.sources(), s=ss.find(x=>x.id===src)||ss[0]||{id:'',label:''}, ds=dimsFor(s.id), ms=measFor(s.id), rr=rowsOf(s.id);
-    return {sources:ss.map(x=>({id:x.id,label:x.label})),dims:ds.map(d=>{const g=dgran(d[0],s.id),o={id:d[0],label:d[1],values:[...new Set(rr.map(o=>String(d[2](o))))].sort(g?pcmp:typeof d[3]==='function'?d[3]:natCmp).slice(0,40).map(v=>v.slice(0,60))};if(g)o.period=g;return o;}),meas:ms.map(m=>({id:m[0],label:m[1],fmt:typeof m[3]==='string'&&['pct','f4'].includes(m[3])?m[3]:m[3]&&m[3].fmt||'money'})),aggs:PV_AGG().map(a=>a[0]),shows:PV_SHOW().map(a=>a[0]),charts:SHOW().map(a=>a[0]).filter(x=>x!=='table'),targets:A.targets?A.targets().map(t=>({id:t.id,name:t.name})):[],canCreateTab:!!A.newTarget};
+  const clone = o => JSON.parse(JSON.stringify(o));
+  // clave de un valor de periodo agrupado (mes / trimestre / año), igual que kfOf
+  const gk = (v, grp) => { v = v == null ? '' : String(v); const m = MRE.exec(v); if (!m) return v; return grp === 'q' ? `${m[1]}-Q${Math.floor((+m[2] - 1) / 3) + 1}` : grp === 'y' ? m[1] : grp === 'm' ? v.slice(0, 7) : v; };
+  // perfil compacto de los datos para la IA (≤ ~15 000 caracteres): nada de filas, solo estructura, valores frecuentes, periodos y totales
+  function pvAiProfile(src0){
+    const ss = A.sources(), cur = ss.find(x => x.id === src0) || ss[0] || {id:'', label:''}, keep = activeSrc;
+    const full = (s, lim) => { const ds = dimsFor(s.id), ms = measFor(s.id), rr = rowsOf(s.id), n = rr.length, st = n > 60000 ? Math.ceil(n / 60000) : 1, o = {id:s.id, label:s.label, rows:n};
+      if (st > 1) o.sampled = true;
+      o.dims = ds.map(d => { const g = dgran(d[0], s.id), cnt = new Map(), f = d[2]; for (let i = 0; i < n; i += st){ const v = f(rr[i]), k = v == null ? '' : String(v); cnt.set(k, (cnt.get(k) || 0) + 1); }
+        let keys = [...cnt.keys()]; const x = {id:d[0], label:d[1], type:g ? 'period' : 'text', n:keys.length};
+        if (g){ x.period = g; const ps = keys.filter(k => pgran(k)).sort(pcmp); if (ps.length){ x.from = ps[0]; x.to = ps[ps.length - 1]; } }
+        if (keys.length > lim){ keys = keys.sort((a, b) => cnt.get(b) - cnt.get(a)).slice(0, lim); x.more = x.n - lim; }
+        x.values = keys.sort(g ? pcmp : typeof d[3] === 'function' ? d[3] : natCmp).map(v => v.slice(0, 50)); return x; });
+      activeSrc = s.id;
+      try { o.meas = ms.map(m => { const C = mctx([m[0]]), a = C.make(); for (let i = 0; i < n; i += st) C.add(a, C.row(rr[i]));
+        const x = {id:m[0], label:m[1], fmt:mfmt(m) === 'f4' ? 'num4' : mfmt(m) || (m[0] === 'n' ? 'count' : 'money')}, t = C.ev(m[0], 'sum', a); if (t != null) x.total = Math.round(t * 100) / 100;
+        if (calcOf(m)) x.calc = true; else if (a[0] && a[0].c){ x.min = Math.round(a[0].mn * 100) / 100; x.max = Math.round(a[0].mx * 100) / 100; } return x; }); }
+      finally { activeSrc = keep; }
+      return o; };
+    const sig = id => JSON.stringify([dimsFor(id).map(d => d[0]), measFor(id).map(m => m[0])]), sig0 = sig(cur.id);
+    let lim = 40, out;
+    for (;;){
+      const others = ss.filter(s => s.id !== cur.id).slice(0, 30).map(s => { const o = {id:s.id, label:s.label, rows:rowsOf(s.id).length}; if (sig(s.id) === sig0) o.sameFields = true; else { o.dims = dimsFor(s.id).map(d => d[0]); o.meas = measFor(s.id).map(m => m[0]); } return o; });
+      out = {current:full(cur, lim), otherSources:others, calc:cfList().map(c => ({id:c.id, name:c.name, f:c.f, fmt:c.fmt || ''})),
+        views:S().views.slice(-15).map(v => ({name:v.name, rows:(v.cfg || {}).rows, cols:(v.cfg || {}).cols, vals:((v.cfg || {}).vals || []).map(x => x.m)})),
+        destinations:{panel:true, tabs:A.targets ? A.targets().map(t => ({id:t.id, name:t.name})) : [], newTab:!!A.newTarget}, charts:SHOW().map(a => a[0]).filter(x => x !== 'table'), aggs:PV_AGG().map(a => a[0]), shows:PV_SHOW().map(a => a[0])};
+      if (JSON.stringify(out).length <= 15000 || lim <= 3) break; lim = lim > 20 ? 20 : lim > 10 ? 10 : lim > 5 ? 5 : 3; }
+    return out;
   }
-  K.pvAiSchema = pvAiSchema;
+  K.pvAiProfile = pvAiProfile; K.pvAiSchema = pvAiProfile;
   function pvAiParse(text){ const s=String(text||''), a=s.indexOf('{'); if(a<0) throw new Error(L('La respuesta no contiene JSON.','The response contains no JSON.')); let q=false,e=false,n=0,b=-1;
     for(let i=a;i<s.length;i++){const c=s[i];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;}else if(c==='"')q=true;else if(c==='{')n++;else if(c==='}'&&!--n){b=i+1;break;}} if(b<0)throw new Error(L('El JSON de la respuesta está incompleto.','The response JSON is incomplete.')); return JSON.parse(s.slice(a,b)); }
-  function pvAiPrompt(){return L('Eres un asistente que configura una tabla dinámica de una app financiera. Responde SOLO con un objeto JSON sin texto alrededor y con este formato exacto: {"src":"<id fuente>","rows":["<id dimensión>"],"cols":["<id dimensión>"],"vals":[{"m":"<id medida>","agg":"sum|avg|min|max|cnt","show":"val|pct|pctRow|pctCol|diff|diffPct|yoy|yoyPct|run|rank"}],"fz":["<id dimensión filtrable>"],"fsel":{"<id dimensión>":["<valor exacto de la lista>"]},"per":{"<id dimensión de periodo>":{"grp":"m|q|y|ytd","rel":"l3|l6|l12|cy"}},"cmp":{"k":"<id dimensión de periodo que esté en cols>"}|null,"show":"val","sort":{"by":"label|val","i":0,"dir":"asc|desc"}|null,"top":0,"rest":false,"chart":"<tipo>"|null,"send":"panel"|"<id destino>"|"new:<nombre>"|null,"name":"<título corto>","note":"<explicación breve, 1-2 frases>"}. Usa solo ids del esquema. fsel debe usar valores exactos listados y su dimensión también debe estar en fz. show de cada valor: pct=% del total, pctRow/pctCol=% del total de fila/columna, diff/diffPct=diferencia o % de variación con el periodo anterior, yoy/yoyPct=frente al mismo periodo del año anterior, run=acumulado, rank=ranking; omítelo si no hace falta. per (opcional, solo dimensiones con "period" m o d) agrupa por mes/trimestre/año/acumulado del año y limita a los últimos 3/6/12 meses o al año en curso. cmp compara el último periodo con el anterior en columnas. Si no entiendes o no se puede, devuelve rows/cols/vals vacíos y explícalo en note. No inventes cifras ni calcules.','You configure a financial app pivot table. Reply ONLY with one JSON object, no surrounding text, with exactly this format: {"src":"<source id>","rows":["<dimension id>"],"cols":["<dimension id>"],"vals":[{"m":"<measure id>","agg":"sum|avg|min|max|cnt","show":"val|pct|pctRow|pctCol|diff|diffPct|yoy|yoyPct|run|rank"}],"fz":["<filter dimension id>"],"fsel":{"<dimension id>":["<exact listed value>"]},"per":{"<period dimension id>":{"grp":"m|q|y|ytd","rel":"l3|l6|l12|cy"}},"cmp":{"k":"<period dimension id that is in cols>"}|null,"show":"val","sort":{"by":"label|val","i":0,"dir":"asc|desc"}|null,"top":0,"rest":false,"chart":"<type>"|null,"send":"panel"|"<target id>"|"new:<name>"|null,"name":"<short title>","note":"<brief explanation, 1-2 sentences>"}. Use only schema ids. fsel values must exactly match the listed values and the dimension must also be in fz. Each value show: pct=% of total, pctRow/pctCol=% of row/column total, diff/diffPct=difference or % change from the previous period, yoy/yoyPct=versus the same period last year, run=running total, rank=rank; omit it if not needed. per (optional, only dimensions with "period" m or d) groups by month/quarter/year/year-to-date and limits to the last 3/6/12 months or the current year. cmp compares the latest period with the previous one in columns. If you do not understand or cannot do it, return empty rows/cols/vals and explain in note. Never invent or calculate figures.');}
-  async function pvAiApply(o){
-    const u=U(), src=A.sources().some(s=>s.id===o.src)?o.src:(A.sources()[0]||{}).id||'', schema=pvAiSchema(src), ds=schema.dims, ms=schema.meas, dk=new Set(ds.map(x=>x.id)), mk=new Set(ms.map(x=>x.id)), bad={n:0}, uniq=(a,set,max)=>{const z=[];(Array.isArray(a)?a:[]).forEach(k=>{if(typeof k!=='string'||!set.has(k)||z.includes(k)||z.length>=max){bad.n++;return;}z.push(k);});return z;};if(o.src!==src)bad.n++;
-    let rows=uniq(o.rows,dk,4), cols=uniq(o.cols,dk,2).filter(k=>{if(rows.includes(k)){bad.n++;return false;}return true;}), vals=[];(Array.isArray(o.vals)?o.vals:[]).forEach(v=>{if(!v||!mk.has(v.m)||vals.some(x=>x.m===v.m)||vals.length>=6){bad.n++;return;} const x={m:v.m,agg:schema.aggs.includes(v.agg)?v.agg:'sum'};if(v.show&&v.show!=='val'){if(schema.shows.includes(v.show))x.show=v.show;else bad.n++;}vals.push(x);if(!schema.aggs.includes(v.agg))bad.n++;});
-    const fsel={}, validF=[];if(o.fsel&&typeof o.fsel==='object')Object.keys(o.fsel).forEach(k=>{const d=ds.find(x=>x.id===k), a=d&&Array.isArray(o.fsel[k])?o.fsel[k].filter(v=>d.values.includes(String(v))):[];if(!d||!a.length){bad.n++;return;}fsel[k]=[...new Set(a.map(String))];validF.push(k);});let fz=uniq(o.fz,dk,99);validF.forEach(k=>{if(!fz.includes(k))fz.push(k);});
-    const show=o.show==='pct'?'pct':'val';
-    const per={};if(o.per&&typeof o.per==='object')Object.keys(o.per).forEach(k=>{const d=ds.find(x=>x.id===k),x=o.per[k]||{};if(!d||!['m','d'].includes(d.period)||!(GRPS.includes(x.grp)||RELS.includes(x.rel))){bad.n++;return;}per[k]={grp:GRPS.includes(x.grp)?x.grp:undefined,rel:RELS.includes(x.rel)?x.rel:undefined};});
-    const cmpK=o.cmp&&typeof o.cmp==='object'&&cols.includes(o.cmp.k)&&(ds.find(x=>x.id===o.cmp.k)||{}).period?{k:o.cmp.k,a:'',b:''}:null;if(o.cmp&&!cmpK)bad.n++;
-    let sort=o.sort&&['label','val'].includes(o.sort.by)&&Number.isInteger(o.sort.i)&&o.sort.i>=0&&o.sort.i<(Array.isArray(o.vals)?o.vals.length:0)&&['asc','desc'].includes(o.sort.dir)?{by:o.sort.by,i:o.sort.i,dir:o.sort.dir}:null;if(sort&&sort.by==='val'){const requested=(Array.isArray(o.vals)?o.vals:[])[sort.i], i=vals.findIndex(v=>v.m===requested?.m);if(i<0)sort=null;else sort.i=i;}if(o.sort&&!sort)bad.n++;
-    let chart=SHOW().some(x=>x[0]===o.chart)?o.chart:null;if(o.chart&&!chart)bad.n++;let send=o.send=== 'panel'||schema.targets.some(t=>t.id===o.send)?o.send:null;
-    if(typeof o.send==='string'&&o.send.startsWith('new:')&&A.newTarget){send='new:'+o.send.slice(4).trim().slice(0,60);}else if(o.send&& !send)bad.n++;
-    if(!rows.length&&!cols.length&&!vals.length){A.alert(L(`La IA no propuso una configuración utilizable.${o.note?' '+o.note:''}`,`AI did not provide a usable configuration.${o.note?' '+o.note:''}`));return;}
-    const note=[String(o.note||''),bad.n?L(`Se ignoraron ${bad.n} elementos no válidos`,`Ignored ${bad.n} invalid items`):'',chart&&!send?L('Tipo de gráfico sugerido: ','Suggested chart type: ')+(SHOW().find(x=>x[0]===chart)||[])[1]:''].filter(Boolean).join(' ');
-    let target=send;if(send&&send.startsWith('new:')){const nm=send.slice(4).trim()||L('Análisis IA','AI analysis');if(!await A.confirm(L(`¿Crear la pestaña «${nm}» y enviarle este cuadro?`,`Create tab “${nm}” and send this table to it?`)))return;target='new:'+nm;}
-    Object.keys(per).forEach(k=>{if(per[k]&&per[k].grp&&per[k].grp!=='m'&&fsel[k]){delete fsel[k];bad.n++;}});const old=cfg();u.pvPrev={cfg:JSON.parse(JSON.stringify(old)),viewId:u.pvViewId||null};u.pv=pvNorm(Object.assign({},old,{src,rows,cols,vals,fz,fsel,flt:{},per,cmp:cmpK,show,sort,top:Math.round(Math.max(0,Math.min(1000,Number(o.top)||0))),rest:!!o.rest}));u.pvViewId=null;u.pvOpen=null;u.pvAi=u.pvAi||{};u.pvAi.note=note;delete u.pvAi.busy;u.pvChart=chart&&!send?chart:null;A.saveUi();A.render();
-    if(send){const V=S().views,base=String(o.name||L('Vista IA','AI view')).trim()||L('Vista IA','AI view');let name=base,n=2;while(V.some(v=>v.name===name))name=base+' ('+n+++')';const cur={id:uid(),name,cfg:JSON.parse(JSON.stringify(u.pv))};V.push(cur);u.pvViewId=cur.id;const card={id:uid(),k:'view',ref:cur.id,w:6,show:chart||'table'};
-      if(target==='panel'){const I=items(true);if(!I.some(i=>i.k==='view'&&i.ref===cur.id))I.push(card);}else{if(target.startsWith('new:'))target=A.newTarget(target.slice(4));A.sendTo(target,card,cur);}A.commit();A.toast(L(`Vista «${name}» aplicada y enviada`,`View “${name}” applied and sent`));}
+  K.pvAiParse = pvAiParse;
+  // configuración de una pieza propuesta por la IA → configuración válida del análisis (o null); bad cuenta y explica lo que se ignora
+  function pvAiCfg(o, src0, bad){
+    o = o && typeof o === 'object' ? o : {}; bad = bad || {n:0, why:[]};
+    const flag = w => { bad.n++; if (bad.why.length < 12) bad.why.push(w); };
+    const ss = A.sources(), src = ss.some(s => s.id === o.src) ? o.src : ss.some(s => s.id === src0) ? src0 : (ss[0] || {}).id || ''; if (o.src != null && o.src !== src) flag('src ' + o.src);
+    activeSrc = src;
+    const ds = dimsFor(src), ms = measFor(src), dk = new Set(ds.map(d => d[0])), mk = new Set(ms.map(m => m[0])), aggs = PV_AGG().map(a => a[0]), shows = PV_SHOW().map(a => a[0]);
+    const uniq = (a, max, what) => { const z = []; (Array.isArray(a) ? a : []).forEach(k => { if (typeof k !== 'string' || !dk.has(k)) return flag(what + ' ' + k); if (z.includes(k)) return; if (z.length >= max) return flag(what + ' > ' + max); z.push(k); }); return z; };
+    const rows = uniq(o.rows, 4, 'rows'), cols = uniq(o.cols, 2, 'cols').filter(k => rows.includes(k) ? (flag('rows/cols ' + k), false) : true);
+    const vals = []; (Array.isArray(o.vals) ? o.vals : []).forEach(v => { const m = v && (typeof v === 'string' ? v : v.m); if (!mk.has(m)) return flag('val ' + m); if (vals.some(x => x.m === m) || vals.length >= 6) return flag('val ' + m);
+      const x = {m, agg:v.agg && aggs.includes(v.agg) ? v.agg : 'sum'}; if (v.agg && !aggs.includes(v.agg)) flag('agg ' + v.agg);
+      if (v.show && v.show !== 'val'){ if (shows.includes(v.show)) x.show = v.show; else flag('show ' + v.show); } vals.push(x); });
+    if (!vals.length) return flag(L('sin valores', 'no values')), null;
+    const all = rowsOf(src), dv = new Map(), dvals = k => { if (!dv.has(k)){ const f = ds.find(d => d[0] === k)[2]; dv.set(k, new Set(all.map(r => { const v = f(r); return v == null ? '' : String(v); }))); } return dv.get(k); };
+    const per = {}; if (o.per && typeof o.per === 'object') Object.keys(o.per).forEach(k => { const x = o.per[k] || {}, g = dk.has(k) ? dgran(k, src) : null; if (g !== 'm' && g !== 'd') return flag('per ' + k);
+      const p = {}; if (GRPS.includes(x.grp)) p.grp = x.grp; if (RELS.includes(x.rel)) p.rel = x.rel; else { if (/^\d{4}-\d{2}$/.test(x.from || '')) p.from = x.from; if (/^\d{4}-\d{2}$/.test(x.to || '')) p.to = x.to; }
+      if (!Object.keys(p).length) return flag('per ' + k); per[k] = p; });
+    const selOk = (k, arr, what) => { if (!dk.has(k) || !Array.isArray(arr)) return flag(what + ' ' + k), null; const grp = per[k] && per[k].grp; if (grp === 'ytd') return flag(what + ' ytd ' + k), null;
+      const set = grp ? new Set([...dvals(k)].map(v => gk(v, grp))) : dvals(k), a = [...new Set(arr.map(String))].filter(v => set.has(v)); if (a.length < arr.length) flag(what + ' ' + k + ': ' + L('valores que no existen', 'values that do not exist')); return a.length ? a : null; };
+    const fz = uniq(o.fz, 6, 'fz').filter(k => !rows.includes(k) && !cols.includes(k)), fsel = {}, flt = {}, F0 = Object.assign({}, o.flt && typeof o.flt === 'object' ? o.flt : {});
+    if (o.fsel && typeof o.fsel === 'object') Object.keys(o.fsel).forEach(k => { if (rows.includes(k) || cols.includes(k)){ F0[k] = Object.assign({}, F0[k], {sel:o.fsel[k]}); return; } const a = selOk(k, o.fsel[k], 'fsel'); if (!a) return; fsel[k] = a; if (!fz.includes(k)) fz.push(k); });
+    Object.keys(F0).forEach(k => { const x = F0[k]; if (!x || typeof x !== 'object') return; if (!dk.has(k)) return flag('flt ' + k); if (!rows.includes(k) && !cols.includes(k) && !fz.includes(k)) fz.push(k); const f = {};
+      if (x.sel != null){ const a = selOk(k, x.sel, 'flt.sel'); if (a){ if (fz.includes(k)) fsel[k] = a; else f.sel = a; } }
+      if (x.lbl){ if (LOPS.includes(x.lbl.op) && String(x.lbl.txt || '').trim()) f.lbl = {op:x.lbl.op, txt:String(x.lbl.txt).slice(0, 80)}; else flag('flt.lbl ' + k); }
+      if (x.val){ if (!VOPS.includes(x.val.op)) flag('flt.val ' + k); else { const v = {m:mk.has(x.val.m) ? x.val.m : vals[0].m, op:x.val.op}; if (x.val.m && !mk.has(x.val.m)) flag('flt.val.m ' + x.val.m);
+        if (v.op === 'top' || v.op === 'bottom') v.n = Math.max(1, Math.min(1000, Math.floor(+x.val.n || 10))); else { v.a = x.val.a == null || x.val.a === '' || isNaN(+x.val.a) ? null : +x.val.a; if (v.op === 'between') v.b = x.val.b == null || x.val.b === '' || isNaN(+x.val.b) ? null : +x.val.b; }
+        f.val = v; } }
+      if (Object.keys(f).length) flt[k] = f; });
+    let cmpK = null; if (o.cmp && typeof o.cmp === 'object'){ if (cols.includes(o.cmp.k) && dgran(o.cmp.k, src)) cmpK = {k:o.cmp.k, a:'', b:''}; else flag('cmp ' + o.cmp.k); }
+    let sort = null; if (o.sort && typeof o.sort === 'object'){ if (['label', 'val'].includes(o.sort.by) && ['asc', 'desc'].includes(o.sort.dir)){ if (o.sort.by === 'label') sort = {by:'label', i:0, dir:o.sort.dir};
+      else { const want = (Array.isArray(o.vals) ? o.vals : [])[+o.sort.i || 0], wm = want && (typeof want === 'string' ? want : want.m), i = Math.max(0, vals.findIndex(v => v.m === wm)); sort = {by:'val', i, dir:o.sort.dir}; } } else flag('sort'); }
+    const rules = (Array.isArray(o.rules) ? o.rules : []).filter(r => { const okR = r && ROPS.includes(r.op) && RCOL.includes(r.c) && (!r.m || vals.some(v => v.m === r.m)); if (!okR) flag('rules'); return okR; });
+    return pvNorm({src, rows, cols, vals, fz, fsel, flt, per, cmp:cmpK, show:'val', sort, top:Math.round(Math.max(0, Math.min(1000, Number(o.top) || 0))), rest:!!o.rest, rules, heat:true, sub:true, q:'', fold:null});
   }
-  async function pvAiRun(){const u=U(),st=u.pvAi||(u.pvAi={q:'',note:''}),q=String(st.q||'').trim();delete st.busy;if(!q||pvAiBusy)return;pvAiBusy=true;A.render();try{const P=cfg(),schema=pvAiSchema(P.src),user=JSON.stringify({request:q,schema,current:{src:P.src,rows:P.rows,cols:P.cols,vals:P.vals.map(v=>({m:v.m,agg:v.agg,show:v.show||'val'})),fz:P.fz,per:P.per,cmp:P.cmp,sort:P.sort,top:P.top,rest:P.rest}});let r;if(pvAimock()){const d=schema.dims,m=schema.meas;r={text:JSON.stringify({src:P.src,rows:d.slice(0,1).map(x=>x.id),cols:d.slice(1,2).map(x=>x.id),vals:m.slice(0,1).map(x=>({m:x.id,agg:'sum'})),fz:[],fsel:{},show:'val',sort:{by:'val',i:0,dir:'desc'},top:5,rest:true,chart:'bar',send:null,name:'Vista IA (ejemplo)',note:'Configuración de ejemplo (modo aimock).'})};}else{if(!A.aiAsk)return; r=await A.aiAsk(pvAiPrompt(),user);}if(r===null)return;await pvAiApply(pvAiParse(r.text));}catch(e){A.alert(e&&e.message||String(e));}finally{pvAiBusy=false;delete st.busy;A.saveUi();A.render();}}
+  K.pvAiCfg = pvAiCfg;
+  // campos calculados pedidos por la IA: se dan de alta de forma temporal para construir y comprobar, y de verdad al aplicar
+  function pvAiCalcDefs(list, bad){
+    const out = [], map = Object.create(null), s = S(), flag = w => { bad.n++; if (bad.why.length < 12) bad.why.push(w); };
+    (Array.isArray(list) ? list : []).slice(0, 6).forEach(c => { if (!c || typeof c !== 'object') return; const name = String(c.name || '').trim().slice(0, 60), aid = String(c.id || name || '').trim();
+      let f0 = String(c.formula || c.f || '').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').trim(); if (!name || !f0) return flag('calc');
+      f0 = f0.replace(/\[([^\]]+)\]|[A-Za-z_]\w*/g, (t, b) => { const k = b != null ? b.trim() : t; return map[k] ? map[k] : t; });
+      const r = cfNormalize(f0, null); if (r.err) return flag('calc ' + name + ': ' + r.err);
+      const same = s.calc.find(x => x.f === r.f) || out.find(x => x.f === r.f), fmt = c.fmt === 'pct' || c.fmt === 'num' ? c.fmt : '';
+      const id = same ? same.id : 'cf_' + uid(); if (!same){ const d = {id, name, f:r.f}; if (fmt) d.fmt = fmt; out.push(d); s.calc.push(d); }
+      [aid, name, c.id].filter(Boolean).forEach(k => map[k] = id); });
+    out.forEach(d => { const i = s.calc.indexOf(d); if (i >= 0) s.calc.splice(i, 1); });
+    return {list:out, map};
+  }
+  function withTempCalc(list, fn){ const s = S(), added = []; (list || []).forEach(c => { if (!s.calc.some(x => x.id === c.id)){ const d = clone(c); s.calc.push(d); added.push(d); } });
+    try { return fn(); } finally { added.forEach(d => { const i = s.calc.indexOf(d); if (i >= 0) s.calc.splice(i, 1); }); } }
+  const remapM = (c, map) => { if (!c || typeof c !== 'object' || !map) return c; c = clone(c); const f = m => Object.prototype.hasOwnProperty.call(map, m) && typeof map[m] === 'string' ? map[m] : m;
+    if (Array.isArray(c.vals)) c.vals = c.vals.map(v => typeof v === 'string' ? f(v) : v && Object.assign({}, v, {m:f(v.m)}));
+    if (c.flt && typeof c.flt === 'object') Object.values(c.flt).forEach(x => { if (x && x.val && x.val.m) x.val.m = f(x.val.m); });
+    if (Array.isArray(c.rules)) c.rules.forEach(r => { if (r && r.m) r.m = f(r.m); }); return c; };
+  // resultado de una pieza, recortado: lo que ve la IA para comprobarla y redactar (nunca todas las filas)
+  function pieceSum(c){ const X = compute(c), T = viewTable(c, X), body = T.rows.filter(r => r.cls !== 'tot'), tot = T.rows.find(r => r.cls === 'tot'), cut = a => a.slice(0, 12).map(x => String(x ?? '').slice(0, 40));
+    const empty = !X.data.length || T.rows.every(r => r.c.slice(T.lead).every(x => x === ''));
+    return {head:cut(T.head), rows:body.slice(0, 8).map(r => cut(r.c)), total:tot ? cut(tot.c) : null, nRows:body.length, nCols:T.head.length, dataRows:X.data.length, empty}; }
+  function pieceBuild(p, map, src0, bad){
+    if (!p || typeof p !== 'object') return null; const c = pvAiCfg(remapM(p.config || p.cfg || p, map), src0, bad); if (!c) return null;
+    const ch = SHOW().some(x => x[0] === p.chart && x[0] !== 'table') ? p.chart : null, kind = p.kind === 'chart' || ch ? 'chart' : 'table';
+    return {title:String(p.title || p.name || '').trim().slice(0, 80) || L('Vista IA', 'AI view'), purpose:String(p.purpose || p.note || '').slice(0, 240), kind, chart:kind === 'chart' ? ch || 'col' : null, cfg:c, sum:pieceSum(c)};
+  }
+  // piezas por petición: 4, o 3 con «Pensar más» (cada pieza alarga la comprobación)
+  const aiMaxP = () => U().pvAiThink ? 3 : 4;
+  function normPlan(o){ o = o && typeof o === 'object' ? o : {};
+    // compatibilidad: una sola configuración (formato anterior) → una pieza
+    let pieces = Array.isArray(o.pieces) ? o.pieces : (o.rows || o.vals) ? [{kind:o.chart ? 'chart' : 'table', chart:o.chart, title:o.name, purpose:o.note, config:o}] : [];
+    const qs = (Array.isArray(o.questions) ? o.questions : []).map(q => typeof q === 'string' ? {q} : q).filter(q => q && String(q.q || q.question || '').trim()).slice(0, 3)
+      .map(q => ({q:String(q.q || q.question).slice(0, 240), options:(Array.isArray(q.options) ? q.options : []).map(x => String(x).slice(0, 80)).filter(Boolean).slice(0, 6)}));
+    return {understanding:String(o.understanding || o.note || '').slice(0, 600), questions:qs, pieces:pieces.slice(0, aiMaxP()), calc:Array.isArray(o.calc) ? o.calc : [], tab:String(o.tab || '').trim().slice(0, 40), narrative:String(o.narrative_plan || '').slice(0, 400)};
+  }
+  function pvAiBuild(plan, src0){ const bad = {n:0, why:[]}, cd = pvAiCalcDefs(plan.calc, bad), pieces = withTempCalc(cd.list, () => plan.pieces.map(p => pieceBuild(p, cd.map, src0, bad)).filter(Boolean)); cfg(); return {pieces, calc:cd.list, map:cd.map, bad}; }
+  K.pvAiBuild = pvAiBuild; K.normPlan = normPlan;
+  // correcciones de la comprobación: [{piece, config, chart, title, why}]
+  function pvAiFix(B, fixes, src0){ let n = 0;
+    withTempCalc(B.calc, () => (Array.isArray(fixes) ? fixes : []).slice(0, 6).forEach(fx => { const i = +(fx && fx.piece); const p = B.pieces[i]; if (!p || !fx.config) return;
+      const nb = pieceBuild(Object.assign({kind:p.kind, chart:fx.chart || p.chart, title:fx.title || p.title, purpose:p.purpose}, {config:fx.config}), B.map, src0, B.bad); if (!nb) return;
+      nb.fixed = String(fx.why || L('corregida por la IA', 'fixed by AI')).slice(0, 200); B.pieces[i] = nb; n++; }));
+    cfg(); return n; }
+  K.pvAiFix = pvAiFix;
+  const pieceOut = (p, i) => ({piece:i, title:p.title, kind:p.kind, chart:p.chart, purpose:p.purpose, config:{src:p.cfg.src, rows:p.cfg.rows, cols:p.cfg.cols, vals:p.cfg.vals, fz:p.cfg.fz, fsel:p.cfg.fsel, flt:p.cfg.flt, per:p.cfg.per, cmp:p.cfg.cmp, sort:p.cfg.sort, top:p.cfg.top, rest:p.cfg.rest, rules:p.cfg.rules}, result:p.sum});
+  const AI_STEPS = () => [['plan', L('Planificando', 'Planning')], ['build', L('Construyendo', 'Building')], ['check', L('Comprobando', 'Checking')], ['write', L('Redactando', 'Writing')]];
+  function aiGuideSys(sys){ let notes = ''; try { notes = A.aiGuide ? String(A.aiGuide() || '') : typeof state !== 'undefined' && state && typeof state.aiGuide === 'string' ? state.aiGuide : ''; } catch(e){}
+    try { if (typeof aiGuide === 'function') return aiGuide(sys, notes); } catch(e){} return notes.trim() ? sys + '\n\n' + L('Pautas del usuario (prioritarias):', 'User guidelines (take priority):') + '\n' + notes.trim() : sys; }
+  function pvAiPlanPrompt(){ return L(`Eres un analista financiero experto que prepara análisis con la tabla dinámica de una app. Recibes la petición del usuario (request), el perfil de los datos (profile: fuentes, dimensiones con sus valores y periodos disponibles, medidas con formato, total y rango, campos calculados, vistas guardadas y destinos), la configuración actual y, si las hay, respuestas a tus preguntas (answers). Piensa qué necesita de verdad el usuario y diseña de 1 a ${aiMaxP()} piezas (tablas y gráficos) que lo respondan bien, cada una con un propósito distinto. Responde SOLO con un objeto JSON, sin texto alrededor:
+{"understanding":"<qué has entendido, 1-2 frases>","questions":[{"q":"<pregunta>","options":["<opción>"]}],"pieces":[{"kind":"table|chart","title":"<título corto>","purpose":"<qué muestra y por qué>","chart":"col|stack|bar|line|area|pie|null","config":{…}}],"calc":[{"id":"<id nuevo>","name":"<nombre>","formula":"<fórmula>","fmt":"|num|pct"}],"tab":"<nombre corto para una pestaña nueva>","narrative_plan":"<qué contará el comentario final>"}
+Reglas:
+- questions: solo si la petición es ambigua de verdad y la respuesta cambia el análisis (qué periodo, qué medida, qué sociedad…); máximo 3, con opciones concretas sacadas del perfil. Si hay answers, no vuelvas a preguntar. Aunque preguntes, propón las piezas con la opción más probable.
+- config: {"src":"<id fuente>","rows":["<dim>"],"cols":["<dim>"],"vals":[{"m":"<medida>","agg":"sum|avg|min|max|cnt","show":"val|pct|pctRow|pctCol|diff|diffPct|yoy|yoyPct|run|rank"}],"fz":["<dim>"],"fsel":{"<dim de fz>":["<valor exacto>"]},"flt":{"<dim de rows o cols>":{"sel":["<valor exacto>"],"lbl":{"op":"has|not|starts|eq","txt":"<texto>"},"val":{"m":"<medida>","op":"gt|lt|between|top|bottom","a":0,"b":0,"n":10}}},"per":{"<dim de periodo>":{"grp":"m|q|y|ytd","rel":"l3|l6|l12|cy","from":"AAAA-MM","to":"AAAA-MM"}},"cmp":{"k":"<dim de periodo que esté en cols>"},"sort":{"by":"label|val","i":0,"dir":"asc|desc"},"top":0,"rest":false,"rules":[{"m":"<medida o vacío = todas>","op":"gt|lt|between|neg|pos","a":0,"b":0,"c":"g|a|r"}]}. Usa solo ids y valores exactos del perfil y omite lo que no haga falta. Máximo 4 dims en rows, 2 en cols y 6 valores.
+- Gráficos: la primera dim de rows da las categorías y la primera de cols (o los valores) las series. Para evolución pon el periodo en rows con line o col; para reparto, pie con 8 categorías como mucho (usa top y rest); para rankings, bar.
+- per: agrupa (m mes, q trimestre, y año, ytd acumulado del año) y limita (rel l3/l6/l12 últimos meses o cy año en curso, o from/to); solo en dims con "period" m o d. Si el usuario pide meses concretos, usa from/to o flt.sel con valores exactos.
+- show: pct % del total, pctRow/pctCol % de la fila/columna, diff/diffPct diferencia o % de variación con el periodo anterior (el periodo debe estar en cols o rows), yoy/yoyPct frente al mismo periodo del año anterior, run acumulado, rank ranking.
+- cmp: columnas Actual | Anterior | Diferencia | % del último periodo frente al anterior.
+- flt.val top/bottom deja los N elementos mayores/menores de esa dim; top + rest muestra los N primeros (según sort) y agrupa el resto.
+- rules: colores por umbral sobre la cifra que se ve; los porcentajes en unidades de % (-10 = −10 %); c: g verde, a ámbar, r rojo.
+- calc: solo si hacen falta (p. ej. margen = resultado / venta con fmt pct); la fórmula usa ids de medidas, + - * / y paréntesis; después úsalo en vals con el id que le des.
+Ejemplos: «ventas por mes de 2025» → rows ["<mes>"], vals [{"m":"<venta>"}], per {"<mes>":{"grp":"m","from":"2025-01","to":"2025-12"}}, chart col. «variación con el mes anterior por cuenta, en rojo si cae más de un 10 %» → rows ["<cuenta>"], cols ["<mes>"], vals [{"m":"<importe>","show":"diffPct"}], per {"<mes>":{"rel":"l3"}}, rules [{"op":"lt","a":-10,"c":"r"}]. «las 10 cuentas con más gasto» → rows ["<cuenta>"], sort {"by":"val","i":0,"dir":"desc"}, top 10, rest true.
+No inventes ni calcules cifras: la app calculará cada pieza y te enseñará el resultado para que lo compruebes.`,
+`You are an expert financial analyst who builds analyses with an app's pivot table. You get the user's request, the data profile (sources, dimensions with values and available periods, measures with format, total and range, calculated fields, saved views and destinations), the current configuration and, if any, answers to your questions. Think about what the user really needs and design 1 to ${aiMaxP()} pieces (tables and charts) that answer it well, each with a different purpose. Reply ONLY with one JSON object, no surrounding text:
+{"understanding":"<what you understood, 1-2 sentences>","questions":[{"q":"<question>","options":["<option>"]}],"pieces":[{"kind":"table|chart","title":"<short title>","purpose":"<what it shows and why>","chart":"col|stack|bar|line|area|pie|null","config":{…}}],"calc":[{"id":"<new id>","name":"<name>","formula":"<formula>","fmt":"|num|pct"}],"tab":"<short name for a new tab>","narrative_plan":"<what the final comment will say>"}
+Rules:
+- questions: only if the request is truly ambiguous and the answer changes the analysis; at most 3, with concrete options from the profile. If answers are given, do not ask again. Even when asking, propose the pieces with the most likely option.
+- config: {"src":"<source id>","rows":["<dim>"],"cols":["<dim>"],"vals":[{"m":"<measure>","agg":"sum|avg|min|max|cnt","show":"val|pct|pctRow|pctCol|diff|diffPct|yoy|yoyPct|run|rank"}],"fz":["<dim>"],"fsel":{"<fz dim>":["<exact value>"]},"flt":{"<rows or cols dim>":{"sel":["<exact value>"],"lbl":{"op":"has|not|starts|eq","txt":"<text>"},"val":{"m":"<measure>","op":"gt|lt|between|top|bottom","a":0,"b":0,"n":10}}},"per":{"<period dim>":{"grp":"m|q|y|ytd","rel":"l3|l6|l12|cy","from":"YYYY-MM","to":"YYYY-MM"}},"cmp":{"k":"<period dim in cols>"},"sort":{"by":"label|val","i":0,"dir":"asc|desc"},"top":0,"rest":false,"rules":[{"m":"<measure or empty = all>","op":"gt|lt|between|neg|pos","a":0,"b":0,"c":"g|a|r"}]}. Use only ids and exact values from the profile; omit what is not needed. At most 4 dims in rows, 2 in cols and 6 values.
+- Charts: the first rows dim gives the categories and the first cols dim (or the values) the series. For trends put the period in rows with line or col; for shares, pie with at most 8 categories (use top and rest); for rankings, bar.
+- per groups (m month, q quarter, y year, ytd year to date) and limits (rel l3/l6/l12 last months or cy current year, or from/to); only dims with "period" m or d.
+- show: pct % of total, pctRow/pctCol % of row/column, diff/diffPct difference or % change from the previous period (the period must be in cols or rows), yoy/yoyPct versus the same period last year, run running total, rank.
+- cmp: Current | Previous | Difference | % columns for the latest period versus the previous one.
+- flt.val top/bottom keeps the N largest/smallest items of that dim; top + rest shows the first N (by sort) and groups the rest.
+- rules: threshold colours on the displayed figure; percentages in % units (-10 = −10 %); c: g green, a amber, r red.
+- calc: only if needed (e.g. margin = profit / revenue with fmt pct); the formula uses measure ids, + - * / and parentheses; then use it in vals with the id you gave it.
+Never invent or calculate figures: the app will compute each piece and show you the result so you can check it.`); }
+  function pvAiCheckPrompt(){ return L(`Eres un revisor exigente de análisis financieros. Recibes la petición del usuario, lo que se entendió, el perfil de los datos y el resultado real de cada pieza ya calculada por la app (cabeceras, primeras filas, fila de total, nº de filas, si está vacía). Comprueba que cada pieza responde a la petición y tiene sentido: no vacía, periodo y medidas correctos, orden, top y agrupación adecuados, gráfico apropiado. Responde SOLO con JSON: {"fixes":[{"piece":<índice>,"config":{<configuración completa corregida, mismo formato que el plan>},"chart":"<tipo>|null","title":"<título>","why":"<motivo breve>"}],"comment":"<comentario>"}. Corrige solo lo necesario (fixes vacío si todo está bien). comment: comentario para el usuario, de 3 a 8 frases o viñetas con «- », que explique qué muestran las piezas y lo más relevante, citando cifras exactamente como aparecen en los resultados. No inventes cifras ni hagas cálculos que no estén en los resultados.`,
+`You are a demanding reviewer of financial analyses. You get the user's request, what was understood, the data profile and the real result of each piece already computed by the app (headers, first rows, total row, number of rows, whether it is empty). Check that each piece answers the request and makes sense: not empty, right period and measures, suitable sort, top and grouping, appropriate chart. Reply ONLY with JSON: {"fixes":[{"piece":<index>,"config":{<full corrected configuration, same format as the plan>},"chart":"<type>|null","title":"<title>","why":"<short reason>"}],"comment":"<comment>"}. Fix only what is needed (empty fixes if all is fine). comment: a comment for the user, 3 to 8 sentences or "- " bullets, explaining what the pieces show and the key points, quoting figures exactly as they appear in the results. Never invent figures or calculate anything not in the results.`); }
+  function pvAiWritePrompt(){ return L(`Redacta el comentario que acompañará a estas tablas y gráficos en un informe financiero. Recibes la petición del usuario y el resultado real de cada pieza. Responde SOLO con JSON: {"title":"<título corto>","comment":"<texto>"}. El texto: de 3 a 8 frases o viñetas con «- », claro y profesional, con las cifras exactamente como aparecen en los resultados (con su formato), destacando lo relevante (mayores importes, variaciones, concentración, tendencias). No inventes cifras ni hagas cálculos que no estén en los resultados.`,
+`Write the comment that will accompany these tables and charts in a financial report. You get the user's request and the real result of each piece. Reply ONLY with JSON: {"title":"<short title>","comment":"<text>"}. The text: 3 to 8 sentences or "- " bullets, clear and professional, quoting figures exactly as they appear in the results (with their format), highlighting what matters (largest amounts, changes, concentration, trends). Never invent figures or calculate anything not in the results.`); }
+  // simulación (?aimock): plan con 3 piezas (una sale vacía), una pregunta, una corrección y un comentario con las cifras reales
+  function pvAiMock(kind, pl){
+    if (kind === 'plan'){ const pr = pl.profile.current, ds = pr.dims, ms = pr.meas.filter(m => !m.calc);
+      const cat = ds.find(d => d.type === 'text' && d.n >= 2 && d.n <= 80) || ds.find(d => d.type === 'text') || ds[0], per = ds.find(d => d.period === 'm' || d.period === 'd'), m0 = (ms.find(m => m.fmt === 'money') || ms[0] || pr.meas[0] || {}).id;
+      if (!cat || !m0) return {understanding:'Sin datos suficientes (aimock).', pieces:[]};
+      const last12 = pl.answers && pl.answers.some(a => /12/.test(a.a || '')), pieces = [
+        {kind:'table', title:`${cat.label}${per ? ' por trimestre' : ''}`, purpose:'Reparto por ' + cat.label + (per ? ' y su evolución trimestral' : ''), config:{src:pr.id, rows:[cat.id], cols:per ? [per.id] : [], vals:[{m:m0, agg:'sum'}], per:per ? {[per.id]:Object.assign({grp:'q'}, last12 ? {rel:'l12'} : {})} : undefined, rules:[{op:'neg', c:'r'}]}},
+        {kind:'chart', chart:'bar', title:`Top 5 · ${cat.label}`, purpose:'Los cinco mayores y el resto', config:{src:pr.id, rows:[cat.id], vals:[{m:m0, agg:'sum'}], sort:{by:'val', i:0, dir:'desc'}, top:5, rest:true}},
+        {kind:'table', title:'Partidas destacadas', purpose:'Elementos con importe muy alto', config:{src:pr.id, rows:[cat.id], vals:[{m:m0, agg:'sum'}], flt:{[cat.id]:{val:{m:m0, op:'gt', a:1e15}}}}}];
+      return {understanding:`Análisis de ${pr.meas.find(m => m.id === m0).label} por ${cat.label} (modo aimock).`, questions:pl.answers ? [] : [{q:'¿Qué periodo quieres analizar?', options:['Últimos 12 meses', 'Todo el periodo']}], pieces, tab:'Análisis IA', narrative_plan:'Resumen de los mayores importes.'}; }
+    const said = ps => ps.map(p => { const r = p.result, t = r.total || r.rows[0] || []; return `- ${p.title}: ${r.nRows} ${r.nRows === 1 ? 'fila' : 'filas'}${t.length > 1 ? `; ${r.total ? 'total' : r.rows[0][0]} ${t[t.length - 1]}` : ''}${r.rows[0] && r.total ? `; primera: ${r.rows[0][0] || r.rows[0][1]} (${r.rows[0][r.rows[0].length - 1]})` : ''}.`; }).join('\n');
+    if (kind === 'check'){ const fixes = pl.pieces.filter(p => p.result.empty).map(p => ({piece:p.piece, config:Object.assign({}, p.config, {flt:{}, sort:{by:'val', i:0, dir:'desc'}, top:10, rest:false}), title:'Las 10 mayores partidas', why:'Salía vacía: el filtro de importe no dejaba ninguna fila; se muestran las 10 mayores.'}));
+      return {fixes, comment:`Comentario de ejemplo (aimock) con las cifras calculadas:\n${said(pl.pieces)}`}; }
+    return {title:'Comentario de la IA', comment:`Comentario de ejemplo (aimock) de las piezas elegidas:\n${said(pl.pieces)}`};
+  }
+  let aiTok = 0;
+  const AIST = () => { const u = U(); return u.pvAi || (u.pvAi = {q:'', note:''}); };
+  async function aiCall(kind, system, payload, tok){
+    const st = AIST(); let o;
+    if (pvAimock()){ await new Promise(r => setTimeout(r, 350)); o = pvAiMock(kind, clone(payload)); }
+    else { if (!A.aiAsk) throw new Error(L('La IA no está disponible en esta app.', 'AI is not available in this app.'));
+      const opts = {}; if (U().pvAiThink){ opts.think = true; opts.budget = kind === 'plan' ? 8192 : 4096; }   /* comprobar/redactar con menos presupuesto: Apps Script corta a los 60 s */ if (st.prov) opts.provider = st.prov;
+      const r = await A.aiAsk(aiGuideSys(system), JSON.stringify(payload), opts); if (r === null || tok !== aiTok) return null; if (r.provider) st.prov = r.provider; o = pvAiParse(r.text); }
+    return tok === aiTok ? o : null;
+  }
+  const CANCEL = {};
+  // mode: undefined = petición nueva, 'answer' = con las respuestas, 'skip' = seguir sin responder
+  async function pvAiRun(mode){
+    const u = U(), st = AIST(), q = String(st.q || '').trim(); if (!q || pvAiBusy) return;
+    const tok = ++aiTok; pvAiBusy = true; st.note = ''; delete st.busy;
+    if (!mode){ st.plan = null; st.ask = null; st.round = 0; st.build = null; st.prov = null; }
+    const step = s => { if (tok !== aiTok) throw CANCEL; st.step = s; A.render(); };
+    try {
+      step('plan');
+      const P = cfg(), src0 = P.src, profile = pvAiProfile(src0), answers = mode === 'answer' && st.ask ? st.ask.map(x => ({q:x.q, a:String(x.a || '').trim()})).filter(x => x.a) : null;
+      const pl = {request:q, profile, current:{src:P.src, rows:P.rows, cols:P.cols, vals:P.vals, fz:P.fz, fsel:P.fsel, flt:P.flt, per:P.per, cmp:P.cmp, sort:P.sort, top:P.top, rest:P.rest, rules:P.rules}};
+      if (answers && answers.length) pl.answers = answers; if (mode && st.plan) pl.previous = {understanding:st.plan.understanding, questions:st.plan.questions};
+      let plan; if (mode === 'skip' && st.pending) plan = st.pending;   // «Seguir sin responder»: el plan propuesto ya trae piezas con la opción más probable
+      else { const raw = await aiCall('plan', pvAiPlanPrompt(), pl, tok); if (!raw) return; plan = normPlan(raw); }
+      st.plan = {understanding:plan.understanding, questions:plan.questions};
+      if (plan.questions.length && !mode && st.round < 1){ st.ask = plan.questions.map(x => ({q:x.q, options:x.options, a:''})); st.round = 1; st.pending = plan; return; }
+      st.ask = null; delete st.pending;
+      if (!plan.pieces.length){ st.note = plan.understanding || L('La IA no propuso ninguna tabla ni gráfico.', 'AI did not propose any table or chart.'); return; }
+      step('build'); const B = pvAiBuild(plan, src0);
+      if (!B.pieces.length){ st.note = L('La IA no propuso una configuración utilizable.', 'AI did not provide a usable configuration.') + (B.bad.why.length ? ' (' + B.bad.why.slice(0, 4).join('; ') + ')' : ''); return; }
+      B.checked = false; B.comment = '';
+      for (let round = 0; round < 2; round++){ step('check');
+        let res = null; try { res = await aiCall('check', pvAiCheckPrompt(), {request:q, understanding:plan.understanding, profile, pieces:B.pieces.map(pieceOut)}, tok); } catch(e){ if (e === CANCEL) throw e; A.toast(L('No se pudo comprobar el resultado: ', 'Could not check the result: ') + (e.message || e)); break; }
+        if (!res) { if (tok !== aiTok) return; break; }
+        B.comment = String(res.comment || '').slice(0, 4000); const fx = Array.isArray(res.fixes) ? res.fixes : [];
+        if (!fx.length){ B.checked = true; break; }
+        if (!pvAiFix(B, fx, src0)) { B.checked = true; break; } }
+      st.build = {understanding:plan.understanding, tab:plan.tab, pieces:B.pieces, calc:B.calc, comment:B.comment, checked:B.checked, bad:B.bad};
+      st.sel = B.pieces.map(() => true); st.dest = st.dest && (st.dest === 'panel' || st.dest === 'only' || st.dest === 'new' && A.newTarget || A.targets && A.targets().some(t => t.id === st.dest)) ? st.dest : A.newTarget ? 'new' : 'panel';
+      st.tab = plan.tab || q.slice(0, 40); st.withNote = st.withNote !== false; st.peek = null;
+    } catch(e){ if (e !== CANCEL && tok === aiTok) A.alert(e && e.message || String(e)); }
+    finally { if (tok === aiTok){ pvAiBusy = false; st.step = ''; A.saveUi(); A.render(); } }
+  }
+  K.pvAiRun = pvAiRun;
+  // aplica las piezas marcadas: campos calculados, una vista por pieza, tarjetas en el destino y comentario; un solo «Deshacer»
+  async function pvAiApplyPlan(){
+    const u = U(), st = AIST(), B = st.build; if (!B || pvAiBusy) return;
+    const pcs = B.pieces.filter((p, i) => st.sel[i] !== false); if (!pcs.length) return A.alert(L('Marca al menos una pieza.', 'Tick at least one piece.'));
+    let dest = st.dest || 'panel'; if (dest === 'new' && !A.newTarget || dest !== 'panel' && dest !== 'only' && dest !== 'new' && !(A.targets && A.targets().some(t => t.id === dest))) dest = 'panel';
+    let note = '', title = L('Comentario de la IA', 'AI comment');
+    if (st.withNote !== false && dest !== 'only'){
+      if (B.checked && B.comment && pcs.length === B.pieces.length) note = B.comment;
+      else { const tok = ++aiTok; pvAiBusy = true; st.step = 'write'; A.render();
+        try { const r = await aiCall('write', pvAiWritePrompt(), {request:st.q, understanding:B.understanding, pieces:pcs.map(p => pieceOut(p, B.pieces.indexOf(p)))}, tok); if (tok !== aiTok) return; if (r){ note = String(r.comment || r.text || '').slice(0, 4000); if (r.title) title = String(r.title).slice(0, 80); } }
+        catch(e){ note = B.comment || ''; A.toast(L('No se pudo redactar el comentario: ', 'Could not write the comment: ') + (e.message || e)); }
+        finally { if (tok === aiTok){ pvAiBusy = false; st.step = ''; } } } }
+    const s = S(), rec = {cfg:clone(cfg()), viewId:u.pvViewId || null, views:[], calc:[], cards:[], sent:null};
+    const used = new Set(pcs.flatMap(p => [...p.cfg.vals.map(v => v.m), ...p.cfg.rules.map(r => r.m), ...Object.values(p.cfg.flt).map(x => x.val && x.val.m)]));
+    const need = new Set(); const addDeps = id => { const c = B.calc.find(x => x.id === id); if (!c || need.has(id)) return; need.add(id); cfParse(c.f).refs.forEach(addDeps); }; used.forEach(addDeps);
+    B.calc.filter(c => need.has(c.id) && !s.calc.some(x => x.id === c.id)).forEach(c => { s.calc.push(clone(c)); rec.calc.push(c.id); });
+    const V = s.views, mkName = base => { let name = base, n = 2; while (V.some(v => v.name === name)) name = `${base} (${n++})`; return name; };
+    const made = pcs.map(p => { const v = {id:uid(), name:mkName(p.title), cfg:clone(pvNorm(clone(p.cfg)))}; V.push(v); rec.views.push(v.id); return {v, p}; });
+    const cards = made.map(({v, p}) => ({id:uid(), k:'view', ref:v.id, w:p.kind === 'chart' ? 6 : p.sum && p.sum.nCols > 6 ? 12 : 6, show:p.kind === 'chart' ? p.chart || 'col' : 'table'}));
+    if (note) cards.unshift({id:uid(), k:'note', title, text:note, w:12, aiq:true});
+    let where = L('vistas guardadas', 'saved views');
+    if (dest === 'panel'){ const I = items(true); cards.forEach(c => I.push(c)); rec.cards = cards.map(c => c.id); where = L('el Panel', 'the Dashboard'); }
+    else if (dest !== 'only'){ let id = dest; if (dest === 'new'){ id = A.newTarget(String(st.tab || '').trim() || L('Análisis IA', 'AI analysis')); }
+      const tn = ((A.targets ? A.targets() : []).find(t => t.id === id) || {}).name || ''; cards.forEach((c, i) => A.sendTo(id, c, (made[note ? i - 1 : i] || {}).v)); rec.sent = {target:id, ids:cards.map(c => c.id), newTab:dest === 'new'}; where = `«${tn}»`; }
+    u.pv = pvNorm(clone(made[0].v.cfg)); u.pvViewId = made[0].v.id; u.pvOpen = null; u.pvPrev = rec;
+    st.note = L(`Aplicadas ${made.length} ${made.length === 1 ? 'pieza' : 'piezas'} en ${where}${note ? ' con comentario' : ''}.`, `Applied ${made.length} ${made.length === 1 ? 'piece' : 'pieces'} to ${where}${note ? ' with a comment' : ''}.`);
+    st.build = null; st.ask = null; A.saveUi(); A.commit(); A.toast(st.note);
+  }
+  function pvAiUndo(){
+    const u = U(), rec = u.pvPrev; if (!rec) return; const s = S(), drop = (arr, f) => { if (!Array.isArray(arr)) return; for (let i = arr.length - 1; i >= 0; i--) if (f(arr[i])) arr.splice(i, 1); };
+    u.pv = pvNorm(clone(rec.cfg)); u.pvViewId = rec.viewId || null; let ch = false;
+    if (rec.views && rec.views.length){ drop(s.views, v => rec.views.includes(v.id)); drop(s.panel.items, i => i.k === 'view' && rec.views.includes(i.ref)); ch = true; }
+    if (rec.calc && rec.calc.length){ drop(s.calc, c => rec.calc.includes(c.id)); ch = true; }
+    if (rec.cards && rec.cards.length){ drop(s.panel.items, i => rec.cards.includes(i.id)); ch = true; }
+    if (rec.sent && A.unsend){ A.unsend(rec.sent.target, rec.sent.ids, rec.sent.newTab); ch = true; }
+    delete u.pvPrev; AIST().note = ''; A.saveUi(); if (ch) A.commit(); else A.render();
+  }
+  K.pvAiApplyPlan = pvAiApplyPlan; K.pvAiUndo = pvAiUndo;
+  // bloque «✨ Pedir a la IA» del análisis
+  function pvAiBar(u){
+    const st = AIST(), busy = pvAiBusy, steps = AI_STEPS(), si = steps.findIndex(x => x[0] === st.step);
+    let h = `<div class="pvAi"><div class="row"><b>${L('✨ Pedir a la IA', '✨ Ask AI')}</b><input class="cell" data-ai-ask placeholder="${esc(L('p. ej. gasto por cuenta y mes de 2025, las 10 mayores en gráfico y la variación con el mes anterior en rojo si cae más de un 10 %', 'e.g. spend by account and month in 2025, top 10 as a chart and the change from the previous month in red if it drops more than 10 %'))}" value="${esc(st.q || '')}" ${busy ? 'disabled' : ''}>
+      <label class="row tag pvAiThink" title="${esc(L('La IA dedica más tiempo a razonar (Gemini): tarda más pero elabora mejor el análisis', 'The AI spends more time reasoning (Gemini): slower but a more elaborate analysis'))}"><input type="checkbox" data-aithink ${u.pvAiThink ? 'checked' : ''}> ${L('Pensar más', 'Think more')}</label>
+      ${busy ? `<button data-kit="pvAiStop">${L('Cancelar', 'Cancel')}</button>` : `<button class="primary" data-kit="pvAi">${L('Pedir', 'Ask')}</button>`}</div>`;
+    if (busy) h += `<div class="pvAiSteps"><span class="pvAiSpin"></span><b>${u.pvAiThink ? L('Pensando a fondo…', 'Thinking hard…') : L('Pensando…', 'Thinking…')}</b>${steps.map(([k, l], i) => `<span class="${i === si ? 'on' : i < si ? 'done' : ''}">${i < si ? '✓ ' : ''}${esc(l)}</span>`).join('<i>→</i>')}</div>`;
+    else if (st.ask){ h += `<div class="pvAiQ">${st.plan && st.plan.understanding ? `<p class="tag">${esc(st.plan.understanding)}</p>` : ''}<b>${L('Antes de seguir, la IA pregunta:', 'Before going on, the AI asks:')}</b>
+      ${st.ask.map((x, i) => `<div class="pvAiQi"><div>${esc(x.q)}</div><div class="row" style="flex-wrap:wrap">${x.options.map(o => `<label class="row"><input type="radio" name="pvaiq${i}" data-aiq="${i}" value="${esc(o)}" ${x.a === o ? 'checked' : ''}> ${esc(o)}</label>`).join('')}
+        <input class="cell" data-aiqt="${i}" placeholder="${esc(x.options.length ? L('u otra respuesta…', 'or another answer…') : L('Tu respuesta…', 'Your answer…'))}" value="${esc(x.options.includes(x.a) ? '' : x.a || '')}" style="width:220px"></div></div>`).join('')}
+      <div class="row"><button class="primary" data-kit="pvAiAns">${L('Responder y seguir', 'Answer and continue')}</button><button data-kit="pvAiSkip">${L('Seguir sin responder', 'Continue without answering')}</button><button data-kit="pvAiDrop">${L('Descartar', 'Discard')}</button></div></div>`; }
+    else if (st.build){ const B = st.build, n = B.pieces.filter((p, i) => st.sel[i] !== false).length, tg = A.targets ? A.targets() : [];
+      const dopt = [['panel', L('Panel', 'Dashboard')], ...tg.map(t => [t.id, L('Pestaña: ', 'Tab: ') + t.name]), ...(A.newTarget ? [['new', L('Pestaña nueva…', 'New tab…')]] : []), ['only', L('Solo como vistas del análisis', 'Only as analysis views')]];
+      const peek = i => { const r = B.pieces[i].sum; return `<tr class="pvAiPeek"><td></td><td colspan="4"><div class="tw"><table class="dtbl"><thead><tr>${r.head.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${r.rows.map(x => `<tr>${x.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}${r.total ? `<tr class="tot">${r.total.map(c => `<td>${esc(c)}</td>`).join('')}</tr>` : ''}</tbody></table></div>${r.nRows > r.rows.length ? `<span class="tag">${L(`Primeras ${r.rows.length} de ${r.nRows} filas`, `First ${r.rows.length} of ${r.nRows} rows`)}</span>` : ''}</td></tr>`; };
+      h += `<div class="pvAiPlan">${B.understanding ? `<p class="tag">${esc(B.understanding)}</p>` : ''}<table class="pvAiP"><tbody>${B.pieces.map((p, i) => `<tr><td><input type="checkbox" data-aisel="${i}" ${st.sel[i] !== false ? 'checked' : ''}></td>
+        <td><b>${p.kind === 'chart' ? '📊' : '▦'} ${esc(p.title)}</b>${p.kind === 'chart' ? ` <span class="tag">(${esc((SHOW().find(x => x[0] === p.chart) || [0, ''])[1])})</span>` : ''}${p.purpose ? `<div class="tag">${esc(p.purpose)}</div>` : ''}</td>
+        <td class="tag">${p.sum.empty ? `<span class="pvAiWarn">⚠ ${L('sale vacía', 'empty')}</span>` : `${p.sum.nRows} ${L('filas', 'rows')} · ${p.sum.nCols} ${L('columnas', 'columns')}`}</td>
+        <td class="tag">${p.fixed ? `<span class="pvAiFix">✓ ${L('Corregida', 'Fixed')}: ${esc(p.fixed)}</span>` : ''}</td><td><button class="ghost" data-kit="pvAiPeek" data-i="${i}">${st.peek === i ? L('Ocultar', 'Hide') : L('Ver', 'Preview')}</button></td></tr>${st.peek === i ? peek(i) : ''}`).join('')}</tbody></table>
+        ${B.bad && B.bad.n ? `<p class="tag">${L(`Se ignoraron ${B.bad.n} elementos no válidos`, `Ignored ${B.bad.n} invalid items`)}${B.bad.why.length ? ': ' + esc(B.bad.why.slice(0, 5).join('; ')) : ''}.</p>` : ''}
+        <div class="row pvAiDest" style="flex-wrap:wrap"><label class="row tag">${L('Destino', 'Destination')} <select class="cell" data-aidest style="width:auto">${dopt.map(([v, l]) => `<option value="${esc(v)}" ${st.dest === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+          ${st.dest === 'new' ? `<input class="cell" data-aitab value="${esc(st.tab || '')}" placeholder="${esc(L('Nombre de la pestaña', 'Tab name'))}" style="width:200px">` : ''}
+          ${st.dest !== 'only' ? `<label class="row tag"><input type="checkbox" data-aicmt ${st.withNote !== false ? 'checked' : ''}> ${L('Añadir comentario de la IA con las cifras', 'Add an AI comment with the figures')}</label>` : ''}</div>
+        ${B.comment ? `<details class="pvAiCmt"><summary class="tag">${L('Comentario propuesto', 'Proposed comment')}${B.checked ? '' : ' · ' + L('se redactará de nuevo con las piezas elegidas', 'it will be rewritten for the chosen pieces')}</summary><div>${esc(B.comment)}</div></details>` : ''}
+        <div class="row"><button class="primary" data-kit="pvAiGo" ${n ? '' : 'disabled'}>${L(`Aplicar seleccionadas (${n})`, `Apply selected (${n})`)}</button><button data-kit="pvAiDrop">${L('Descartar', 'Discard')}</button></div></div>`; }
+    if (!busy && (st.note || u.pvPrev)) h += `<div class="tag">${esc(st.note || '')}${u.pvPrev ? ` <button data-kit="pvAiUndo">${L('Deshacer', 'Undo')}</button>` : ''}</div>`;
+    return h + '</div>';
+  }
   const cfg = () => { const u = U(); u.pv = pvNorm(u.pv); return u.pv; };
   const zone = (P, z) => z === 'rows' ? P.rows : z === 'cols' ? P.cols : z === 'fz' ? P.fz : P.vals;
   const getSel = (P, k) => P.fz.includes(k) ? P.fsel[k] : (P.flt[k] || {}).sel;
@@ -2047,22 +2304,43 @@ function makeKit(A){
       val = (rp, cp, n) => { if (!cp.length) return null; const id = cp[0][1], x = ab.a == null ? null : raw(rp, [ab.a], n), y = ab.b == null ? null : raw(rp, [ab.b], n);
         return id === 'a' ? x : id === 'b' ? y : id === 'd' ? x == null && y == null ? null : (x || 0) - (y || 0) : x == null || !y ? null : (x - y) / Math.abs(y); };
       pf = ct => ct.length && ct[0][1] === 'p' ? 'pct' : null; }
-    return {data, all, rows, cols, C, withTot, val, raw, pf, M:V.map(v => ctx.MM.get(v.m)), cmp:ab};
+    // filas de datos que forman una celda (rp = claves de fila, cp = claves de columna; prefijos, como en los subtotales)
+    const exSet = new Set(excluded), detail = (rp, cp) => {
+      let cps = [cp]; if (cmpOn){ if (!cp.length) return []; const id = String(cp[0])[1]; cps = (id === 'a' ? [ab.a] : id === 'b' ? [ab.b] : [ab.a, ab.b]).filter(v => v != null).map(v => [v]); }
+      const rest = rp.length && rp[0] === REST, pre = (t, p) => { for (let i = 0; i < p.length; i++) if (t[i] !== p[i]) return false; return true; };
+      return data.filter(o => { if (rest){ if (!exSet.has(RF[0](o))) return false; } const rk = RF.map(f => f(o)), ck = CF.map(f => f(o)), rv = anyX ? expand(rk, RX) : [rk], cv = anyX ? expand(ck, CX) : [ck];
+        return (rest ? rv.length > 0 : rv.some(t => pre(t, rp))) && cv.some(t => cps.some(p => pre(t, p))); }); };
+    return {data, all, rows, cols, C, withTot, val, raw, pf, M:V.map(v => ctx.MM.get(v.m)), cmp:ab, detail, ctx};
   }
   K.compute = compute;
+  K.grid = (P, X) => grid(P, X);
   function grid(P, X){
     const R = P.rows, C = X.C, V = P.vals, cols = (C.length ? X.cols : [[]]).slice(0, 300), withTot = X.withTot, body = [];
     const vh = ct => !(ct.length && String(ct[0]).charCodeAt(0) === 3 && 'dp'.includes(ct[0][1])), vrow = rp => [...cols.flatMap(ct => V.map((_, n) => ({v:X.val(rp, ct, n), n, ct, heat:vh(ct)}))), ...(withTot ? V.map((_, n) => ({v:X.val(rp, [], n), n, ct:[], tot:true})) : [])];
-    if (!R.length) body.push({lv:-1, labels:[L('Total', 'Total')], cells:vrow([])});
-    else { let prev = [];
+    if (!R.length) body.push({lv:-1, rp:[], labels:[L('Total', 'Total')], cells:vrow([])});
+    else { let prev = [], hide = null; const FO = P.fold, folded = (l, key) => { const base = !!FO && FO.d != null && l >= FO.d; return FO && FO.o.includes(key) ? !base : base; };
+      // un grupo plegado oculta sus subgrupos y filas; su subtotal se ve aunque «subtotales» esté desmarcado
+      const under = key => hide !== null && (key + SEP).startsWith(hide + SEP);
       X.rows.forEach(t => { let ch = false, isRest = t[0] === REST;
-        for (let l = 0; l < R.length - 1; l++) if (!isRest && (ch || prev[l] !== t[l])){ ch = true; const rp = t.slice(0, l + 1);
-          body.push({lv:l, grp:true, labels:R.map((k, i) => i === l ? lab(k, t[i]) : ''), cells:P.sub ? vrow(rp).map(c => ({...c, heat:false})) : vrow(rp).map(c => ({...c, v:null}))}); }
-        body.push({lv:R.length - 1, rest:isRest, labels:R.map((k, i) => isRest ? (i === 0 ? L('Resto', 'Rest') : '') : i === R.length - 1 ? lab(k, t[i]) : ''), full:R.map((k, i) => isRest ? (i === 0 ? L('Resto', 'Rest') : '') : lab(k, t[i])), cells:vrow(t)}); prev = t; }); }
+        for (let l = 0; l < R.length - 1; l++) if (!isRest && (ch || prev[l] !== t[l])){ ch = true; const rp = t.slice(0, l + 1), key = rp.join(SEP);
+          if (hide !== null && !under(key)) hide = null; if (hide !== null) continue;
+          const fd = folded(l, key); body.push({lv:l, grp:true, rp, key, fold:fd ? 'c' : 'o', labels:R.map((k, i) => i === l ? lab(k, t[i]) : ''), cells:P.sub || fd ? vrow(rp).map(c => ({...c, heat:false})) : vrow(rp).map(c => ({...c, v:null}))});
+          if (fd) hide = key; }
+        prev = t; const tk = t.join(SEP); if (isRest || hide !== null && !under(tk)) hide = null; if (hide !== null) return;
+        body.push({lv:R.length - 1, rest:isRest, rp:t, labels:R.map((k, i) => isRest ? (i === 0 ? L('Resto', 'Rest') : '') : i === R.length - 1 ? lab(k, t[i]) : ''), full:R.map((k, i) => isRest ? (i === 0 ? L('Resto', 'Rest') : '') : lab(k, t[i])), cells:vrow(t)}); }); }
     return {cols, C, withTot, body, foot:R.length ? vrow([]).map(c => ({...c, heat:false})) : null, truncated:C.length && X.cols.length > 300 ? X.cols.length : 0};
   }
   const pvFmt = (v, P, c, X) => { if (v == null || typeof v === 'number' && !isFinite(v)) return ''; const f = X.pf(c.ct || [], c.n); if (f === 'pct') return fmtv(v, 'pct'); if (f === 'int') return A.fmtN(v, 0);
     const vv = P.vals[c.n]; if (vv.m === 'n' || vv.agg === 'cnt') return A.fmtN(v, 0); const g = mfmt(X.M[c.n]); if (g === 'f4') return A.fmtN(v, 4); if (g === 'pct') return fmtv(v, 'pct'); if (g === 'num') return A.fmtN(v, 2); return A.fmt(v); };
+  // colores por umbral: color ('g'|'a'|'r') de la primera regla que cumple la cifra que se ve (los % en unidades de %)
+  const RCLR = {g:{bg:'#DCFCE7', fg:'#166534', css:'rgba(34,197,94,.22)', v:'--pos'}, a:{bg:'#FEF3C7', fg:'#92400E', css:'rgba(245,158,11,.26)', v:'--warn'}, r:{bg:'#FEE2E2', fg:'#991B1B', css:'rgba(239,68,68,.22)', v:'--neg'}};
+  const ruleHit = (P, X, c) => { const RL = P.rules; if (!RL || !RL.length || typeof c.v !== 'number' || !isFinite(c.v)) return null; const vv = P.vals[c.n]; if (!vv) return null;
+    const f = X.pf(c.ct || [], c.n) || (mfmt(X.M[c.n]) === 'pct' ? 'pct' : ''), x = f === 'pct' ? Math.round(c.v * 1e8) / 1e6 : c.v;
+    for (const r of RL){ if (r.m && r.m !== vv.m || r.s && (vv.show || 'val') !== r.s) continue; const a = r.a, b = r.b;
+      const hit = r.op === 'neg' ? x < 0 : r.op === 'pos' ? x > 0 : a == null ? false : r.op === 'gt' ? x > a : r.op === 'lt' ? x < a : b == null ? false : x >= Math.min(a, b) && x <= Math.max(a, b);
+      if (hit) return r.c; }
+    return null; };
+  K.ruleHit = ruleHit;
   // nombre de columna para la tabla / Excel
   const colHead = (G, ct, v, V) => [...ct.map((x, i) => lab(G.C[i], x)), V.length > 1 || !G.C.length ? valName(v) : ''].filter(Boolean).join(' · ');
   function headHTML(P, G){
@@ -2104,7 +2382,7 @@ function makeKit(A){
   }
   K.pivotView = () => {
     const P = cfg(), u = U(), srcs = A.sources();
-    const aiOn=!!A.aiAsk||pvAimock(), ai=u.pvAi||{};delete ai.busy;const aiBar=aiOn?`<div class="pvAi"><div class="row"><b>${L('✨ Pedir a la IA','✨ Ask AI')}</b><input class="cell" data-ai-ask placeholder="${esc(L('gasto por cuenta y mes de 2025, las 10 mayores, en gráfico de barras, al panel','spend by account and month in 2025, top 10, as a bar chart, to dashboard'))}" value="${esc(ai.q||'')}"><button class="primary" data-kit="pvAi" ${pvAiBusy?'disabled':''}>${pvAiBusy?L('Pensando…','Thinking…'):L('Pedir','Ask')}</button></div>${ai.note||u.pvPrev?`<div class="tag">${esc(ai.note||'')}${u.pvPrev?` <button data-kit="pvAiUndo">${L('Deshacer','Undo')}</button>`:''}</div>`:''}</div>`:'';
+    const aiOn = !!A.aiAsk || pvAimock(), aiBar = aiOn ? pvAiBar(u) : '';
     const X = compute(P), all = X.all, G = grid(P, X), V = P.vals, used = new Set([...P.rows, ...P.cols, ...P.fz]), kf = kfOf(P);
     const views = S().views, cur = views.find(v => v.id === u.pvViewId), modified = cur && JSON.stringify(pvNorm(cur.cfg)) !== JSON.stringify(P), pinned = cur && (S().panel.items || []).some(i => i.k === 'view' && i.ref === cur.id);
     activeSrc = P.src;   // pvNorm de la vista guardada cambia el origen activo
@@ -2119,10 +2397,13 @@ function makeKit(A){
     const fp = u.pvOpen && used.has(u.pvOpen) ? filterPanel(P, u.pvOpen, all) : '';
     const R = P.rows, lead = Math.max(1, R.length);
     const mx = V.map((_, n) => Math.max(0, ...G.body.filter(r=>!r.rest).flatMap(r => r.cells.filter(c => c.n === n && c.heat && c.v != null).map(c => Math.abs(c.v)))));
-    const td = c => { const a = !c.rest && c.heat && P.heat && c.v != null && mx[c.n] ? Math.round(Math.abs(c.v) / mx[c.n] * 38) : 0, neg = c.v != null && c.v < 0 && X.pf(c.ct || [], c.n) === 'pct';
-      return `<td class="num${c.tot ? ' bl' : ''}${neg ? ' pvneg' : ''}"${a ? ` style="background:color-mix(in srgb, var(--accent) ${a}%, transparent)"` : ''}>${c.tot ? '<b>' : ''}${pvFmt(c.v, P, c, X)}${c.tot ? '</b>' : ''}</td>`; };
-    const body = G.body.map(r => `<tr class="${r.grp ? 'grp' : ''}">${R.length ? r.labels.map(l => `<td>${esc(l)}</td>`).join('') : `<td><b>${esc(r.labels[0])}</b></td>`}${r.cells.map(c=>td({...c,rest:r.rest})).join('')}</tr>`).join('');
-    const foot = G.foot ? `<tfoot><tr><td colspan="${lead}">Total</td>${G.foot.map(c => `<td class="num${c.tot ? ' bl' : ''}">${pvFmt(c.v, P, c, X)}</td>`).join('')}</tr></tfoot>` : '';
+    const td = (c, dc) => { const rc = ruleHit(P, X, c), a = !rc && !c.rest && c.heat && P.heat && c.v != null && mx[c.n] ? Math.round(Math.abs(c.v) / mx[c.n] * 38) : 0, neg = !rc && c.v != null && c.v < 0 && X.pf(c.ct || [], c.n) === 'pct';
+      const st = rc ? `background:${RCLR[rc].css};color:var(${RCLR[rc].v},${RCLR[rc].fg});font-weight:600` : a ? `background:color-mix(in srgb, var(--accent) ${a}%, transparent)` : '';
+      return `<td class="num${c.tot ? ' bl' : ''}${neg ? ' pvneg' : ''}" data-dc="${dc}"${st ? ` style="${st}"` : ''}>${c.tot ? '<b>' : ''}${pvFmt(c.v, P, c, X)}${c.tot ? '</b>' : ''}</td>`; };
+    lastPv = {P, X, G};
+    const fold = (r, ri, i) => r.grp && i === r.lv ? `<a href="#" class="pvfold" data-kit="pvFold" data-g="${ri}" title="${esc(r.fold === 'c' ? L('Desplegar', 'Expand') : L('Plegar', 'Collapse'))}">${r.fold === 'c' ? '▸' : '▾'}</a>` : '';
+    const body = G.body.map((r, ri) => `<tr class="${r.grp ? 'grp' : ''}${r.fold === 'c' ? ' pvfolded' : ''}">${R.length ? r.labels.map((l, i) => `<td>${fold(r, ri, i)}${esc(l)}</td>`).join('') : `<td><b>${esc(r.labels[0])}</b></td>`}${r.cells.map((c, ci) => td({...c, rest:r.rest}, ri + ':' + ci)).join('')}</tr>`).join('');
+    const foot = G.foot ? `<tfoot><tr><td colspan="${lead}">Total</td>${G.foot.map((c, ci) => { const rc = ruleHit(P, X, c); return `<td class="num${c.tot ? ' bl' : ''}" data-dc="f:${ci}"${rc ? ` style="background:${RCLR[rc].css};color:var(${RCLR[rc].v},${RCLR[rc].fg})"` : ''}>${pvFmt(c.v, P, c, X)}</td>`; }).join('')}</tr></tfoot>` : '';
     const fl = [...P.rows, ...P.cols].filter(k => hasFlt(P, k)).map(k => dim(k)[1]);
     const sum = [[L('Filtros', 'Filters'), [...P.fz.map(k => dim(k)[1] + (Array.isArray(P.fsel[k]) ? ` (${P.fsel[k].length})` : '')), ...fl.map(n => n + ' ⧩')].join(', ')], [L('Filas', 'Rows'), P.rows.map(k => dim(k)[1]).join(' › ')], [L('Columnas', 'Columns'), P.cols.map(k => dim(k)[1]).join(' › ') + (P.cmp ? ` (${L('comparando periodos', 'comparing periods')})` : '')], [L('Valores', 'Values'), V.map(valName).join(', ')], [L('Orden / Top', 'Sort / Top'), `${P.sort ? `${P.sort.by === 'label' ? L('Etiqueta', 'Label') : valName(V[P.sort.i])} ${P.sort.dir === 'asc' ? '↑' : '↓'}` : L('natural', 'natural')}${P.top ? ` · ${P.top}${P.rest ? ' + ' + L('Resto', 'Rest') : ''}` : ''}`]];
     const allShow = V.length && V.every(v => (v.show || 'val') === (V[0].show || 'val')) ? V[0].show || 'val' : '';
@@ -2155,7 +2436,7 @@ function makeKit(A){
         <label>${L('Top', 'Top')} <input class="cell" type="number" min="0" max="1000" step="1" style="width:72px" data-kitf="top" value="${P.top}"></label>${P.top ? `<label class="row"><input type="checkbox" data-kitf="rest" ${P.rest ? 'checked' : ''}> ${L('Resto', 'Rest')}</label>` : ''}` : ''}
         ${V.length ? `<label>${L('Mostrar', 'Show')} <select class="cell" style="width:auto" data-kitf="show">${allShow ? '' : `<option value="" selected>${L('— varios —', '— mixed —')}</option>`}${SHL.map(([k, l]) => `<option value="${k}" ${allShow === k ? 'selected' : ''}>${esc(k === 'val' ? L('Valores', 'Values') : l)}</option>`).join('')}</select></label>` : ''}
         ${cmpCtl}
-        <label class="row"><input type="checkbox" data-kitf="sub" ${P.sub ? 'checked' : ''}> ${L('subtotales', 'subtotals')}</label><label class="row"><input type="checkbox" data-kitf="heat" ${P.heat ? 'checked' : ''}> ${L('mapa de calor', 'heat map')}</label>
+        <label class="row"><input type="checkbox" data-kitf="sub" ${P.sub ? 'checked' : ''}> ${L('subtotales', 'subtotals')}</label>${R.length > 1 ? `<span class="row pvfoldc"><button data-kit="pvFoldAll" data-v="0" title="${esc(L('Plegar todos los grupos: solo se ven los subtotales', 'Collapse every group: only subtotals are shown'))}">▸ ${L('Plegar todo', 'Collapse all')}</button><button data-kit="pvFoldAll" data-v="" ${P.fold ? '' : 'disabled'}>▾ ${L('Desplegar todo', 'Expand all')}</button>${R.length > 2 ? `<select class="cell" style="width:auto" data-kitf="foldLv" title="${esc(L('Mostrar hasta el nivel', 'Show down to level'))}"><option value="">${L('Todos los niveles', 'All levels')}</option>${R.slice(0, -1).map((k, i) => `<option value="${i + 1}" ${P.fold && P.fold.d === i + 1 && !P.fold.o.length ? 'selected' : ''}>${L('Hasta', 'Down to')} ${esc(dim(k)[1])}</option>`).join('')}</select>` : ''}</span>` : ''}<label class="row"><input type="checkbox" data-kitf="heat" ${P.heat ? 'checked' : ''}> ${L('mapa de calor', 'heat map')}</label>${V.length ? `<button data-kit="pvRules" class="${P.rules.length ? 'pvrules-on' : ''}" title="${esc(L('Colorear las cifras que cumplen una condición (p. ej. rojo si la variación es menor que −10 %)', 'Colour the figures that meet a condition (e.g. red if the change is below −10 %)'))}">🎨 ${L('Colores', 'Colours')}${P.rules.length ? ` (${P.rules.length})` : ''}</button>` : ''}
         <span class="sp" style="flex:1"></span><button data-kit="pvSwap">${L('⇄ Filas / columnas', '⇄ Rows / columns')}</button><button data-kit="pvXls">${L('Exportar vista a Excel', 'Export view to Excel')}</button></div></div>
       ${G.truncated ? `<div class="alert">${L(`Hay ${G.truncated} columnas; se muestran las 300 primeras.`, `There are ${G.truncated} columns; the first 300 are shown.`)}</div>` : ''}
       ${V.length ? `<div class="tw tall"><table class="pvt"><thead>${headHTML(P, G)}</thead><tbody>${body || `<tr><td colspan="99" class="empty">${L('Sin datos con estos filtros.', 'No data with these filters.')}</td></tr>`}</tbody>${foot}</table></div>` : `<div class="card empty">${L('Arrastra al menos una medida a Valores.', 'Drag at least one measure to Values.')}</div>`}</div>`;
@@ -2180,11 +2461,12 @@ function makeKit(A){
   }
   function done(){ A.saveUi(); A.render(); }
   // datos de una configuración en forma de tabla (para el panel, la imagen y la presentación)
-  function viewTable(P){
-    const X = compute(P), G = grid(P, X), V = P.vals, R = P.rows;
+  function viewTable(P, X){
+    X = X || compute(P); const G = grid(P, X), V = P.vals, R = P.rows, nl = Math.max(1, R.length);
     const head = [...(R.length ? R.map(k => dim(k)[1]) : ['']), ...G.cols.flatMap(ct => V.map(v => colHead(G, ct, v, V))), ...(G.withTot ? V.map(v => 'Total' + (V.length > 1 ? ' · ' + valName(v) : '')) : [])];
-    const rows = G.body.map(r => ({c:[...(R.length ? r.labels : [r.labels[0]]), ...r.cells.map(c => pvFmt(c.v, P, c, X))], cls:r.grp ? 'grp' : ''}));
-    if (G.foot) rows.push({c:['Total', ...R.slice(1).map(() => ''), ...G.foot.map(c => pvFmt(c.v, P, c, X))], cls:'tot'});
+    const cc = cells => { if (!P.rules.length) return undefined; const a = cells.map(c => ruleHit(P, X, c)); return a.some(Boolean) ? [...Array(nl).fill(null), ...a] : undefined; };
+    const rows = G.body.map(r => ({c:[...(R.length ? r.labels : [r.labels[0]]), ...r.cells.map(c => pvFmt(c.v, P, c, X))], cls:r.grp ? 'grp' : '', cc:cc(r.cells)}));
+    if (G.foot) rows.push({c:['Total', ...R.slice(1).map(() => ''), ...G.foot.map(c => pvFmt(c.v, P, c, X))], cls:'tot', cc:cc(G.foot)});
     return {head, rows, lead:Math.max(1, R.length)};
   }
   function viewSeries(P){
@@ -2195,6 +2477,59 @@ function makeKit(A){
     return {cats:cats.map(k => k === REST ? L('Resto', 'Rest') : lab(P1.rows[0], k)), series};
   }
   K.viewTable = viewTable; K.viewSeries = viewSeries;
+  /* ---- detalle de una cifra (doble clic): filas de datos que la forman ---- */
+  let dtl = null;
+  const fmtM = (m, v) => { if (v == null || v === '' || typeof v === 'number' && !isFinite(v)) return ''; if (typeof v !== 'number') return String(v); if (m && m[0] === 'n') return A.fmtN(v, 0); const g = mfmt(m); return g === 'f4' ? A.fmtN(v, 4) : g === 'pct' ? fmtv(v, 'pct') : g === 'num' ? A.fmtN(v, 2) : A.fmt(v); };
+  function detailData(P, X, G, r, ci){
+    const row = r === 'f' ? {rp:[], cells:G.foot} : G.body[+r]; if (!row || !row.cells || !row.cells[ci]) return null; const c = row.cells[ci], rp = row.rp || [], ct = c.ct || [], v = P.vals[c.n];
+    activeSrc = P.src; const list = X.detail(rp, ct), C = mctx(P.vals.map(x => x.m)), MM = C.MM, bm = C.bids.map(k => MM.get(k)).filter(Boolean);
+    const used = [...new Set([...P.rows, ...P.cols, ...P.fz])], dU = used.map(dim).filter(Boolean), dO = dimsOf().filter(d => !used.includes(d[0])).slice(0, Math.max(0, 14 - dU.length));
+    // primero los campos del análisis, luego las medidas que forman la cifra y después el resto de campos
+    const cols = [...dU.map(d => ({h:d[1], k:d[0]})), ...bm.map(m => ({h:m[1], m, num:true})), ...dO.map(d => ({h:d[1], k:d[0]}))];
+    const rows = list.slice(0, 50000).map(o => cols.map(x => { if (!x.num) return lab(x.k, x.k ? dim(x.k)[2](o) : ''); const y = x.m[2](o); return y == null || y === '' || isNaN(+y) ? null : +y; }));
+    // el total, sobre todas las filas (aunque la lista se corte en 50.000)
+    const tot = cols.map(x => { if (!x.num) return null; let t = 0; for (const o of list){ const y = x.m[2](o); if (y != null && y !== '' && !isNaN(+y)) t += +y; } return t; });
+    const a = C.make(); list.forEach(o => C.add(a, C.row(o)));
+    const id = X.cmp && ct.length ? String(ct[0])[1] : '', exp = X.cmp ? (id === 'a' && X.cmp.a != null ? X.raw(rp, [X.cmp.a], c.n) : id === 'b' && X.cmp.b != null ? X.raw(rp, [X.cmp.b], c.n) : null) : X.raw(rp, ct, c.n);
+    const got = C.ev(v.m, v.agg, a), m0 = mea(v.m), where = [...rp.map((x, i) => x === REST ? L('Resto', 'Rest') : lab(P.rows[i], x)), ...(X.cmp ? ct.map(x => lab('', x)) : ct.map((x, i) => lab(X.C[i], x)))].filter(Boolean);
+    return {title:[valName(v), ...where].join(' · ') || L('Total', 'Total'), cols, rows, tot, n:list.length, got, exp, ok:exp == null || got != null && Math.abs(got - exp) < 0.005 + Math.abs(exp) * 1e-9, show:(v.show || 'val') !== 'val' || !!X.cmp && id !== 'a' && id !== 'b', m0, agg:v.agg};
+  }
+  K.detailData = detailData;
+  // filas que cumplen la búsqueda: un solo recorrido (texto de cada fila preparado una vez) que sirve para las 500 visibles y para el total
+  function detailFilter(){ const q = norm(dtl.q || ''); if (!q) return dtl.rows;
+    if (!dtl.txt) dtl.txt = dtl.rows.map(r => norm(r.map((x, j) => dtl.cols[j].num ? '' : x).join(' ')));
+    const out = []; for (let i = 0; i < dtl.rows.length; i++) if (dtl.txt[i].includes(q)) out.push(dtl.rows[i]); return out; }
+  function detailRows(){ return detailFilter().slice(0, 500); }
+  function detailBody(){ const f = detailFilter(), shown = f.slice(0, 500), tot = dtl.q ? dtl.cols.map((x, i) => x.num ? f.reduce((s, r) => s + (r[i] || 0), 0) : null) : dtl.tot;
+    return `${shown.map(r => `<tr>${r.map((x, i) => `<td class="${dtl.cols[i].num ? 'num' : ''}">${esc(dtl.cols[i].num ? fmtM(dtl.cols[i].m, x) : x)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="99" class="empty">${L('Sin filas', 'No rows')}</td></tr>`}
+      <tr class="tot">${dtl.cols.map((x, i) => `<td class="${x.num ? 'num' : ''}">${i === 0 ? L('Total', 'Total') : x.num ? esc(fmtM(x.m, tot[i])) : ''}</td>`).join('')}</tr>`; }
+  function pvDetail(r, ci){
+    if (!lastPv) return; const D = detailData(lastPv.P, lastPv.X, lastPv.G, r, ci); if (!D) return; dtl = Object.assign(D, {q:''});
+    const chk = D.exp == null ? '' : `<span class="tag">${L('Valor de la celda', 'Cell value')}: <b>${esc(fmtM(D.m0, D.exp))}</b> · ${L('total del detalle', 'detail total')} (${esc((PV_AGG().find(a => a[0] === D.agg) || [0, ''])[1]).toLowerCase()}): <b>${esc(fmtM(D.m0, D.got))}</b> ${D.ok ? '✓' : '⚠'}</span>`;
+    const m = kitModal(`<div class="mhead"><h2>${L('Detalle', 'Detail')} · ${esc(D.title)}</h2><span class="sp"></span><button data-kit="dtXls">${L('Exportar a Excel', 'Export to Excel')}</button><button data-kit="dtClose">${L('Cerrar', 'Close')}</button></div>
+      <div class="row" style="flex-wrap:wrap;gap:8px 14px;margin-bottom:8px"><input class="cell" data-dtq="1" placeholder="${esc(L('Buscar en el detalle…', 'Search the detail…'))}" style="width:240px"><span class="tag">${D.n} ${L('filas', 'rows')}${D.n > D.rows.length ? ' · ' + L(`se muestran 500; el total incluye todas; la búsqueda y Excel, las ${D.rows.length.toLocaleString('es-ES')} primeras`, `500 shown; the total includes all; search and Excel use the first ${D.rows.length.toLocaleString('en-GB')}`) : D.n > 500 ? ' · ' + L('se muestran 500; el total y Excel incluyen todas', '500 shown; the total and Excel include all') : ''}</span>${chk}</div>
+      ${D.show ? `<p class="tag" style="margin:0 0 8px">${L('La celda muestra un valor calculado («Mostrar como» o comparación); el detalle suma el valor base de sus filas.', 'The cell shows a derived value (“Show as” or comparison); the detail adds up the base value of its rows.')}</p>` : ''}
+      <div class="tw kdt-tw"><table class="dtbl kdt"><thead><tr>${D.cols.map(x => `<th class="${x.num ? 'num' : ''}">${esc(x.h)}</th>`).join('')}</tr></thead><tbody>${detailBody()}</tbody></table></div>`);
+    m.querySelector('.kit-modal').classList.add('kdt-modal');
+    let dq = 0; m.oninput = ev => { const t = ev.target; if (!t.matches || !t.matches('[data-dtq]') || !dtl) return; clearTimeout(dq); dq = setTimeout(() => { if (!dtl) return; dtl.q = t.value; const tb = m.querySelector('.kdt tbody'); if (tb) tb.innerHTML = detailBody(); }, dtl.rows.length > 3000 ? 180 : 60); };
+    const q = m.querySelector('[data-dtq]'); if (q) q.focus();
+  }
+  function detailXls(){ if (!dtl) return; const rows = [[`${L('Detalle', 'Detail')} · ${dtl.title}${dtl.n > dtl.rows.length ? ' · ' + L(`${dtl.rows.length} de ${dtl.n} filas; el total es de todas`, `${dtl.rows.length} of ${dtl.n} rows; the total covers all`) : ''}`], dtl.cols.map(x => x.h), ...dtl.rows.map(r => r.map((x, i) => dtl.cols[i].num ? (x == null ? '' : mfmt(dtl.cols[i].m) === 'pct' ? {v:x, pct:true} : x) : x)), dtl.cols.map((x, i) => i === 0 ? L('Total', 'Total') : x.num ? dtl.tot[i] : '')];
+    A.download(`${slug()}_detalle_${new Date().toISOString().slice(0, 10)}.xlsx`, xlsx(L('Detalle', 'Detail'), rows)); }
+  /* ---- ventana de colores por umbral ---- */
+  const ROPL = () => [['gt', L('mayor que', 'greater than')], ['lt', L('menor que', 'less than')], ['between', L('entre', 'between')], ['neg', L('negativo', 'negative')], ['pos', L('positivo', 'positive')]];
+  const RCOLL = () => [['g', L('Verde', 'Green')], ['a', L('Ámbar', 'Amber')], ['r', L('Rojo', 'Red')]];
+  function rulesModal(){
+    const P = cfg(), opt = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" ${String(cur ?? '') === v ? 'selected' : ''}>${esc(l)}</option>`).join(''), ms = [['', L('Todas las medidas', 'All measures')], ...P.vals.map(v => [P.vals.filter(x => x.m === v.m).length > 1 ? v.m + '|' + (v.show || 'val') : v.m, valName(v)])];
+    const row = (r, i) => `<tr data-ri="${i}"><td><select class="cell" data-kr="m">${opt(ms, r.s ? r.m + '|' + r.s : r.m)}</select></td><td><select class="cell" data-kr="op">${opt(ROPL(), r.op)}</select></td>
+      <td>${r.op === 'neg' || r.op === 'pos' ? '' : `<input class="cell" data-kr="a" style="width:100px" value="${r.a == null ? '' : r.a}" placeholder="0">${r.op === 'between' ? ` ${L('y', 'and')} <input class="cell" data-kr="b" style="width:100px" value="${r.b == null ? '' : r.b}" placeholder="0">` : ''}`}</td>
+      <td><select class="cell" data-kr="c">${opt(RCOLL(), r.c)}</select> <i class="krsw" style="background:${RCLR[r.c].bg};border-color:${RCLR[r.c].fg}"></i></td><td><button class="ghost danger" data-kit="rDel" data-i="${i}">✕</button></td></tr>`;
+    const m = kitModal(`<div class="mhead"><h2>${L('Colores por umbral', 'Threshold colours')}</h2><span class="sp"></span><button data-kit="rClose">${L('Cerrar', 'Close')}</button></div>
+      <p class="sub">${L('Colorea las cifras que cumplen una condición; se ve en la tabla, en el Panel, en Excel, PowerPoint y las imágenes. Los porcentajes se escriben como se ven (−10 = −10 %). Si varias reglas se cumplen, manda la primera; en el resto de celdas sigue el mapa de calor.', 'Colour the figures that meet a condition; it shows in the table, the Dashboard, Excel, PowerPoint and images. Write percentages as shown (−10 = −10 %). If several rules match, the first one wins; the other cells keep the heat map.')}</p>
+      ${P.vals.length ? `<table class="kcf-t krules"><tbody>${P.rules.map(row).join('') || `<tr><td class="tag">${L('Sin reglas todavía.', 'No rules yet.')}</td></tr>`}</tbody></table><p style="margin-top:10px"><button data-kit="rAdd" ${P.rules.length >= 12 ? 'disabled' : ''}>＋ ${L('Regla', 'Rule')}</button> <button data-kit="rEx">${L('Ejemplo: rojo si < −10 %, verde si > 10 %', 'Example: red if < −10 %, green if > 10 %')}</button></p>` : `<p class="tag">${L('Añade primero un valor al análisis.', 'Add a value to the analysis first.')}</p>`}`);
+    m.onchange = ev => { const t = ev.target; if (!t.dataset || !t.dataset.kr) return; ev.stopPropagation(); rulesRead(m); done(); rulesModal(); };
+  }
+  function rulesRead(m){ const P = cfg(); P.rules = [...m.querySelectorAll('tr[data-ri]')].map(tr => { const g = k => { const e = tr.querySelector(`[data-kr="${k}"]`); return e ? e.value : ''; }; const op = g('op'), [mm, ss] = g('m').split('|'); return {m:mm, s:ss, op, a:numIn(g('a')) ?? (op === 'neg' || op === 'pos' ? undefined : null), b:numIn(g('b')), c:g('c')}; }); return P; }
   // ventana de campos calculados
   const cfPretty = (f, ms) => String(f || '').replace(/\[([^\]]+)\]|[A-Za-z_]\w*/g, (t, b) => { const id = b != null ? b.trim() : t, m = ms.find(x => x[0] === id); return m ? `[${m[1]}]` : t; });
   function cfNormalize(text, self){
@@ -2288,7 +2623,7 @@ function makeKit(A){
     return x;
   }).filter(Boolean);
   const canChart = it => it.k === 'chart' || it.k === 'view';
-  const tblHTML = d => `<div class="tw kc-tw"><table class="dtbl kc-t"><thead><tr>${d.head.map((h, i) => `<th class="${i >= (d.lead || 1) ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${d.rows.slice(0, 80).map(r => `<tr class="${r.cls || ''}">${r.c.map((c, i) => `<td class="${i >= (d.lead || 1) || (d.align && d.align[i] === 'r') ? 'num' : ''}">${typeof c === 'number' ? A.fmt(c) : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${d.rows.length > 80 ? `<p class="tag">${L(`Se muestran 80 de ${d.rows.length} filas.`, `Showing 80 of ${d.rows.length} rows.`)}</p>` : ''}`;
+  const tblHTML = d => `<div class="tw kc-tw"><table class="dtbl kc-t"><thead><tr>${d.head.map((h, i) => `<th class="${i >= (d.lead || 1) ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${d.rows.slice(0, 80).map(r => `<tr class="${r.cls || ''}">${r.c.map((c, i) => { const rc = r.cc && r.cc[i] && RCLR[r.cc[i]]; return `<td class="${i >= (d.lead || 1) || (d.align && d.align[i] === 'r') ? 'num' : ''}"${rc ? ` style="background:${rc.css};color:var(${rc.v},${rc.fg});font-weight:600"` : ''}>${typeof c === 'number' ? A.fmt(c) : esc(c)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>${d.rows.length > 80 ? `<p class="tag">${L(`Se muestran 80 de ${d.rows.length} filas.`, `Showing 80 of ${d.rows.length} rows.`)}</p>` : ''}`;
   const kpiHTML = k => `<div class="kc-kpi"><div class="v ${k.tone || ''}">${esc(fmtv(k.value, k.fmt))}</div>${k.sub ? `<div class="s">${esc(k.sub)}</div>` : ''}
     ${k.cols ? `<div class="kc-cols">${k.cols.map(c => `<div><div class="l">${esc(c.l)}</div><div class="cv">${esc(fmtv(c.v, c.fmt || k.fmt))}</div></div>`).join('')}</div>` : ''}
     ${k.bar != null ? `<div class="kc-bar"><i style="width:${Math.max(0, Math.min(100, k.bar * 100))}%"></i></div>` : ''}${k.foot ? `<div class="s">${esc(k.foot)}</div>` : ''}</div>`;
@@ -2394,7 +2729,8 @@ function makeKit(A){
     d.head.forEach((h, i) => { out.push(T(i < lead ? x + pad : x + cw[i] - pad, top + 16, h, {fs:11.5, b:1, fill:'#fff', a:i < lead ? 'start' : 'end'})); x += cw[i]; });
     rows.forEach((r, ri) => { const yy = top + rh * (ri + 1), tot = r.cls === 'tot', grp = r.cls === 'grp';
       out.push(`<rect x="16" y="${yy}" width="${W - 32}" height="${rh}" fill="${tot ? '#DDEBF7' : grp ? '#F2F6FB' : ri % 2 ? '#F9FAFB' : '#fff'}"/><line x1="16" x2="${W - 16}" y1="${yy + rh}" y2="${yy + rh}" stroke="#E5E7EB"/>`);
-      let x2 = 16; r.c.forEach((c, i) => { const s = typeof c === 'number' ? A.fmt(c) : String(c ?? ''); out.push(T(i < lead ? x2 + pad : x2 + cw[i] - pad, yy + 16, s.length > 48 ? s.slice(0, 47) + '…' : s, {fs, b:tot || grp, a:i < lead ? 'start' : 'end', fill:/^-|^−/.test(s) && i >= lead ? '#B42318' : INK})); x2 += cw[i]; }); });
+      let x2 = 16; r.c.forEach((c, i) => { const s = typeof c === 'number' ? A.fmt(c) : String(c ?? ''), rc = r.cc && r.cc[i] && RCLR[r.cc[i]]; if (rc) out.push(`<rect x="${x2}" y="${yy}" width="${cw[i]}" height="${rh}" fill="${rc.bg}"/>`);
+        out.push(T(i < lead ? x2 + pad : x2 + cw[i] - pad, yy + 16, s.length > 48 ? s.slice(0, 47) + '…' : s, {fs, b:tot || grp || !!rc, a:i < lead ? 'start' : 'end', fill:rc ? rc.fg : /^-|^−/.test(s) && i >= lead ? '#B42318' : INK})); x2 += cw[i]; }); });
     return {W, H, svg:wrap(W, H, out)};
   }
   function kpiSVG(t, k){
@@ -2469,9 +2805,9 @@ function makeKit(A){
     const lead = d.lead || 1, n = d.head.length, rows = d.rows.slice(0, maxRows), fs = n <= 6 ? 11 : n <= 9 ? 9.5 : n <= 13 ? 8 : 7, rh = fs >= 9.5 ? 0.3 : 0.25;
     const w0 = Math.min(w * 0.4, Math.max(1.6, w - (n - lead) * 1.25)) / lead, cw = (w - w0 * lead) / Math.max(1, n - lead), widths = d.head.map((_, i) => i < lead ? w0 : cw);
     const ln = (t, c) => c ? `<a:${t} w="6350">${solid(c)}</a:${t}>` : `<a:${t} w="0"><a:noFill/></a:${t}>`;
-    const tr = (cells, ri, cls) => `<a:tr h="${EM(rh)}">${cells.map((c, ci) => { const head = ri === 0, fill = head ? PCN.navy : cls === 'tot' ? PCN.band : cls === 'grp' ? 'F2F6FB' : null, s = typeof c === 'number' ? A.fmt(c) : String(c ?? '');
-      return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${para(s.length > 60 ? s.slice(0, 59) + '…' : s, {size:fs, bold:head || cls === 'tot' || cls === 'grp', color:head ? PCN.white : PCN.ink, align:ci < lead ? 'l' : 'r'})}</a:txBody><a:tcPr marL="${EM(0.06)}" marR="${EM(0.06)}" marT="${EM(0.02)}" marB="${EM(0.02)}" anchor="ctr">${ln('lnL')}${ln('lnR')}${ln('lnT')}${ln('lnB', head ? null : 'E5E7EB')}${fill ? solid(fill) : '<a:noFill/>'}</a:tcPr></a:tc>`; }).join('')}</a:tr>`;
-    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${nid()}" name="Tabla ${pId}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${EM(x)}" y="${EM(y)}"/><a:ext cx="${EM(w)}" cy="${EM(rh * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${widths.map(v => `<a:gridCol w="${EM(v)}"/>`).join('')}</a:tblGrid>${tr(d.head, 0)}${rows.map((r, i) => tr(r.c, i + 1, r.cls)).join('')}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+    const tr = (cells, ri, cls, cc) => `<a:tr h="${EM(rh)}">${cells.map((c, ci) => { const rc = cc && cc[ci] && RCLR[cc[ci]], head = ri === 0, fill = head ? PCN.navy : rc ? rc.bg.slice(1) : cls === 'tot' ? PCN.band : cls === 'grp' ? 'F2F6FB' : null, s = typeof c === 'number' ? A.fmt(c) : String(c ?? '');
+      return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${para(s.length > 60 ? s.slice(0, 59) + '…' : s, {size:fs, bold:head || cls === 'tot' || cls === 'grp' || !!rc, color:head ? PCN.white : rc ? rc.fg.slice(1) : PCN.ink, align:ci < lead ? 'l' : 'r'})}</a:txBody><a:tcPr marL="${EM(0.06)}" marR="${EM(0.06)}" marT="${EM(0.02)}" marB="${EM(0.02)}" anchor="ctr">${ln('lnL')}${ln('lnR')}${ln('lnT')}${ln('lnB', head ? null : 'E5E7EB')}${fill ? solid(fill) : '<a:noFill/>'}</a:tcPr></a:tc>`; }).join('')}</a:tr>`;
+    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${nid()}" name="Tabla ${pId}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${EM(x)}" y="${EM(y)}"/><a:ext cx="${EM(w)}" cy="${EM(rh * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${widths.map(v => `<a:gridCol w="${EM(v)}"/>`).join('')}</a:tblGrid>${tr(d.head, 0)}${rows.map((r, i) => tr(r.c, i + 1, r.cls, r.cc)).join('')}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
   }
   function logoInfo(){ const u = A.logo && A.logo(); if (!u) return null;
     try{ const b = Uint8Array.from(atob(u.split(',')[1]), c => c.charCodeAt(0)), u32 = i => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0; if (b[1] !== 0x50 || b[2] !== 0x4E) return null; return {bytes:b, w:u32(16), h:u32(20)}; }catch(e){ return null; } }
@@ -2570,17 +2906,17 @@ function makeKit(A){
   // exportación de la vista del análisis a Excel (hoja sencilla)
   function xlsx(name, rows){
     const x = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])), col = i => { let s = ''; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
-    const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v === '' || v == null ? '' : typeof v === 'number' || v && typeof v === 'object' && typeof v.v === 'number' ? `<c r="${col(ci)}${ri + 1}" s="${v && v.pct ? '3' : '1'}"><v>${typeof v === 'number' ? v : v.v}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri < 2 ? ' s="2"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('');
+    const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v === '' || v == null ? '' : typeof v === 'number' || v && typeof v === 'object' && typeof v.v === 'number' ? `<c r="${col(ci)}${ri + 1}" s="${v && v.c && 'gar'.includes(v.c) ? (v.pct ? 7 : 4) + 'gar'.indexOf(v.c) : v && v.pct ? '3' : '1'}"><v>${typeof v === 'number' ? v : v.v}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri < 2 ? ' s="2"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('');
     return new Blob([zip([['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
       ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
       ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(name).slice(0, 31)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
       ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF166534"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF92400E"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF991B1B"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="2" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="4" fontId="3" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="4" fontId="4" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="10" fontId="2" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="10" fontId="3" fillId="3" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/><xf numFmtId="10" fontId="4" fillId="4" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs></styleSheet>'],
       ['xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${data}</sheetData></worksheet>`]])], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   }
   function pvXls(){
     const P = cfg(), X = compute(P), G = grid(P, X), V = P.vals, R = P.rows;
-    const num = c => { if (c.v == null || typeof c.v === 'number' && !isFinite(c.v)) return ''; const f = X.pf(c.ct || [], c.n); return f === 'pct' || !f && mfmt(X.M[c.n]) === 'pct' ? {v:c.v, pct:true} : c.v; };
+    const num = c => { if (c.v == null || typeof c.v === 'number' && !isFinite(c.v)) return ''; const f = X.pf(c.ct || [], c.n), pct = f === 'pct' || !f && mfmt(X.M[c.n]) === 'pct', rc = ruleHit(P, X, c); return rc ? {v:c.v, pct, c:rc} : pct ? {v:c.v, pct:true} : c.v; };
     const hdr = [...(R.length ? R.map(k => dim(k)[1]) : ['']), ...G.cols.flatMap(ct => V.map(v => colHead(G, ct, v, V))), ...(G.withTot ? V.map(v => 'Total' + (V.length > 1 ? ' · ' + valName(v) : '')) : [])];
     const rows = [[`${L('Análisis', 'Analysis')} · ${A.name() || A.appName()} · ${srcLabel(P.src)}`], hdr, ...G.body.map(r => [...(R.length ? (r.full || r.labels) : r.labels), ...r.cells.map(num)])];
     if (G.foot) rows.push(['Total', ...R.slice(1).map(() => ''), ...G.foot.map(num)]);
@@ -2605,8 +2941,8 @@ function makeKit(A){
         ${k.cols ? `<div class="kp-kc">${k.cols.map(c => `<div><div class="cl">${esc(c.l)}</div><div class="cv">${esc(fmtv(c.v, c.fmt || k.fmt))}</div></div>`).join('')}</div>` : ''}
         ${k.bar != null ? `<div class="kp-bar"><i style="width:${Math.max(0, Math.min(100, k.bar * 100))}%"></i></div>` : ''}${k.foot ? `<div class="s ft">${esc(k.foot)}</div>` : ''}</div>`; };
     const table = (d, rows, small) => { const lead = d.lead || 1, n = d.head.length, fs = small ? (rows.length <= 6 ? 17 : 15) : rows.length <= 6 ? 22 : 18;   // se reduce después hasta que quepa
-      return `<table class="kp-t" style="font-size:${fs}px"><thead><tr>${d.head.map((h, i) => `<th class="${i >= lead ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="${r.cls || ''}">${r.c.map((c, i) => { const s = typeof c === 'number' ? A.fmt(c) : String(c ?? '');
-        return `<td class="${i >= lead || (d.align && d.align[i] === 'r') ? 'num' : ''}${i >= lead && /^-|^−/.test(s) ? ' neg' : ''}" title="${esc(s)}">${esc(s)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`; };
+      return `<table class="kp-t" style="font-size:${fs}px"><thead><tr>${d.head.map((h, i) => `<th class="${i >= lead ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="${r.cls || ''}">${r.c.map((c, i) => { const s = typeof c === 'number' ? A.fmt(c) : String(c ?? ''), rc = r.cc && r.cc[i] && RCLR[r.cc[i]];
+        return `<td class="${i >= lead || (d.align && d.align[i] === 'r') ? 'num' : ''}${!rc && i >= lead && /^-|^−/.test(s) ? ' neg' : ''}" title="${esc(s)}"${rc ? ` style="background:${rc.bg}!important;color:${rc.fg};font-weight:700"` : ''}>${esc(s)}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`; };
     const chart = (d, w, h) => `<div class="kp-chart t-${d.type || 'col'}">${chartSVG(d, {w, h, screen:true}).svg}</div>`;
     // indicadores
     const KP = I.filter(i => i.k === 'kpi').map(i => ({i, d:itemData(i)})).filter(x => x.d);
@@ -2766,9 +3102,25 @@ function makeKit(A){
     const d = t.dataset, a = d.kit, u = U();
     switch (a){
       case 'pvAi': return pvAiRun();
-      case 'pvAiUndo': if(u.pvPrev){u.pv=pvNorm(JSON.parse(JSON.stringify(u.pvPrev.cfg)));u.pvViewId=u.pvPrev.viewId;delete u.pvPrev;u.pvAi.note='';A.saveUi();return A.render();} return;
+      case 'dtClose': { const m = document.getElementById('kitModal'); if (m) m.remove(); dtl = null; return; }
+      case 'dtXls': return detailXls();
+      case 'pvRules': return rulesModal();
+      case 'rClose': { const m = document.getElementById('kitModal'); if (m){ m.onchange = null; m.remove(); } return; }
+      case 'rAdd': case 'rDel': case 'rEx': { const m = document.getElementById('kitModal'), P = m ? rulesRead(m) : cfg();
+        if (a === 'rAdd') P.rules.push({m:'', op:'lt', a:0, c:'r'}); else if (a === 'rDel') P.rules.splice(+d.i, 1);
+        else { const pv = P.vals.find(v => SHOW_PCT.includes(v.show || '')) || P.vals.find(v => mfmt(mea(v.m)) === 'pct') || P.vals[0]; if (pv) P.rules.push({m:pv.m, s:pv.show || 'val', op:'lt', a:-10, c:'r'}, {m:pv.m, s:pv.show || 'val', op:'gt', a:10, c:'g'}); }
+        done(); return rulesModal(); }
+      case 'pvAiUndo': return pvAiUndo();
+      case 'pvAiAns': return pvAiRun('answer');
+      case 'pvAiSkip': return pvAiRun('skip');
+      case 'pvAiGo': return pvAiApplyPlan();
+      case 'pvAiDrop': { const st = AIST(); st.ask = null; st.build = null; delete st.pending; st.note = ''; return done(); }
+      case 'pvAiStop': { aiTok++; pvAiBusy = false; const st = AIST(); st.step = ''; st.note = L('Petición cancelada.', 'Request cancelled.'); return done(); }
+      case 'pvAiPeek': { const st = AIST(); st.peek = st.peek === +d.i ? null : +d.i; return done(); }
       case 'pvRm': { const P = cfg(), z = zone(P, d.zone), i=+d.i, it = z.splice(i, 1)[0]; if(d.zone==='vals'&&P.sort&&P.sort.by==='val'){if(P.sort.i===i)P.sort=null;else if(P.sort.i>i)P.sort.i--;}if (d.zone !== 'vals'){ delete P.fsel[it]; delete P.flt[it]; delete P.per[it]; if (u.pvOpen === it) u.pvOpen = null; } return done(); }
       case 'pvToggle': u.pvColl = !u.pvColl; return done();
+      case 'pvFold': { const r = lastPv && lastPv.G.body[+d.g]; if (!r || !r.key) return; const P = cfg(), F = P.fold || {d:null, o:[]}, i = F.o.indexOf(r.key); if (i >= 0) F.o.splice(i, 1); else F.o.push(r.key); P.fold = F; return done(); }
+      case 'pvFoldAll': cfg().fold = d.v === '' ? null : {d:+d.v || 0, o:[]}; return done();
       case 'pvFopen': u.pvOpen = u.pvOpen === d.k ? null : d.k; u.pvFq = ''; if (u.pvOpen) u.pvColl = false; return done();
       case 'pvFclose': u.pvOpen = null; u.pvFq = ''; return done();
       case 'pvFall': case 'pvFnone': { const P = cfg(), k = d.k, q = norm(u.pvFq || '');
@@ -2837,13 +3189,21 @@ function makeKit(A){
     A.commit();
   }
   function onChange(ev){
-    const t = ev.target, d = t.dataset; if (d && d.kitfq){ ev.stopImmediatePropagation(); return; } if (A.aiBarEvent && t.closest && t.closest('[data-ai-bar]')){ A.aiBarEvent(t); return; } if (!d || !d.kitf) return; ev.stopImmediatePropagation();
+    const t = ev.target, d = t.dataset; if (d && d.kitfq){ ev.stopImmediatePropagation(); return; } if (A.aiBarEvent && t.closest && t.closest('[data-ai-bar]')){ A.aiBarEvent(t); return; }
+    if (d && (d.aithink != null || d.aiq != null || d.aisel != null || d.aidest != null || d.aicmt != null)){ ev.stopImmediatePropagation(); const u = U(), st = AIST();
+      if (d.aithink != null){ u.pvAiThink = t.checked; A.saveUi(); return; }
+      if (d.aiq != null){ const x = st.ask && st.ask[+d.aiq]; if (x) x.a = t.value; const tx = A.root.querySelector(`[data-aiqt="${+d.aiq}"]`); if (tx) tx.value = ''; A.saveUi(); return; }
+      if (d.aisel != null){ st.sel = st.sel || []; st.sel[+d.aisel] = t.checked; return done(); }
+      if (d.aidest != null){ st.dest = t.value; return done(); }
+      if (d.aicmt != null){ st.withNote = t.checked; A.saveUi(); return; } }
+    if (!d || !d.kitf) return; ev.stopImmediatePropagation();
     const u = U(), v = t.value;
     if (d.kitf === 'show' && d.kid){ const it = itemById(d.kid); if (it){ it.show = v; A.commit(); } return; }
     if (d.kitf === 'src'){ const P = cfg(); P.src = v; P.fsel = {}; P.flt = {}; P.cmp = null; U().pvOpen = null; return done(); }
     if (d.kitf === 'show'){ if (!v) return; const P = cfg(); P.vals.forEach(x => { if (v === 'val') delete x.show; else x.show = v; }); P.show = 'val'; return done(); }
     if (d.kitf === 'vshow'){ const x = cfg().vals[+d.i]; if (x){ if (v === 'val') delete x.show; else x.show = v; } return done(); }
     if (d.kitf === 'sub' || d.kitf === 'heat'){ cfg()[d.kitf] = t.checked; return done(); }
+    if (d.kitf === 'foldLv'){ cfg().fold = v === '' ? null : {d:+v, o:[]}; return done(); }
     if (d.kitf === 'cmpOn'){ const P = cfg(), k = P.cols.find(k => dgran(k)); P.cmp = t.checked && k ? {k, a:'', b:''} : null; return done(); }
     if (d.kitf === 'cmpK' || d.kitf === 'cmpA' || d.kitf === 'cmpB'){ const P = cfg(); if (!P.cmp) return; if (d.kitf === 'cmpK') P.cmp = {k:v, a:'', b:''}; else P.cmp[d.kitf === 'cmpA' ? 'a' : 'b'] = v; return done(); }
     if (['flbl', 'flblt', 'fvop', 'fvm', 'fva', 'fvb', 'fvn'].includes(d.kitf)){ const P = cfg(), F = P.flt[d.k] || (P.flt[d.k] = {});
@@ -2882,7 +3242,10 @@ function makeKit(A){
     R.addEventListener('click', onClick, true);
     R.addEventListener('change', onChange, true);
     R.addEventListener('change', onEdit, true);
-    R.addEventListener('input', ev => { const t=ev.target;if(t.matches&&t.matches('[data-ai-ask]')){const u=U();u.pvAi=u.pvAi||{};u.pvAi.q=t.value;} }, true);
+    R.addEventListener('dblclick', ev => { const td = ev.target.closest && ev.target.closest('td[data-dc]'); if (!td || !R.contains(td)) return; ev.preventDefault(); try{ getSelection().removeAllRanges(); }catch(e){} const [r, c] = td.dataset.dc.split(':'); pvDetail(r, +c); }, true);
+    R.addEventListener('input', ev => { const t = ev.target; if (!t.matches) return; if (t.matches('[data-ai-ask]')) AIST().q = t.value;
+      else if (t.matches('[data-aitab]')) AIST().tab = t.value;
+      else if (t.matches('[data-aiqt]')){ const st = AIST(), x = st.ask && st.ask[+t.dataset.aiqt]; if (!x) return; if (t.value.trim()){ x.a = t.value; A.root.querySelectorAll(`[data-aiq="${+t.dataset.aiqt}"]`).forEach(r => r.checked = false); } else if (!x.options.includes(x.a)) x.a = ''; } }, true);
     R.addEventListener('keydown', ev => { if(ev.target.matches&&ev.target.matches('[data-ai-ask]')&&ev.key==='Enter'){ev.preventDefault();ev.stopImmediatePropagation();pvAiRun();} }, true);
     R.addEventListener('input', ev => { const t = ev.target; if (!t.dataset || !t.dataset.kitfq) return; ev.stopImmediatePropagation(); const q = norm(t.value); U().pvFq = t.value; const box = t.closest('.pvfilter'); if (box) box.querySelectorAll('.pvfvals label').forEach(l => { l.hidden = !!q && !String(l.dataset.t || '').includes(q); }); }, true);
     R.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.kitq){ ev.stopImmediatePropagation(); clearTimeout(t._t); t._t = setTimeout(() => { cfg().q = t.value; done(); setTimeout(() => { const el = R.querySelector('[data-kitq]'); if (el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); }, 280); } }, true);
@@ -2972,8 +3335,14 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 .pvfsec{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}.pvfsec>b{min-width:74px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.pvfsec label{display:flex;align-items:center;gap:5px;color:var(--muted)}.pvfsec select.cell,.pvfsec input.cell{width:auto;flex:none;min-width:0}.pvfsec input.cell{min-width:90px}
 .pvfsec .seg{display:inline-flex;border:1px solid var(--line2);border-radius:4px;overflow:hidden}.pvfsec .seg button{border:0;border-right:1px solid var(--line2);border-radius:0;background:var(--panel);padding:3px 8px;font-size:12px}.pvfsec .seg button:last-child{border-right:0}.pvfsec .seg button.on{background:var(--accent);color:#fff}
 .pvchip.open{outline:2px solid var(--accent)}.pvchip .pvg{font-size:10.5px;color:var(--muted);border:1px solid var(--line2);border-radius:3px;padding:0 3px}.pvchip select.pvshow{max-width:118px;color:var(--muted)}.pvchip select.pvshow.on{color:var(--accent);font-weight:600}.pvcf{font-style:italic;font-weight:700;color:var(--accent)}
-.pvcfbtn{margin-top:8px;font-size:12px}.pvhelp{margin:8px 2px 0;line-height:1.45}table.pvt td.pvneg{color:var(--neg)}
+.pvcfbtn{margin-top:8px;font-size:12px}.pvAiThink{white-space:nowrap}.pvAiSteps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:12.5px}.pvAiSteps span{color:var(--muted)}.pvAiSteps span.on{color:var(--accent);font-weight:600}.pvAiSteps span.done{color:var(--pos)}.pvAiSteps i{color:var(--muted);font-style:normal}
+.pvAiSpin{display:inline-block;width:12px;height:12px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:pvspin .8s linear infinite}@keyframes pvspin{to{transform:rotate(360deg)}}
+.pvAiQ,.pvAiPlan{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}.pvAiQ>.row,.pvAiPlan>.row{margin-top:8px;gap:8px}.pvAiQi{margin:8px 0;padding-left:8px;border-left:3px solid var(--accent)}.pvAiQi .row{gap:12px;margin-top:4px}
+table.pvAiP{width:100%;border-collapse:collapse}table.pvAiP>tbody>tr>td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top;white-space:normal}.pvAiWarn{color:var(--warn);font-weight:600}.pvAiFix{color:var(--pos)}
+tr.pvAiPeek .tw{max-height:260px;margin:2px 0 6px}tr.pvAiPeek td td,tr.pvAiPeek td th{font-size:12px;padding:3px 8px}.pvAiCmt{margin-top:8px}.pvAiCmt>div{white-space:pre-wrap;font-size:12.5px;line-height:1.5;padding:6px 8px;border-left:3px solid var(--line2);margin-top:4px}a.pvfold{display:inline-block;width:18px;color:var(--accent);text-decoration:none;font-size:13px;line-height:1}a.pvfold:hover{color:var(--accent)}.pvfoldc button{font-size:12px;padding:3px 8px}.pvhelp{margin:8px 2px 0;line-height:1.45}table.pvt td.pvneg{color:var(--neg)}
 .kcf-form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.kcf-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.kcf-form .kcf-f{flex:1;min-width:260px}.kcf-form .kcf-f input{width:100%;box-sizing:border-box}
+.krules td{padding:4px 6px}.krsw{display:inline-block;width:14px;height:14px;border:1px solid;border-radius:3px;vertical-align:middle}button.pvrules-on{border-color:var(--accent);color:var(--accent)}
+.kit-modal.kdt-modal{width:min(1200px,100%)}.kdt-tw{max-height:calc(100vh - 260px)}.kdt td,.kdt th{padding:4px 8px}table.pvt td[data-dc]{cursor:cell}
 .kit-modal .pvlist button.pvchip{cursor:pointer}.kcf-t{width:100%;margin-top:4px}.kcf-t td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.kcf-t tr.on td{background:var(--accent-soft)}.kit-modal .alert{margin-top:8px}`;
   // estilos del kit una sola vez
   if (!document.getElementById('kit-css')){ const st = document.createElement('style'); st.id = 'kit-css'; st.textContent = K.css; document.head.appendChild(st); }
@@ -2983,7 +3352,7 @@ table.pvt td,table.pvt th{padding:5px 10px}table.pvt th.cgh{text-align:center}ta
 // dentro de Google Apps Script (aplicación web) Guardar/Abrir y las exportaciones trabajan con Google Drive
 const GAS = typeof google!=='undefined' && !!(google.script&&google.script.run);
 const gas = (fn,...args) => new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e&&e.message?e:new Error(String(e))))[fn](...args));
-const APP_VERSION = '4.44.0';
+const APP_VERSION = '4.45.0';
 const STORE_KEY = 'consolidacion-poc-v1';
 window.__aiEnv = {GAS, gas, STORE_KEY}; /* puente del módulo de IA */
 const OLD_KEY = 'omt-consolidacion-poc-v1';
